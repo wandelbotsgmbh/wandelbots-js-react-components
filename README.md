@@ -93,6 +93,8 @@ These packages are peer dependencies because the app and the library must use th
 
 ### From 6.x to 7.0.0
 
+> **6.4.0 was meant to be 7.0.0.** Its release lost the breaking-change marker, so npm got these changes as 6.4.0, a minor version. 7.0.0 has the same code as 6.4.0. On 6.4.0 you already have every change below. On 6.3.x or older, read this section before you update, or pin `~6.3.0`: the range `^6.3.0` also installs 6.4.0.
+
 7.0.0 keeps only the robotics parts and the logic that connects them to NOVA. All styles come from the Nova Design System.
 
 **Removed exports.** A removed component also takes its `…Props` type with it.
