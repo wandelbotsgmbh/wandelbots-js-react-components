@@ -107,7 +107,8 @@ export type JoggerConnectionOptions = {
   // The mode of the jogger connection - see type description of JoggerMode for details
   mode?: JoggerMode
 
-  // Connection timeout in milliseconds to wait for jogging initialization to complete
+  // Connection timeout in milliseconds to wait for jogging initialization to
+  // complete, once the websocket is open (default: 10000)
   timeout?: number
 
   /**
@@ -162,7 +163,10 @@ export class JoggerConnection {
   DEFAULT_MODE = "off" as JoggerMode
   DEFAULT_TCP: string | undefined = "Flange"
   NO_TCP: string | undefined = undefined
-  DEFAULT_INIT_TIMEOUT = 5000
+  // NOVA answers a second client that asks to jog only after about 3 s (with
+  // "Another client is currently executing a 'Jogging' motion"), and a busy
+  // page takes its time to read that answer
+  DEFAULT_INIT_TIMEOUT = 10_000
   DEFAULT_ORIENTATION = "coordsys" as JoggerOrientation
 
   mode: JoggerMode = "off"
@@ -210,7 +214,7 @@ export class JoggerConnection {
    *   - "jogging": Continuous jogging mode with persistent websocket for real-time velocity commands
    *   - "trajectory": Incremental jogging mode for fixed-distance motions via trajectory planning
    *   - "off": No jogging enabled, all websockets closed (default)
-   * @param options.timeout - Timeout in milliseconds for websocket initialization (default: 5000ms)
+   * @param options.timeout - Timeout in milliseconds for websocket initialization, once the websocket is open (default: 10000ms)
    * @param options.tcp - TCP frame to use for motions (default: from motion group)
    * @param options.coordinateSystem - Coordinate system whose axes cartesian jogging moves along, relative to world (default: world)
    * @param options.orientation - If set to "tool", jogging TcpVelocityRequest will use `use_tool_coordinate_system` option (default: "coordsys")
@@ -424,7 +428,9 @@ export class JoggerConnection {
    *   when the jogger closes the websocket before that (`setJoggingMode`,
    *   `dispose`), or when an error message goes to `onBlocked` or `onError`;
    * - it rejects on an error message without such a handler, and when NOVA
-   *   does not confirm the initialization within `timeout` milliseconds.
+   *   does not confirm the initialization within `timeout` milliseconds
+   *   after the websocket opened (or the websocket does not open within
+   *   them).
    */
   async initializeJoggingWebsocket() {
     return new Promise<void>((resolve, reject) => {
@@ -434,17 +440,29 @@ export class JoggerConnection {
       this.joggingSocket = socket
 
       let settled = false
-      const timer = setTimeout(() => {
-        end(
-          new Error(`Jogging initialization timeout after ${this.timeout} ms`),
-        )
-      }, this.timeout)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      // The timeout covers opening the websocket, and starts again once it
+      // is open: a busy page reports the open websocket seconds late, and
+      // that time is not NOVA's to answer in
+      const startTimer = () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          end(
+            new Error(
+              `Jogging initialization timeout after ${this.timeout} ms`,
+            ),
+          )
+        }, this.timeout)
+      }
+      const onOpen = () => startTimer()
+      startTimer()
 
       // Ends the initialization once: clears the timer and settles the promise
       const end = (error?: Error) => {
         if (settled) return
         settled = true
         clearTimeout(timer)
+        socket.removeEventListener("open", onOpen)
         socket.removeEventListener("close", onClose)
         if (this.endJoggingInit === endWithoutError) {
           this.endJoggingInit = undefined
@@ -463,6 +481,7 @@ export class JoggerConnection {
       }
 
       this.endJoggingInit = endWithoutError
+      socket.addEventListener("open", onOpen)
       socket.addEventListener("close", onClose)
 
       socket.addEventListener("message", (ev: MessageEvent) => {

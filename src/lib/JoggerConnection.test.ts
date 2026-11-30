@@ -180,6 +180,11 @@ class FakeJoggingSocket extends EventTarget {
 
   async closed() {}
 
+  /** The connection is established, as the browser reports it */
+  open() {
+    this.dispatchEvent(new Event("open"))
+  }
+
   receive(result: { kind: string; message?: string }) {
     this.dispatchEvent(
       new MessageEvent("message", { data: JSON.stringify({ result }) }),
@@ -277,6 +282,49 @@ describe("the initialization of the jogging websocket", () => {
     await expect(initialized).resolves.toBeUndefined()
     expect(onBlocked).toHaveBeenCalledTimes(1)
     expect(sockets[0].disposed).toBe(true)
+  })
+
+  // A busy page (a 3D view drawn without a graphics card, several tabs)
+  // reports the open websocket seconds late. That time is not NOVA's.
+  test("gives NOVA the whole timeout once the websocket is open, however long opening took", async () => {
+    const onBlocked = vi.fn()
+    const { jogger, sockets } = joggerWithFakeSockets({ timeout: 2000 })
+    jogger.onBlocked = onBlocked
+    const initialized = jogger.setJoggingMode("jogging")
+
+    vi.advanceTimersByTime(1500)
+    sockets[0].open()
+    vi.advanceTimersByTime(1500)
+    sockets[0].receive({
+      kind: "MOTION_ERROR",
+      message:
+        "Movement request rejected. Another client is currently executing a 'Jogging' motion!",
+    })
+
+    await expect(initialized).resolves.toBeUndefined()
+    expect(onBlocked).toHaveBeenCalledTimes(1)
+  })
+
+  // NOVA answers a second client about 3 s after it asked, and wraps the
+  // reason: "Aborted movement due to '…'"
+  test("by default waits long enough for NOVA's answer to a second client", async () => {
+    const onBlocked = vi.fn()
+    const { jogger, sockets } = joggerWithFakeSockets()
+    jogger.onBlocked = onBlocked
+    const initialized = jogger.setJoggingMode("jogging")
+
+    vi.advanceTimersByTime(500)
+    sockets[0].open()
+    // NOVA's answer is late on a busy page as well
+    vi.advanceTimersByTime(6000)
+    sockets[0].receive({
+      kind: "MOTION_ERROR",
+      message:
+        "Aborted movement due to 'Movement request rejected. Another client is currently executing a 'Jogging' motion!'",
+    })
+
+    await expect(initialized).resolves.toBeUndefined()
+    expect(onBlocked).toHaveBeenCalledTimes(1)
   })
 })
 
