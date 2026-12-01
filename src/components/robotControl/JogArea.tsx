@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box"
 import IconButton from "@mui/material/IconButton"
 import Stack from "@mui/material/Stack"
 import Tooltip from "@mui/material/Tooltip"
@@ -91,13 +92,15 @@ export function JogArea({
       )}
 
       {showsGizmo ? (
-        <JoggingGizmo
-          {...controls}
-          orientation={gizmoOrientation}
-          frameQuaternion={gizmoFrameQuaternion}
-          size={180}
-          onWebGLUnavailable={() => setCanDrawGizmo(false)}
-        />
+        // The gizmo fills this box
+        <Box sx={{ width: 180, height: 180 }}>
+          <JoggingGizmo
+            {...controls}
+            orientation={gizmoOrientation}
+            frameQuaternion={gizmoFrameQuaternion}
+            onWebGLUnavailable={() => setCanDrawGizmo(false)}
+          />
+        </Box>
       ) : (
         <JoggingButtons {...controls} />
       )}

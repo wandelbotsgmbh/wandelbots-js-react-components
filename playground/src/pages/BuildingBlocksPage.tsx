@@ -454,41 +454,71 @@ const Gizmos = observer(
               <JoggingGizmoOrientation target={orientation} />
             </Viewport>
           </Box>
-          <JoggingGizmo
-            orientation={orientation}
-            frameQuaternion={frame === "tool" ? toolFrame : undefined}
-            motion={motion}
-            onJogStart={(axis, direction) =>
-              startJogging(store, {
-                axis,
-                direction,
-                rotate: motion === "rotate",
-                tool: frame === "tool",
-              })
-            }
-            onJogStop={() => stopJogging(store)}
-            disabled={disabled}
-          />
+          {/* The gizmo fills the box around it */}
+          <Box sx={{ width: 200, height: 200 }}>
+            <JoggingGizmo
+              orientation={orientation}
+              frameQuaternion={frame === "tool" ? toolFrame : undefined}
+              motion={motion}
+              onJogStart={(axis, direction) =>
+                startJogging(store, {
+                  axis,
+                  direction,
+                  rotate: motion === "rotate",
+                  tool: frame === "tool",
+                })
+              }
+              onJogStop={() => stopJogging(store)}
+              disabled={disabled}
+            />
+          </Box>
           <Stack gap={1}>
             <Typography variant="caption" color="text.secondary">
               Disabled, and with activeHandle X+ (Rx+ when rotating)
             </Typography>
-            <JoggingGizmo
-              orientation={orientation}
-              motion={motion}
-              onJogStart={() => {}}
-              onJogStop={() => {}}
-              disabled
-              size={120}
-            />
-            <JoggingGizmo
-              orientation={orientation}
-              motion={motion}
-              onJogStart={() => {}}
-              onJogStop={() => {}}
-              activeHandle={{ axis: "x", direction: "+" }}
-              size={120}
-            />
+            <Box sx={{ width: 120, height: 120 }}>
+              <JoggingGizmo
+                orientation={orientation}
+                motion={motion}
+                onJogStart={() => {}}
+                onJogStop={() => {}}
+                disabled
+              />
+            </Box>
+            <Box sx={{ width: 120, height: 120 }}>
+              <JoggingGizmo
+                orientation={orientation}
+                motion={motion}
+                onJogStart={() => {}}
+                onJogStop={() => {}}
+                activeHandle={{ axis: "x", direction: "+" }}
+              />
+            </Box>
+          </Stack>
+          <Stack gap={1}>
+            <Typography variant="caption" color="text.secondary">
+              Fills its box: drag the box's corner (jogs nothing)
+            </Typography>
+            <Box
+              data-testid="gizmo-box"
+              sx={{
+                width: 200,
+                height: 300,
+                resize: "both",
+                overflow: "hidden",
+                border: 1,
+                borderStyle: "dashed",
+                borderColor: "divider",
+                borderRadius: 1,
+              }}
+            >
+              <JoggingGizmo
+                orientation={orientation}
+                motion={motion}
+                onJogStart={() => {}}
+                onJogStop={() => {}}
+              />
+            </Box>
           </Stack>
         </Stack>
       </Stack>

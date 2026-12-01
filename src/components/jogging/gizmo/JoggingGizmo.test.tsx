@@ -44,11 +44,64 @@ function setup({
   return { onJogStart, onJogStop, rerender }
 }
 
+const setupResizeObserver = globalThis.ResizeObserver
+
 afterEach(() => {
   vi.useRealTimers()
   webgl.available = true
   Reflect.deleteProperty(document, "elementFromPoint")
+  globalThis.ResizeObserver = setupResizeObserver
 })
+
+/**
+ * Gives the box the gizmo fills a size, as a browser reports it: jsdom lays
+ * nothing out, and the test setup's ResizeObserver reports nothing. Call it
+ * before the gizmo is rendered.
+ */
+function boxOfGizmo() {
+  const observers = new Set<{
+    callback: ResizeObserverCallback
+    targets: Element[]
+  }>()
+  globalThis.ResizeObserver = class {
+    private readonly observer: {
+      callback: ResizeObserverCallback
+      targets: Element[]
+    }
+    constructor(callback: ResizeObserverCallback) {
+      this.observer = { callback, targets: [] }
+      observers.add(this.observer)
+    }
+    observe(target: Element) {
+      this.observer.targets.push(target)
+    }
+    unobserve() {}
+    disconnect() {
+      observers.delete(this.observer)
+    }
+  } as unknown as typeof ResizeObserver
+  return {
+    resize(width: number, height: number) {
+      act(() => {
+        for (const { callback, targets } of observers) {
+          // Only the box around the gizmo, not the boxes in it (the canvas)
+          const boxes = targets.filter((target) =>
+            target.querySelector('[data-testid="jogging-gizmo"]'),
+          )
+          if (boxes.length === 0) continue
+          const entries = boxes.map(
+            (target) =>
+              ({
+                target,
+                contentRect: { width, height },
+              }) as ResizeObserverEntry,
+          )
+          callback(entries, {} as ResizeObserver)
+        }
+      })
+    },
+  }
+}
 
 const handle = (name: string) =>
   screen.getByRole("button", { name: `Jog ${name}` })
@@ -98,6 +151,19 @@ describe("JoggingGizmo", () => {
     ).toBeVisible()
     expect(screen.queryByRole("button", { name: /^Jog / })).toBeNull()
     expect(onWebGLUnavailable).toHaveBeenCalledExactlyOnceWith("preflight")
+  })
+
+  it("is a square as big as fits in the box around it, and follows the box's size", () => {
+    const box = boxOfGizmo()
+    setup()
+    const gizmo = screen.getByTestId("jogging-gizmo")
+
+    box.resize(200, 300)
+    expect(gizmo).toHaveStyle({ width: "200px", height: "200px" })
+    box.resize(100, 500)
+    expect(gizmo).toHaveStyle({ width: "100px", height: "100px" })
+    box.resize(500, 150)
+    expect(gizmo).toHaveStyle({ width: "150px", height: "150px" })
   })
 
   it("has a handle for each direction of each axis", () => {

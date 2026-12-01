@@ -1,7 +1,14 @@
 import Box from "@mui/material/Box"
 import Typography from "@mui/material/Typography"
-import { Canvas } from "@react-three/fiber"
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
+import { Canvas, useThree } from "@react-three/fiber"
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { useTranslation } from "react-i18next"
 import { Quaternion } from "three"
 import { externalizeComponent } from "../../../externalizeComponent"
@@ -21,6 +28,7 @@ import { RotationHandles } from "./RotationHandles"
 import { RotationScene } from "./RotationScene"
 import { TranslationHandles } from "./TranslationHandles"
 import { TranslationScene } from "./TranslationScene"
+import { useFittingSquare } from "./useFittingSquare"
 
 /**
  * Props of {@link JoggingGizmo}
@@ -44,8 +52,6 @@ export type JoggingGizmoProps = JogControlsProps & {
    * re-rendering React.
    */
   frameQuaternion?: Quaternion | (() => Quaternion)
-  /** Side of the square the gizmo takes, in px. Defaults to 200. */
-  size?: number
   /**
    * Called when the browser cannot draw the gizmo (no WebGL), which then
    * says so instead of offering handles nobody sees: jog with
@@ -127,6 +133,12 @@ function useHasOrientation(orientation: RefObject<Quaternion | null>) {
  * assistive technology and tests find a handle by its name. The keyboard
  * reaches a handle, but does not jog: only a pointer holds one. It draws
  * only when it turns or its state changes, not every frame.
+ *
+ * The gizmo fills the element around it: it is the largest square that fits
+ * in it, in its middle, and follows its size. The app gives that element its
+ * size, e.g. `width: 240, height: 240`, or `width: "100%", aspectRatio: 1`
+ * for the width of a column. An element without a height of its own (only as
+ * tall as its content) leaves the gizmo no room.
  */
 export const JoggingGizmo = externalizeComponent(
   ({
@@ -137,7 +149,6 @@ export const JoggingGizmo = externalizeComponent(
     onJogStop,
     activeHandle,
     disabled: disabledByApp = false,
-    size = 200,
     onWebGLUnavailable,
   }: JoggingGizmoProps) => {
     const { t } = useTranslation()
@@ -163,81 +174,103 @@ export const JoggingGizmo = externalizeComponent(
     const Scene = motion === "rotate" ? RotationScene : TranslationScene
     const Handles = motion === "rotate" ? RotationHandles : TranslationHandles
     const overlay = useRef<GizmoOverlay>(new Map())
+    const [box, size] = useFittingSquare<HTMLDivElement>()
     const radius = fitGizmoRadiusPx(size, size, gizmoMeasures(size).marginPx)
-
-    if (unavailable) {
-      // The handles lie over the drawn gizmo: without it, nobody sees them
-      return (
-        <Box
-          data-testid="jogging-gizmo-unavailable"
-          sx={{
-            width: size,
-            height: size,
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            textAlign: "center",
-          }}
-        >
-          <Typography variant="body2" color="text.secondary">
-            {t("JoggingGizmo.WebGLUnavailable.lb")}
-          </Typography>
-        </Box>
-      )
-    }
 
     return (
       <Box
-        data-testid="jogging-gizmo"
+        ref={box}
         sx={{
-          position: "relative",
-          width: size,
-          height: size,
-          flexShrink: 0,
-          // Keeps the z-indexes of the handles inside the gizmo: without it,
-          // they would lie over the app's own elements that cover the gizmo
-          // (e.g. a sticky header), and a press there would jog
-          isolation: "isolate",
+          width: "100%",
+          height: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
-        <Canvas
-          orthographic
-          flat
-          frameloop="demand"
-          // Up is set: an app that makes Z the default up (RobotPad does)
-          // must not turn the gizmo's own camera
-          camera={{
-            position: [0, 0, 10],
-            up: [0, 1, 0],
-            zoom: radius,
-            near: 0.1,
-            far: 100,
-          }}
-          gl={makeRenderer}
-          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-        >
-          <Scene
-            orientation={jogFrame}
-            lit={held ?? activeHandle ?? hovered}
-            disabled={disabled}
-            size={size}
-            radius={radius}
-            overlay={overlay}
-          />
-        </Canvas>
+        {unavailable ? (
+          // The handles lie over the drawn gizmo: without it, nobody sees them
+          <Typography
+            data-testid="jogging-gizmo-unavailable"
+            variant="body2"
+            color="text.secondary"
+            textAlign="center"
+          >
+            {t("JoggingGizmo.WebGLUnavailable.lb")}
+          </Typography>
+        ) : (
+          <Box
+            data-testid="jogging-gizmo"
+            // Inline: the size changes with every step of a resize
+            style={{ width: size, height: size }}
+            sx={{
+              position: "relative",
+              flexShrink: 0,
+              // Keeps the z-indexes of the handles inside the gizmo: without
+              // it, they would lie over the app's own elements that cover the
+              // gizmo (e.g. a sticky header), and a press there would jog
+              isolation: "isolate",
+            }}
+          >
+            <Canvas
+              orthographic
+              flat
+              frameloop="demand"
+              // Up is set: an app that makes Z the default up (RobotPad does)
+              // must not turn the gizmo's own camera. The zoom follows the
+              // size (CameraZoom): a changed camera here would be a new one.
+              camera={{
+                position: [0, 0, 10],
+                up: [0, 1, 0],
+                near: 0.1,
+                far: 100,
+              }}
+              gl={makeRenderer}
+              style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+            >
+              <CameraZoom zoom={radius} />
+              <Scene
+                orientation={jogFrame}
+                lit={held ?? activeHandle ?? hovered}
+                disabled={disabled}
+                size={size}
+                radius={radius}
+                overlay={overlay}
+              />
+            </Canvas>
 
-        <Handles
-          isPressed={isPressed}
-          hovered={hovered}
-          disabled={disabled}
-          size={size}
-          onHover={setHovered}
-          handlersFor={handlersFor}
-          label={label}
-          overlay={overlay}
-        />
+            <Handles
+              isPressed={isPressed}
+              hovered={hovered}
+              disabled={disabled}
+              size={size}
+              onHover={setHovered}
+              handlersFor={handlersFor}
+              label={label}
+              overlay={overlay}
+            />
+          </Box>
+        )}
       </Box>
     )
   },
 )
+
+/**
+ * Sets the zoom of the gizmo's camera: `zoom` px per gizmo radius, which
+ * follows the gizmo's size
+ */
+function CameraZoom({ zoom }: { zoom: number }) {
+  const camera = useThree((state) => state.camera)
+  const invalidate = useThree((state) => state.invalidate)
+
+  useLayoutEffect(() => {
+    camera.zoom = zoom
+    camera.updateProjectionMatrix()
+    invalidate()
+  }, [camera, zoom, invalidate])
+
+  return null
+}

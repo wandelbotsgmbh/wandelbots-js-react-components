@@ -397,6 +397,42 @@ test("turns JoggingGizmo with the camera of the 3D view", async ({ page }) => {
   await screenshot(page, "building-blocks-gizmo-orbited")
 })
 
+test("fills the box around JoggingGizmo with the largest square that fits, and follows the box's size", async ({
+  page,
+}) => {
+  await openPage(page, "building-blocks")
+  const box = section(
+    page,
+    "JoggingGizmo and JoggingGizmoOrientation",
+  ).getByTestId("gizmo-box")
+  const gizmo = box.getByTestId("jogging-gizmo")
+
+  for (const [width, height] of [
+    [200, 300],
+    [100, 500],
+    [500, 150],
+  ]) {
+    await box.evaluate(
+      (element, [w, h]) => {
+        element.style.width = `${w}px`
+        element.style.height = `${h}px`
+      },
+      [width, height],
+    )
+    // The room inside the box's border
+    const room = await box.evaluate((element) =>
+      Math.min(element.clientWidth, element.clientHeight),
+    )
+    await expect
+      .poll(async () => {
+        const drawn = await gizmo.boundingBox()
+        return drawn && [Math.round(drawn.width), Math.round(drawn.height)]
+      })
+      .toEqual([room, room])
+  }
+  await screenshot(page, "building-blocks-gizmo-fills-box")
+})
+
 test("opens and closes NoMotionGroupModal", async ({ page }) => {
   await openPage(page, "building-blocks")
   await page.getByRole("button", { name: "Show NoMotionGroupModal" }).click()

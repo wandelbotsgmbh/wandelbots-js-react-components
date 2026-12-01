@@ -40,7 +40,6 @@ export type JoggingGizmoOrientationProps = {
 export type JoggingGizmoProps = JogControlsProps & {
     orientation: RefObject<Quaternion | null>;
     frameQuaternion?: Quaternion | (() => Quaternion);
-    size?: number;
     onWebGLUnavailable?: (context: WebGLUnavailableContext) => void;
 };
 
