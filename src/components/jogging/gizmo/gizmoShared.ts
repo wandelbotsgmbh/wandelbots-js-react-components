@@ -2,7 +2,7 @@ import { alpha, type Theme } from "@mui/material/styles"
 import type { PointerEvent, RefObject } from "react"
 import { type Quaternion, Vector3 } from "three"
 import { isSameJogHandle, type JogAxis, type JogHandle } from "../jogHandle"
-import { cartesianAxisColors } from "../joggingColors"
+import { gizmoAxisColors } from "../joggingColors"
 import type { useJogControls } from "../useJogControls"
 import type { JogArcGrabSizes } from "./arcGrabAreas"
 import type { JogGrabSizes } from "./arrows"
@@ -35,17 +35,9 @@ export const ARROW_HEAD_LENGTH = 0.26
 /** Radius of an arrowhead's base, in gizmo radii */
 export const ARROW_HEAD_RADIUS = 0.1
 
-const AXIS_KEY = { x: "X", y: "Y", z: "Z" } as const
-
-/**
- * The color of an axis: the button color of that axis in the cartesian
- * jogging tab, so a gizmo and the jog buttons always agree
- */
+/** The color of an axis of the gizmo: its arrows, arcs, labels and halos */
 export function axisColor(axis: JogAxis): string {
-  return (
-    cartesianAxisColors[AXIS_KEY[axis]].buttonBackgroundColor?.default ??
-    "currentColor"
-  )
+  return gizmoAxisColors[axis]
 }
 
 /** The side of a gizmo, in px, that the measures below are made for */

@@ -1,11 +1,14 @@
-// Colors of the jogging components. jogAxisColors are the axis colors of the
-// design system, for new parts. The others keep the values of the
-// `componentsExt` jogging colors of the removed `createNovaTheme`, for the
-// older controls (and, for now, the axes of JoggingGizmo).
+// Colors of the jogging components. jogAxisColors and gizmoAxisColors are the
+// axis colors of the design system, for new parts. The others keep the values
+// of the `componentsExt` jogging colors of the removed `createNovaTheme`, for
+// the older controls.
 
 import {
+  ColorsBlue300,
   ColorsBlue400,
+  ColorsGreen300,
   ColorsGreen400,
+  ColorsRed300,
   ColorsRed400,
 } from "@wandelbots/design-tokens"
 import type { JogAxis } from "./jogHandle"
@@ -89,4 +92,15 @@ export const jogAxisColors: Record<JogAxis, string> = {
   x: ColorsRed400,
   y: ColorsGreen400,
   z: ColorsBlue400,
+}
+
+/**
+ * The color of each axis of JoggingGizmo: red, green and blue 300 of the
+ * design system, as the designers chose them for the gizmo. The jog buttons
+ * have their own (jogAxisColors).
+ */
+export const gizmoAxisColors: Record<JogAxis, string> = {
+  x: ColorsRed300,
+  y: ColorsGreen300,
+  z: ColorsBlue300,
 }
