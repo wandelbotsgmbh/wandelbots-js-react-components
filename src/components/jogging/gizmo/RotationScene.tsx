@@ -25,6 +25,7 @@ import {
   halfKey,
   haloKey,
   handleKey,
+  handleOpacity,
   NOWHERE,
   UP,
 } from "./gizmoShared"
@@ -145,13 +146,17 @@ function Arcs({
     <group quaternion={plane}>
       {JOG_DIRECTIONS.map((direction) => {
         const isLit = lit === direction
-        const opacity = isLit ? 1 : disabled ? 0.35 : 0.8
+        const opacity = handleOpacity(isLit, disabled)
         const tube = isLit ? TUBE_RADIUS * 1.5 : TUBE_RADIUS
         return (
           <group key={direction}>
             <mesh rotation={[0, 0, arcAngles(direction).start]}>
               <torusGeometry args={[ARC_RADIUS, tube, 12, 48, ARC_SWEEP]} />
-              <meshBasicMaterial color={color} transparent opacity={opacity} />
+              <meshBasicMaterial
+                color={color}
+                transparent={opacity < 1}
+                opacity={opacity}
+              />
             </mesh>
             <ArcHead
               direction={direction}
@@ -198,7 +203,11 @@ function ArcHead({
   return (
     <mesh position={position} quaternion={rotation} scale={lit ? 1.2 : 1}>
       <coneGeometry args={[HEAD_RADIUS, HEAD_LENGTH, 20]} />
-      <meshBasicMaterial color={color} transparent opacity={opacity} />
+      <meshBasicMaterial
+        color={color}
+        transparent={opacity < 1}
+        opacity={opacity}
+      />
     </mesh>
   )
 }

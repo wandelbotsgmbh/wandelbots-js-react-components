@@ -14,6 +14,7 @@ import {
   type GizmoSceneProps,
   gizmoGrabSizes,
   handleKey,
+  handleOpacity,
   labelKey,
   UP,
 } from "./gizmoShared"
@@ -127,7 +128,7 @@ function Arrow({
     <group quaternion={rotation}>
       {JOG_DIRECTIONS.map((direction) => {
         const isLit = lit === direction
-        const opacity = isLit ? 1 : disabled ? 0.35 : 0.8
+        const opacity = handleOpacity(isLit, disabled)
         const shaftRadius = isLit ? SHAFT_RADIUS * 1.5 : SHAFT_RADIUS
         return (
           // The minus half is the plus half turned around
@@ -139,14 +140,22 @@ function Arrow({
               <cylinderGeometry
                 args={[shaftRadius, shaftRadius, shaftLength, 12]}
               />
-              <meshBasicMaterial color={color} transparent opacity={opacity} />
+              <meshBasicMaterial
+                color={color}
+                transparent={opacity < 1}
+                opacity={opacity}
+              />
             </mesh>
             <mesh
               position={[0, 1 - HEAD_LENGTH / 2, 0]}
               scale={isLit ? 1.2 : 1}
             >
               <coneGeometry args={[HEAD_RADIUS, HEAD_LENGTH, 20]} />
-              <meshBasicMaterial color={color} transparent opacity={opacity} />
+              <meshBasicMaterial
+                color={color}
+                transparent={opacity < 1}
+                opacity={opacity}
+              />
             </mesh>
           </group>
         )

@@ -40,6 +40,16 @@ export function axisColor(axis: JogAxis): string {
   return gizmoAxisColors[axis]
 }
 
+/**
+ * The opacity of a handle's arrow or arc. Solid, so that an arrowhead and its
+ * shaft or arc show as one shape: see-through, the end of the shaft showed
+ * through the arrowhead as a dot. Faint while the gizmo is disabled, unless
+ * the handle is lit.
+ */
+export function handleOpacity(lit: boolean, disabled: boolean): number {
+  return disabled && !lit ? 0.35 : 1
+}
+
 /** The side of a gizmo, in px, that the measures below are made for */
 const REFERENCE_SIZE_PX = 200
 
