@@ -1,10 +1,9 @@
-import Divider from "@mui/material/Divider"
 import Stack from "@mui/material/Stack"
 import { type ReactNode, useRef, useState } from "react"
 import type { JogDirection } from "../jogging/jogHandle"
 import { JoggingJointSlider } from "../jogging/joint/JoggingJointSlider"
 import type { RobotControlJoints } from "./RobotControlPanel"
-import { Section } from "./Section"
+import { Section, SectionDivider } from "./Section"
 import { VelocityRow } from "./VelocityRow"
 
 /**
@@ -72,7 +71,7 @@ export function JointJogTab({
         </Stack>
         {disabledReason}
       </Section>
-      <Divider sx={{ marginX: "20px" }} />
+      <SectionDivider />
       <Section>
         <VelocityRow
           // A joint's velocity shows as a translation's (mm/s) or a

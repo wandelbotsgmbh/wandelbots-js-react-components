@@ -1,4 +1,3 @@
-import Divider from "@mui/material/Divider"
 import Stack from "@mui/material/Stack"
 import { type ReactNode, useRef } from "react"
 import { useTranslation } from "react-i18next"
@@ -7,7 +6,7 @@ import { JogArea, type JogView } from "./JogArea"
 import { type JogMode, JogModeToggle } from "./JogModeToggle"
 import { InlineSelect, PanelSelect } from "./PanelSelect"
 import type { JogMotion, RobotControlPanelProps } from "./RobotControlPanel"
-import { Section } from "./Section"
+import { Section, SectionDivider } from "./Section"
 import { formatStep } from "./units"
 import { VelocityRow } from "./VelocityRow"
 
@@ -114,7 +113,7 @@ export function CartesianJogTab({
               )}
             </Stack>
           </Section>
-          <Divider sx={{ marginX: "10px" }} />
+          <SectionDivider />
         </>
       )}
 
@@ -150,7 +149,7 @@ export function CartesianJogTab({
           />
         )}
       </Section>
-      <Divider sx={{ marginX: "20px" }} />
+      <SectionDivider />
 
       <Section>
         <JogArea
