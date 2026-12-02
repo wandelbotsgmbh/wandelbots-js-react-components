@@ -87,6 +87,8 @@ export function RobotHeaderDemo({
           </Button>
         </>
       }
+      // As RobotPad: a line under it, as above CurrentPoseBar at the bottom
+      sx={(theme) => ({ borderBottom: `1px solid ${theme.palette.divider}` })}
     />
   )
 }
