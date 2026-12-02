@@ -11,7 +11,7 @@ const ModeGroup = styled(ToggleButtonGroup)(({ theme }) => ({
   "& .MuiToggleButton-root": {
     border: "none",
     borderRadius: "8px",
-    padding: "6px 16px",
+    padding: "4px 12px",
     textTransform: "none",
     fontSize: "14px",
     color: theme.palette.text.secondary,

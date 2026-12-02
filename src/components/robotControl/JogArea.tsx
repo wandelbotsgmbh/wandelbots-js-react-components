@@ -93,7 +93,7 @@ export function JogArea({
 
       {showsGizmo ? (
         // The gizmo fills this box
-        <Box sx={{ width: 180, height: 180 }}>
+        <Box sx={{ width: 240, height: 240 }}>
           <JoggingGizmo
             {...controls}
             orientation={gizmoOrientation}

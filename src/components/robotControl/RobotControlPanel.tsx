@@ -387,7 +387,7 @@ export const RobotControlPanel = externalizeComponent(
             minHeight: 0,
             overflow: "hidden",
             borderRadius: "16px",
-            background: theme.palette.backgroundPaperElevation?.[5],
+            background: theme.palette.backgroundPaperElevation?.[2],
           }),
           ...(Array.isArray(sx) ? sx : [sx]),
         ]}
@@ -397,13 +397,13 @@ export const RobotControlPanel = externalizeComponent(
           sx={{
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "20px 20px 8px",
+            padding: "10px 12px 8px",
           }}
         >
           <Typography
             component="h2"
             color="text.primary"
-            sx={{ fontSize: "20px" }}
+            sx={{ fontSize: "16px" }}
           >
             {title}
           </Typography>
@@ -427,7 +427,7 @@ export const RobotControlPanel = externalizeComponent(
           variant="scrollable"
           scrollButtons={false}
           sx={{
-            marginX: "20px",
+            marginX: "10px",
             borderBottom: 1,
             borderColor: "divider",
             // The theme gives tabs a background of their own; here they sit

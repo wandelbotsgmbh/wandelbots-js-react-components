@@ -89,11 +89,11 @@ export function VelocityRow({
         <Typography id={labelId} variant="body2" color="text.secondary">
           {t("RobotControl.Velocity.lb")}
         </Typography>
-        {/* The right column of the panel's selects, as the step size below */}
-        <Box sx={{ width: "calc((100% - 12px) / 2)", flexShrink: 0 }}>
+        {/* As wide as three digits and the unit, not more */}
+        <Box>
           <AdornedTextField
             adornedSize="small"
-            fullWidth
+            fullWidth={false}
             value={draftText ?? String(value)}
             error={error !== null}
             disabled={disabled}
@@ -109,7 +109,7 @@ export function VelocityRow({
             slotProps={{
               input: {
                 endAdornment: (
-                  <InputAdornment position="end">
+                  <InputAdornment style={{ padding: "6px" }} position="end">
                     {velocityUnit(motion)}
                   </InputAdornment>
                 ),
@@ -122,8 +122,13 @@ export function VelocityRow({
             }}
             sx={{
               "& input": {
+                padding: "8px 8px !important",
                 textAlign: "right",
                 fontVariantNumeric: "tabular-nums",
+                // Three digits (1ch is a digit's width): the panel's top
+                // velocities are 250 mm/s and 60°/s. Without it the input
+                // takes the browser's 20 characters.
+                width: "3ch",
               },
             }}
           />

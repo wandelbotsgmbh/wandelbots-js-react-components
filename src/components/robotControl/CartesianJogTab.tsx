@@ -114,7 +114,7 @@ export function CartesianJogTab({
               )}
             </Stack>
           </Section>
-          <Divider sx={{ marginX: "20px" }} />
+          <Divider sx={{ marginX: "10px" }} />
         </>
       )}
 

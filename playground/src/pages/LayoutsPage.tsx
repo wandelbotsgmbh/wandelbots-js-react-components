@@ -63,7 +63,7 @@ export function LayoutsPage({
             position: "absolute",
             top: GAP,
             right: GAP,
-            width: "444px",
+            width: "350px",
             maxWidth: `calc(100% - 2 * ${GAP})`,
             // Down to the bar, with a gap
             maxHeight: `calc(100% - 3 * ${GAP} - ${BAR_HEIGHT})`,
