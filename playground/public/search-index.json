@@ -1,0 +1,115 @@
+{
+  "$schema": "../../src/search/search-index.v1.schema.json",
+  "version": 1,
+  "entries": [
+    {
+      "id": "jogging",
+      "kind": "page",
+      "for": "motion-group",
+      "title": { "en": "Jogging", "de": "Verfahren" },
+      "keywords": {
+        "en": [
+          "jog",
+          "jogging",
+          "move",
+          "move robot",
+          "TCP path",
+          "JoggingPanel",
+          "MotionGroupVisualizer",
+          "TrajectoryRenderer"
+        ],
+        "de": ["joggen", "verfahren", "bewegen", "Roboter bewegen"]
+      },
+      "link": "?page=jogging&motionGroup={motionGroup}",
+      "icon": "Jog"
+    },
+    {
+      "id": "joint-limits",
+      "kind": "page",
+      "for": "motion-group",
+      "title": { "en": "Joint limits", "de": "Gelenkgrenzen" },
+      "keywords": {
+        "en": ["limits", "joint limits", "joints", "JointLimitGizmo"],
+        "de": ["Grenzen", "Gelenke", "Gelenkgrenzen"]
+      },
+      "link": "?page=joint-limits&motionGroup={motionGroup}"
+    },
+    {
+      "id": "safety",
+      "kind": "page",
+      "for": "motion-group",
+      "title": {
+        "en": "Safety and collisions",
+        "de": "Sicherheit und Kollisionen"
+      },
+      "keywords": {
+        "en": [
+          "safety",
+          "safety zones",
+          "zones",
+          "collision",
+          "collisions",
+          "colliders",
+          "SafetyBar",
+          "SafetyZonesRenderer",
+          "CollisionSceneRenderer"
+        ],
+        "de": [
+          "Sicherheit",
+          "Sicherheitszonen",
+          "Zonen",
+          "Kollision",
+          "Kollisionen"
+        ]
+      },
+      "link": "?page=safety&motionGroup={motionGroup}"
+    },
+    {
+      "id": "building-blocks",
+      "kind": "page",
+      "for": "motion-group",
+      "title": { "en": "Building blocks", "de": "Bausteine" },
+      "keywords": {
+        "en": [
+          "parts",
+          "components",
+          "velocity",
+          "slider",
+          "VelocitySlider",
+          "LoadingCover",
+          "NoMotionGroupModal"
+        ],
+        "de": ["Bausteine", "Komponenten", "Geschwindigkeit"]
+      },
+      "link": "?page=building-blocks&motionGroup={motionGroup}"
+    },
+    {
+      "id": "models",
+      "kind": "page",
+      "title": { "en": "Robot models", "de": "Robotermodelle" },
+      "keywords": {
+        "en": [
+          "models",
+          "robot models",
+          "3D",
+          "SupportedRobot",
+          "SupportedLinearAxis"
+        ],
+        "de": ["Modelle", "Robotermodelle"]
+      },
+      "link": "?page=models",
+      "icon": "RobotArm"
+    },
+    {
+      "id": "motion-group",
+      "kind": "details",
+      "for": "motion-group",
+      "title": { "en": "Motion group", "de": "Bewegungsgruppe" },
+      "keywords": {
+        "en": ["robot", "motion group"],
+        "de": ["Roboter", "Bewegungsgruppe"]
+      },
+      "link": "?page=jogging&motionGroup={motionGroup}"
+    }
+  ]
+}
