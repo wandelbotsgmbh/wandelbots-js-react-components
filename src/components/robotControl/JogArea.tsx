@@ -17,6 +17,11 @@ import type { JogMode } from "./JogModeToggle"
 /** Which jog controls the jog area shows */
 export type JogView = "gizmo" | "buttons"
 
+/** The switch between gizmo and buttons, in the top right corner */
+const SWITCH_SIZE = 36
+/** The least room between the switch and the jog buttons */
+const SWITCH_GAP = 12
+
 type JogAreaProps = {
   view: JogView
   onViewChange: (view: JogView) => void
@@ -81,6 +86,8 @@ export function JogArea({
               top: 0,
               right: 0,
               zIndex: 1,
+              width: SWITCH_SIZE,
+              height: SWITCH_SIZE,
               borderRadius: "8px",
               border: `1px solid ${theme.palette.divider}`,
               background: theme.palette.backgroundPaperElevation?.[11],
@@ -102,7 +109,18 @@ export function JogArea({
           />
         </Box>
       ) : (
-        <JoggingButtons {...controls} />
+        // With the switch, the buttons leave it its column on the right, and
+        // as much on the left, so that they stay in the middle
+        <Box
+          sx={{
+            alignSelf: "stretch",
+            display: "flex",
+            justifyContent: "center",
+            paddingInline: hasGizmo ? `${SWITCH_SIZE + SWITCH_GAP}px` : 0,
+          }}
+        >
+          <JoggingButtons {...controls} />
+        </Box>
       )}
 
       {disabledReason ?? (
