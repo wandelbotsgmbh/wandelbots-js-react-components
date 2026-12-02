@@ -44,7 +44,7 @@ async function activateRobot(page: Page) {
   await expect(activation).toBeChecked({ timeout: 30_000 })
 }
 
-test("shows the robot's 3D view with RobotControlPanel at its top right and CurrentPoseBar along its bottom", async ({
+test("shows the robot's 3D view with RobotControlPanel at its top right and CurrentPoseBar docked under it", async ({
   page,
 }) => {
   await openPage(page, "layouts")
@@ -55,11 +55,12 @@ test("shows the robot's 3D view with RobotControlPanel at its top right and Curr
   if (!view || !panel || !bar)
     throw new Error("A part of the layout is missing")
 
-  // The panel floats at the view's top right, the bar along its bottom
+  // The panel floats at the view's top right; the bar is docked under the
+  // view, not over it
   expect(view.x + view.width - (panel.x + panel.width)).toBeLessThan(24)
   expect(panel.y - view.y).toBeLessThan(24)
   expect(bar.width).toBeGreaterThan(view.width * 0.9)
-  expect(view.y + view.height - (bar.y + bar.height)).toBeLessThan(24)
+  expect(bar.y).toBeGreaterThanOrEqual(view.y + view.height - 1)
   // The panel ends above the bar, on any height of the window
   expect(panel.y + panel.height).toBeLessThan(bar.y)
   await screenshot(page, "layouts")

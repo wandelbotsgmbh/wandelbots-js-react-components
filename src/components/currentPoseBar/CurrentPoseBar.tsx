@@ -120,7 +120,8 @@ const BarDivider = () => (
 /**
  * The bar under the 3D view: the TCP's current pose in a TCP and frame of
  * its own, a button to copy it, the orientation format, and the state of
- * the robot's motion stream
+ * the robot's motion stream. It has no frame of its own, no corners, border
+ * or shadow: the app docks it along its bottom, or frames it as a card.
  */
 export const CurrentPoseBar = externalizeComponent(
   ({
@@ -185,10 +186,7 @@ export const CurrentPoseBar = externalizeComponent(
             padding: "8px 16px",
             minHeight: "54px",
             boxSizing: "border-box",
-            borderRadius: "10px",
-            border: `1px solid ${theme.palette.divider}`,
             background: theme.palette.backgroundPaperElevation?.[2],
-            boxShadow: theme.shadows[16],
           }),
           ...(Array.isArray(sx) ? sx : [sx]),
         ]}

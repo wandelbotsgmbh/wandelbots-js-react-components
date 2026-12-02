@@ -13,14 +13,12 @@ import { RobotHeaderDemo } from "./RobotHeaderDemo"
 
 /** The space between the parts and the edges of the 3D view, as in Figma */
 const GAP = "12px"
-/** The height of CurrentPoseBar, as in Figma */
-const BAR_HEIGHT = "54px"
 
 /**
  * The parts put together as in the Figma design: RobotHeader on top, then
  * the robot's 3D view, RobotControlPanel floating at its top right (as
- * RobotPad's flyout) and ending above CurrentPoseBar, which runs along its
- * bottom. View, panel and bar are the library's connected components of
+ * RobotPad's flyout), and CurrentPoseBar docked along the page's bottom,
+ * under the view (as RobotPad's footer). View, panel and bar are the library's connected components of
  * the session: RobotView, RobotControl and CurrentPose, each given the
  * session. The page places them; they do not know where they are.
  */
@@ -65,8 +63,8 @@ export function LayoutsPage({
             right: GAP,
             width: "350px",
             maxWidth: `calc(100% - 2 * ${GAP})`,
-            // Down to the bar, with a gap
-            maxHeight: `calc(100% - 3 * ${GAP} - ${BAR_HEIGHT})`,
+            // Down to the bottom of the view, with a gap
+            maxHeight: `calc(100% - 2 * ${GAP})`,
             overflowY: "auto",
             borderRadius: "16px",
             border: `1px solid ${theme.palette.divider}`,
@@ -75,9 +73,13 @@ export function LayoutsPage({
         >
           <RobotControl session={session} gizmoOrientation={orientation} />
         </Box>
-        <Box sx={{ position: "absolute", left: GAP, right: GAP, bottom: GAP }}>
-          <CurrentPose session={session} />
-        </Box>
+      </Box>
+      {/* Docked along the bottom of the page, under the 3D view, as in
+          RobotPad */}
+      <Box
+        sx={(theme) => ({ borderTop: `1px solid ${theme.palette.divider}` })}
+      >
+        <CurrentPose session={session} />
       </Box>
     </Stack>
   )
