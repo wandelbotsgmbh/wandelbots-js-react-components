@@ -5,6 +5,7 @@ import { isSameJogHandle, type JogAxis, type JogHandle } from "../jogHandle"
 import { gizmoAxisColors } from "../joggingColors"
 import type { useJogControls } from "../useJogControls"
 import type { JogArcGrabSizes } from "./arcGrabAreas"
+import { ARC_RADIUS } from "./arcs"
 import type { JogGrabSizes } from "./arrows"
 
 // The words the gizmo's code uses:
@@ -90,6 +91,18 @@ export function fitGizmoRadiusPx(
   marginPx: number,
 ): number {
   return Math.max(1, Math.min(width, height) / 2 - marginPx)
+}
+
+/**
+ * The radius of the rotation gizmo, in px, in a `size` px square. Its circles
+ * are smaller than the translation gizmo's arrows (ARC_RADIUS) and it has no
+ * labels, so it is drawn larger: until its arrowheads, with the halo of a
+ * held arc around them, reach the square's edge. However it is turned, no
+ * circle reaches further from the middle than its radius.
+ */
+export function fitRotationGizmoRadiusPx(size: number): number {
+  const { gripPx } = gizmoMeasures(size)
+  return Math.max(1, (size / 2 - gripPx / 2) / (ARC_RADIUS + ARROW_HEAD_RADIUS))
 }
 
 /**

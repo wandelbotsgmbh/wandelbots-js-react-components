@@ -20,6 +20,7 @@ import type { JogHandle } from "../jogHandle"
 import { type JogControlsProps, useJogControls } from "../useJogControls"
 import {
   fitGizmoRadiusPx,
+  fitRotationGizmoRadiusPx,
   type GizmoOverlay,
   gizmoMeasures,
 } from "./gizmoShared"
@@ -175,7 +176,10 @@ export const JoggingGizmo = externalizeComponent(
     const Handles = motion === "rotate" ? RotationHandles : TranslationHandles
     const overlay = useRef<GizmoOverlay>(new Map())
     const [box, size] = useFittingSquare<HTMLDivElement>()
-    const radius = fitGizmoRadiusPx(size, size, gizmoMeasures(size).marginPx)
+    const radius =
+      motion === "rotate"
+        ? fitRotationGizmoRadiusPx(size)
+        : fitGizmoRadiusPx(size, size, gizmoMeasures(size).marginPx)
 
     return (
       <Box
