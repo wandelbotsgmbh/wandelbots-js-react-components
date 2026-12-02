@@ -48,8 +48,8 @@ export function JointJogTab({
   return (
     <>
       <Section>
-        {/* Inset as in the design: room for a thumb at a limit */}
-        <Stack sx={{ gap: "8px", paddingX: "4px" }}>
+        {/* The limits beside the rails leave room for a knob at a limit */}
+        <Stack sx={{ gap: "8px" }}>
           {joints.joints.map((joint, index) => (
             <JoggingJointSlider
               // The index is the joint's identity: joints never reorder

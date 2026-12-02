@@ -4,6 +4,7 @@ import {
   controllerState,
   deactivateRobot,
   expectModelDrawn,
+  grabJointKnob,
   jogPress,
   jointPositions,
   millimeters,
@@ -152,7 +153,7 @@ test("jogs the TCP up along Z with JoggingGizmo", async ({ page }) => {
   await screenshot(page, "building-blocks-gizmo-z")
 })
 
-test("jogs a joint toward the pressed point with JoggingJointSlider, turns it around when the goal passes it, and stops it on release", async ({
+test("jogs a joint toward where JoggingJointSlider's knob is dragged, turns it around when the goal passes it, and stops it on release", async ({
   page,
 }) => {
   await openPage(page, "building-blocks")
@@ -163,35 +164,23 @@ test("jogs a joint toward the pressed point with JoggingJointSlider, turns it ar
   await expect(j1).not.toHaveAttribute("aria-disabled", "true")
   const before = (await jointPositions())[0]
 
-  // A goal 20° above the joint, along a track from aria-valuemin to
-  // aria-valuemax (in degrees) that spans the slider's width
-  const min = Number(await j1.getAttribute("aria-valuemin"))
-  const max = Number(await j1.getAttribute("aria-valuemax"))
+  // Its knob dragged to a goal 20° above the joint
   const beforeDegrees = (before * 180) / Math.PI
-  // The mouse goes by the viewport: the slider must be in it
-  await j1.scrollIntoViewIfNeeded()
-  const box = await j1.boundingBox()
-  if (!box) throw new Error("No slider J1")
-  const pointAt = (degrees: number) =>
-    page.mouse.move(
-      box.x + (box.width * (degrees - min)) / (max - min),
-      box.y + box.height / 2,
-    )
-  await pointAt(beforeDegrees + 20)
-  await page.mouse.down()
+  const knob = await grabJointKnob(page, j1)
   try {
+    await knob.dragTo(beforeDegrees + 20)
     await expect
       .poll(async () => (await jointPositions())[0], {
-        message: "Joint 1 turns toward the goal while the track is pressed",
+        message: "Joint 1 turns toward the goal while its knob is held",
         // On a CI runner, the jogging connection can need more than 10 s
         timeout: 30_000,
       })
       .toBeGreaterThan(before + 0.01)
 
-    // Still pressed, the goal moves below the joint: it turns around, with
-    // the stop and the start of the other way in one event
+    // Still held, the knob is dragged below the joint: it turns around,
+    // with the stop and the start of the other way in one event
     const turnedAt = (await jointPositions())[0]
-    await pointAt(beforeDegrees - 20)
+    await knob.dragTo(beforeDegrees - 20)
     await expect
       .poll(async () => (await jointPositions())[0], {
         message: "Joint 1 turns around when the goal passes it",

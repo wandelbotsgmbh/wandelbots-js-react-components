@@ -201,6 +201,34 @@ export async function jogPress(
 }
 
 /**
+ * Grabs the knob of a JoggingJointSlider with the mouse: only the knob is
+ * held, a press on the track beside it jogs nothing. The knob is where the
+ * joint's value puts it, along a track from aria-valuemin to aria-valuemax
+ * (degrees, or mm) that spans the slider's width. `dragTo` drags the knob to
+ * a value: the joint jogs toward it while the knob is held. Let go with
+ * `page.mouse.up()`.
+ */
+export async function grabJointKnob(page: Page, slider: Locator) {
+  // The mouse goes by the viewport: the slider must be in it
+  await slider.scrollIntoViewIfNeeded()
+  const box = await slider.boundingBox()
+  if (!box) throw new Error("No joint slider")
+  const [min, max, now] = await Promise.all(
+    ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map(async (name) =>
+      Number(await slider.getAttribute(name)),
+    ),
+  )
+  const xOf = (value: number) =>
+    box.x + (box.width * (value - min)) / (max - min)
+  const y = box.y + box.height / 2
+  await page.mouse.move(xOf(now), y)
+  await page.mouse.down()
+  return {
+    dragTo: (value: number) => page.mouse.move(xOf(value), y, { steps: 5 }),
+  }
+}
+
+/**
  * Raises the velocity of a VelocitySlider by 10 with the key Page Up, so
  * that a jog press moves the robot clearly (the JoggingStore starts with
  * 5 °/s and 10 % of the robot's T1 limit, mostly 25 mm/s). Returns the new

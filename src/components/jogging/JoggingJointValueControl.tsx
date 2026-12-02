@@ -28,8 +28,8 @@ type JoggingJointValueControlProps = {
  * A input widget to control an individual joint
  *
  * @deprecated Use `JoggingJointSlider`: one joint as a slider across its
- * limits, pressed where the joint is to go (`value`, `min`, `max`,
- * `onJogStart`, `onJogStop`).
+ * limits, whose knob is dragged to where the joint is to go (`value`,
+ * `min`, `max`, `onJogStart`, `onJogStop`).
  */
 export const JoggingJointValueControl = externalizeComponent(
   observer(

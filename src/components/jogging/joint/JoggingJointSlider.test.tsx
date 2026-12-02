@@ -122,6 +122,17 @@ const move = (x: number, buttons = 1, pointerId = 1, pointerType?: string) =>
     pointerType,
   })
 const release = (pointerId = 1) => fireEvent.pointerUp(track(), { pointerId })
+/**
+ * Grabs the knob of the joint, which stands at 0, and drags it to x, still
+ * holding it: the goal is there
+ */
+const drag = (
+  x: number,
+  init: { pointerId?: number; pointerType?: string } = {},
+) => {
+  press(xOf(0), init)
+  move(x, 1, init.pointerId ?? 1, init.pointerType)
+}
 /** A move of the holding pointer to a place on the page, its button still down */
 const moveTo = (x: number, y: number) =>
   fireEvent.pointerMove(track(), {
@@ -144,29 +155,77 @@ describe("JoggingJointSlider", () => {
     expect(screen.getByText("+115°")).toBeVisible()
   })
 
-  it("jogs toward where its track is pressed, until it is let go", () => {
+  it("jogs when its knob is held and dragged, toward where it is dragged, until it is let go", () => {
     const { onJogStart, onJogStop } = setup()
 
-    press(xOf(1))
+    // Holding the knob moves nothing yet
+    press(xOf(0), { pointerType: "mouse" })
+    expect(onJogStart).not.toHaveBeenCalled()
+
+    move(xOf(1), 1, 1, "mouse")
     expect(onJogStart).toHaveBeenCalledWith("+")
 
     release()
     expect(onJogStop).toHaveBeenCalledTimes(1)
   })
 
-  it("jogs the other way for a press below the joint's value", () => {
+  it("jogs the other way for a drag below the joint's value", () => {
     const { onJogStart } = setup()
 
-    press(xOf(-1.5))
+    drag(xOf(-1.5))
 
     expect(onJogStart).toHaveBeenCalledWith("-")
   })
 
-  it("does not jog for a finger on the joint itself, nor for the finger's jitter", () => {
+  it("does not jog for a press on the track beside the knob, nor while that pointer moves on", () => {
+    const capture = withPointerCapture()
+    const { onJogStart, onJogStop } = setup()
+
+    press(xOf(1), { pointerType: "mouse" })
+    move(xOf(1.5), 1, 1, "mouse")
+    // Across the knob, too: only a press on it holds it
+    move(xOf(-1), 1, 1, "mouse")
+    release()
+
+    expect(onJogStart).not.toHaveBeenCalled()
+    expect(onJogStop).not.toHaveBeenCalled()
+    expect(capture.set).not.toHaveBeenCalled()
+  })
+
+  it("holds the knob where it was pressed: the joint jogs as far as the knob is dragged, not to the pointer", () => {
+    const { onJogStart } = setup()
+
+    // 5 px right of the knob's middle: the knob does not jump to the pointer
+    press(xOf(0) + 5, { pointerType: "mouse" })
+    move(xOf(0) + 5, 1, 1, "mouse")
+    expect(onJogStart).not.toHaveBeenCalled()
+
+    // 20 px on: 0.4 rad
+    move(xOf(0) + 25, 1, 1, "mouse")
+    expect(onJogStart.mock.calls).toEqual([["+"]])
+    expect(screen.getByText("/ 22.9°")).toBeVisible()
+  })
+
+  // A fingertip covers more than the 16 px knob, and lands less precisely
+  it("lets a finger grab the knob from farther off than a mouse", () => {
+    const { onJogStart } = setup()
+
+    press(xOf(0) + 16, { pointerType: "mouse" })
+    move(xOf(0) + 40, 1, 1, "mouse")
+    release()
+    expect(onJogStart).not.toHaveBeenCalled()
+
+    press(xOf(0) + 16, { pointerType: "touch" })
+    move(xOf(0) + 40, 1, 1, "touch")
+    expect(onJogStart.mock.calls).toEqual([["+"]])
+  })
+
+  it("does not jog for the jitter of a finger on the knob", () => {
     const { onJogStart, onJogStop } = setup()
 
     press(xOf(0) + 3, { pointerType: "touch" })
-    move(xOf(0) - 3, 1, 1, "touch")
+    move(xOf(0), 1, 1, "touch")
+    move(xOf(0) + 6, 1, 1, "touch")
     release()
 
     expect(onJogStart).not.toHaveBeenCalled()
@@ -178,24 +237,21 @@ describe("JoggingJointSlider", () => {
   it.each([
     "mouse",
     "pen",
-  ])("jogs for a %s press 2 px off the joint", (pointerType) => {
+  ])("jogs for a %s drag of 2 px, not of half a pixel", (pointerType) => {
     const { onJogStart } = setup()
 
-    press(xOf(0) - 2, { pointerType })
-    expect(onJogStart.mock.calls).toEqual([["-"]])
-    release()
+    press(xOf(0) + 3, { pointerType })
+    move(xOf(0) + 3.5, 1, 1, pointerType)
+    expect(onJogStart).not.toHaveBeenCalled()
 
-    // On the joint's own pixel, it does not jog; 2 px on, it does
-    press(xOf(0) + 0.5, { pointerType })
-    expect(onJogStart).toHaveBeenCalledTimes(1)
-    move(xOf(0) + 2, 1, 1, pointerType)
-    expect(onJogStart.mock.calls).toEqual([["-"], ["+"]])
+    move(xOf(0) + 1, 1, 1, pointerType)
+    expect(onJogStart.mock.calls).toEqual([["-"]])
   })
 
   it("stops when the joint gets to the goal, and jogs on when the pointer moves on", () => {
     const { onJogStart, onJogStop, rerender } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     rerender({ value: 1.02 })
     expect(onJogStop).toHaveBeenCalledTimes(1)
 
@@ -206,7 +262,7 @@ describe("JoggingJointSlider", () => {
   it("turns around when the goal moves past the joint while held", () => {
     const { onJogStart, onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     move(xOf(-1))
 
     expect(onJogStop).toHaveBeenCalledTimes(1)
@@ -216,8 +272,8 @@ describe("JoggingJointSlider", () => {
   it("follows one pointer: a second finger cannot take over", () => {
     const { onJogStart, onJogStop } = setup()
 
-    press(xOf(1))
-    press(xOf(-1), { pointerId: 2 })
+    drag(xOf(1))
+    press(xOf(0), { pointerId: 2 })
     move(xOf(-1.5), 1, 2)
 
     expect(onJogStart.mock.calls).toEqual([["+"]])
@@ -263,7 +319,8 @@ describe("JoggingJointSlider", () => {
   it("ignores Ctrl+click and the context menu, whose menu would swallow the release", () => {
     const { onJogStart } = setup()
 
-    press(xOf(1), { ctrlKey: true })
+    press(xOf(0), { ctrlKey: true })
+    move(xOf(1))
 
     expect(onJogStart).not.toHaveBeenCalled()
     expect(fireEvent.contextMenu(track())).toBe(false)
@@ -272,11 +329,11 @@ describe("JoggingJointSlider", () => {
   it("does not jog while disabled, and stops a jog when it becomes disabled", () => {
     const { onJogStart, onJogStop, rerender } = setup({ disabled: true })
 
-    press(xOf(1))
+    drag(xOf(1))
     expect(onJogStart).not.toHaveBeenCalled()
 
     rerender({ disabled: false })
-    press(xOf(1))
+    drag(xOf(1))
     rerender({ disabled: true })
     expect(onJogStop).toHaveBeenCalledTimes(1)
   })
@@ -284,7 +341,7 @@ describe("JoggingJointSlider", () => {
   it("stops when a move shows that no button is pressed any more: the release never arrived", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     move(xOf(1.2), 0)
 
     expect(onJogStop).toHaveBeenCalledTimes(1)
@@ -294,7 +351,7 @@ describe("JoggingJointSlider", () => {
     const capture = withPointerCapture()
     setup()
 
-    press(xOf(1), { pointerId: 7 })
+    press(xOf(0), { pointerId: 7 })
 
     expect(capture.set).toHaveBeenCalledWith(7)
   })
@@ -302,7 +359,7 @@ describe("JoggingJointSlider", () => {
   it("stops when the pointer leaves the slider, as on a release, and stops once", () => {
     const { onJogStart, onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     moveTo(xOf(1.2), 120)
     expect(onJogStop).toHaveBeenCalledTimes(1)
 
@@ -317,7 +374,7 @@ describe("JoggingJointSlider", () => {
   it("does not jog again when the pointer comes back without a new press", () => {
     const { onJogStart } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     moveTo(xOf(1), 120)
     moveTo(xOf(-1), 10)
 
@@ -335,7 +392,7 @@ describe("JoggingJointSlider", () => {
     const { onJogStop } = setup()
 
     // On the side of the joint that the pointer strays to: no turning around
-    press(at.x < xOf(0) ? xOf(-1) : xOf(1))
+    drag(at.x < xOf(0) ? xOf(-1) : xOf(1))
     moveTo(at.x, at.y)
     expect(onJogStop).not.toHaveBeenCalled()
 
@@ -346,7 +403,7 @@ describe("JoggingJointSlider", () => {
   it("jogs to the limit for a pointer that strayed past the end of the track", () => {
     const { onJogStart, onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     moveTo(BOX.right + MARGIN, 10)
 
     // +2 rad, the upper limit
@@ -359,7 +416,7 @@ describe("JoggingJointSlider", () => {
     setup()
 
     move(xOf(1), 0)
-    press(xOf(1))
+    press(xOf(0))
     moveTo(xOf(1.2), 10)
     expect(screen.getByText("/ 68.8°")).toBeVisible()
     moveTo(xOf(1.2), 120)
@@ -372,7 +429,7 @@ describe("JoggingJointSlider", () => {
   it("stops when a pointer it could not capture leaves the slider, but not for another pointer", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.pointerLeave(track(), { pointerId: 2 })
     expect(onJogStop).not.toHaveBeenCalled()
 
@@ -384,7 +441,7 @@ describe("JoggingJointSlider", () => {
     const capture = withPointerCapture()
     setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     expect(capture.release).not.toHaveBeenCalled()
     moveTo(xOf(1), 120)
 
@@ -394,7 +451,7 @@ describe("JoggingJointSlider", () => {
   it("stops when the window loses focus", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     act(() => {
       window.dispatchEvent(new Event("blur"))
     })
@@ -405,7 +462,7 @@ describe("JoggingJointSlider", () => {
   it("stops when it is removed", () => {
     const { onJogStop, unmount } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     unmount()
 
     expect(onJogStop).toHaveBeenCalledTimes(1)
@@ -414,11 +471,11 @@ describe("JoggingJointSlider", () => {
   it("stops when the browser cancels the pointer or takes its capture away", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.pointerCancel(track(), { pointerId: 1 })
     expect(onJogStop).toHaveBeenCalledTimes(1)
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.lostPointerCapture(track(), { pointerId: 1 })
     expect(onJogStop).toHaveBeenCalledTimes(2)
   })
@@ -426,7 +483,7 @@ describe("JoggingJointSlider", () => {
   it("stops when the slider loses focus", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.blur(track())
 
     expect(onJogStop).toHaveBeenCalledTimes(1)
@@ -438,7 +495,7 @@ describe("JoggingJointSlider", () => {
       .spyOn(document, "visibilityState", "get")
       .mockReturnValue("hidden")
 
-    press(xOf(1))
+    drag(xOf(1))
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"))
     })
@@ -450,7 +507,7 @@ describe("JoggingJointSlider", () => {
   it("does not stop when a second pointer, which it ignores, is released", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     press(xOf(-1), { pointerId: 2 })
     release(2)
 
@@ -460,7 +517,7 @@ describe("JoggingJointSlider", () => {
   it("stops when the primary button is released while another stays pressed", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     // The right button joins, then the left one lets go: the browser sends
     // no pointerup until the last button is up
     move(xOf(1), 3)
@@ -472,7 +529,7 @@ describe("JoggingJointSlider", () => {
   it("ends a pointer hold on a key press, as the gizmo and the buttons do: Cmd can take the release away", () => {
     const { onJogStart, onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.keyDown(track(), { key: "Meta", metaKey: true })
     expect(onJogStop).toHaveBeenCalledTimes(1)
 
@@ -486,7 +543,7 @@ describe("JoggingJointSlider", () => {
   it("ends a pointer hold on a key press also while the slider does not have the focus", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.keyDown(document.body, { key: "Shift" })
 
     expect(onJogStop).toHaveBeenCalledTimes(1)
@@ -495,7 +552,7 @@ describe("JoggingJointSlider", () => {
   it("goes on through the auto-repeat of a key that was down before the press", () => {
     const { onJogStop } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     fireEvent.keyDown(track(), { key: "a", repeat: true })
 
     expect(onJogStop).not.toHaveBeenCalled()
@@ -504,7 +561,7 @@ describe("JoggingJointSlider", () => {
   it("steers by the joint's live value: after it arrived, a goal behind it jogs back", () => {
     const { onJogStart, rerender } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     rerender({ value: 1.02 })
     move(xOf(0.5))
 
@@ -514,7 +571,7 @@ describe("JoggingJointSlider", () => {
   it("starts once per direction: moving the goal on the same side starts nothing new", () => {
     const { onJogStart } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     move(xOf(1.5))
     move(xOf(0.8))
 
@@ -524,7 +581,7 @@ describe("JoggingJointSlider", () => {
   it("holds the joint where it stopped while the pointer rests, even after an overshoot", () => {
     const { onJogStart, rerender } = setup()
 
-    press(xOf(1))
+    drag(xOf(1))
     // The stop lands 0.15 rad (7.5 px) past the goal
     rerender({ value: 1.15 })
     move(xOf(1))
@@ -547,7 +604,7 @@ describe("JoggingJointSlider", () => {
     })
 
     try {
-      press(xOf(1))
+      drag(xOf(1))
     } catch {
       // the app's error, passed on
     }
@@ -570,7 +627,7 @@ describe("JoggingJointSlider", () => {
     setup()
 
     move(xOf(1), 0)
-    press(xOf(1))
+    press(xOf(0))
     move(xOf(-1))
     release()
 
@@ -598,11 +655,13 @@ describe("JoggingJointSlider", () => {
 
     expect(screen.getByText("+180°")).toBeVisible()
     expect(screen.getByText("+540°")).toBeVisible()
-    // The joint stands a quarter of the way along that turn
-    press(TRACK_LEFT + TRACK_WIDTH * 0.75)
+    // The joint, and so its knob, stands a quarter of the way along that turn
+    press(TRACK_LEFT + TRACK_WIDTH * 0.25)
+    move(TRACK_LEFT + TRACK_WIDTH * 0.75)
     expect(onJogStart).toHaveBeenCalledWith("+")
     release()
-    press(TRACK_LEFT + TRACK_WIDTH * 0.1)
+    press(TRACK_LEFT + TRACK_WIDTH * 0.25)
+    move(TRACK_LEFT + TRACK_WIDTH * 0.1)
     expect(onJogStart).toHaveBeenLastCalledWith("-")
   })
 

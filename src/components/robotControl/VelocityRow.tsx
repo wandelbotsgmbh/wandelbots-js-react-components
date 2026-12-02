@@ -155,15 +155,16 @@ export function VelocityRow({
           if (typeof next === "number") apply(next)
         }}
         sx={(theme) => ({
-          // The rail and the hollow thumb of the joint sliders, as in the
-          // design: a 4 px rail (the small slider's is 2 px)
+          // As in the design: a 4 px rail (the small slider's is 2 px), and
+          // the hollow knob of the joint sliders in the primary color: the
+          // velocity is purple, the joints are grey
           height: 4,
           "& .MuiSlider-rail": { opacity: 0.38 },
           "& .MuiSlider-thumb": {
             width: 16,
             height: 16,
             border: `3px solid ${theme.palette.primary.main}`,
-            backgroundColor: theme.palette.backgroundPaperElevation?.[5],
+            backgroundColor: theme.palette.background.paper,
           },
         })}
       />

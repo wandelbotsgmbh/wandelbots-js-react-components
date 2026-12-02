@@ -102,8 +102,8 @@ export type RobotControlJoints = {
   velocity: RobotControlVelocity
   onVelocityChange: (value: number) => void
   /**
-   * A joint's slider was pressed: jog joint `index` (from 0) in `direction`
-   * until `onJogStop`. As with `JoggingJointSlider`, one press can bring
+   * A joint's knob was dragged: jog joint `index` (from 0) in `direction`
+   * until `onJogStop`. As with `JoggingJointSlider`, one drag can bring
    * several starts and stops, always in turn; when the goal passes the
    * joint, `onJogStop` and the `onJogStart` of the other way come in the
    * same event. One joint jogs at a time.

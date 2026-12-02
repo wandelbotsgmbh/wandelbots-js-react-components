@@ -102,6 +102,18 @@ const press = (element: HTMLElement, x: number, pointerId = 1) =>
     pointerType: "mouse",
     clientX: x,
   })
+const move = (element: HTMLElement, x: number, pointerId = 1) =>
+  fireEvent.pointerMove(element, {
+    buttons: 1,
+    pointerId,
+    pointerType: "mouse",
+    clientX: x,
+  })
+/** Grabs the knob of a joint at 0 and drags it to x, still holding it */
+const drag = (element: HTMLElement, x: number) => {
+  press(element, xOf(0))
+  move(element, x)
+}
 const release = (element: HTMLElement, pointerId = 1) =>
   fireEvent.pointerUp(element, { pointerId })
 
@@ -121,11 +133,11 @@ describe("RobotControlPanel's Joint tab", () => {
     expect(screen.queryByRole("button", { name: "Jog X+" })).toBeNull()
   })
 
-  it("jogs the pressed joint toward the press until it is let go", () => {
+  it("jogs the joint whose knob is dragged, toward the drag, until it is let go", () => {
     const { onJogStart, onJogStop } = setup()
     fireEvent.click(jointTab())
 
-    press(joint("J2 Shoulder"), xOf(1))
+    drag(joint("J2 Shoulder"), xOf(1))
     expect(onJogStart).toHaveBeenCalledWith(1, "+")
     release(joint("J2 Shoulder"))
     expect(onJogStop).toHaveBeenCalledTimes(1)
@@ -135,10 +147,15 @@ describe("RobotControlPanel's Joint tab", () => {
     const { onJogStart, onJogStop } = setup()
     fireEvent.click(jointTab())
 
-    // Two fingers in the same frame: the second presses before the panel
-    // re-renders, while J2 still shows as available
-    const pointerDown = (name: string, x: number, pointerId: number) =>
-      createEvent.pointerDown(joint(name), {
+    // Two fingers on the two knobs, dragged in the same frame: the second
+    // drags before the panel re-renders, while J2 still shows as available
+    const finger = (
+      kind: "pointerDown" | "pointerMove",
+      name: string,
+      x: number,
+      pointerId: number,
+    ) =>
+      createEvent[kind](joint(name), {
         button: 0,
         buttons: 1,
         pointerId,
@@ -146,8 +163,16 @@ describe("RobotControlPanel's Joint tab", () => {
         clientX: x,
       })
     act(() => {
-      fireEvent(joint("J1 Base"), pointerDown("J1 Base", xOf(1), 1))
-      fireEvent(joint("J2 Shoulder"), pointerDown("J2 Shoulder", xOf(-1), 2))
+      fireEvent(joint("J1 Base"), finger("pointerDown", "J1 Base", xOf(0), 1))
+      fireEvent(
+        joint("J2 Shoulder"),
+        finger("pointerDown", "J2 Shoulder", xOf(0), 2),
+      )
+      fireEvent(joint("J1 Base"), finger("pointerMove", "J1 Base", xOf(1), 1))
+      fireEvent(
+        joint("J2 Shoulder"),
+        finger("pointerMove", "J2 Shoulder", xOf(-1), 2),
+      )
     })
 
     expect(onJogStart.mock.calls).toEqual([[0, "+"]])
@@ -163,7 +188,7 @@ describe("RobotControlPanel's Joint tab", () => {
     const { onJogStop } = setup()
     fireEvent.click(jointTab())
 
-    press(joint("J1 Base"), xOf(1))
+    drag(joint("J1 Base"), xOf(1))
     fireEvent.click(screen.getByRole("tab", { name: "Translate" }))
 
     expect(onJogStop).toHaveBeenCalledTimes(1)

@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from "three"
 import {
   controllerState,
   expectModelDrawn,
+  grabJointKnob,
   jogPress,
   jointPositions,
   nova,
@@ -281,23 +282,13 @@ test("jogs a joint with RobotControlPanel's Joint tab, one joint at a time, and 
   await expect(j2).not.toHaveAttribute("aria-disabled", "true")
   const before = (await jointPositions())[1]
 
-  // A goal 20° above joint 2, along a track from aria-valuemin to
-  // aria-valuemax (in degrees) that spans the slider's width
-  const min = Number(await j2.getAttribute("aria-valuemin"))
-  const max = Number(await j2.getAttribute("aria-valuemax"))
-  await j2.scrollIntoViewIfNeeded()
-  const box = await j2.boundingBox()
-  if (!box) throw new Error("No slider J2")
-  const goal = (before * 180) / Math.PI + 20
-  await page.mouse.move(
-    box.x + (box.width * (goal - min)) / (max - min),
-    box.y + box.height / 2,
-  )
-  await page.mouse.down()
+  // Its knob dragged to a goal 20° above joint 2
+  const knob = await grabJointKnob(page, j2)
   try {
+    await knob.dragTo((before * 180) / Math.PI + 20)
     await expect
       .poll(async () => (await jointPositions())[1], {
-        message: "Joint 2 turns toward the goal while its track is pressed",
+        message: "Joint 2 turns toward the goal while its knob is held",
         // On a CI runner, the jogging connection can need more than 10 s
         timeout: 30_000,
       })
