@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box"
 import Divider from "@mui/material/Divider"
 import IconButton from "@mui/material/IconButton"
 import Stack from "@mui/material/Stack"
@@ -174,15 +175,19 @@ export const CurrentPoseBar = externalizeComponent(
     }
 
     return (
-      <Stack
+      <Box
         ref={bar}
-        direction="row"
         data-testid="current-pose-bar"
         sx={[
           (theme) => ({
+            // The pose in the middle, the stream's state at the end: the
+            // pose stays in the middle whatever the state says. In a narrow
+            // bar the state keeps its room (a long error up to 360 px, then
+            // cut) and the pose moves left, then its values are cut.
+            display: "grid",
+            gridTemplateColumns: "1fr minmax(0, auto) 1fr",
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
+            columnGap: "12px",
             padding: "8px 16px",
             minHeight: "54px",
             boxSizing: "border-box",
@@ -193,7 +198,8 @@ export const CurrentPoseBar = externalizeComponent(
       >
         <Stack
           direction="row"
-          sx={{ gap: "12px", alignItems: "center", minWidth: 0 }}
+          data-testid="current-pose-content"
+          sx={{ gridColumn: 2, gap: "12px", alignItems: "center", minWidth: 0 }}
         >
           <Label>{t("CurrentPose.Title.lb")}</Label>
           <IconButton
@@ -293,7 +299,9 @@ export const CurrentPoseBar = externalizeComponent(
           </Tooltip>
         </Stack>
 
-        <StreamStatus state={state} error={error} />
+        <Box sx={{ gridColumn: 3, justifySelf: "end", maxWidth: "360px" }}>
+          <StreamStatus state={state} error={error} />
+        </Box>
 
         <OrientationFormatPopover
           anchor={formatAnchor}
@@ -302,7 +310,7 @@ export const CurrentPoseBar = externalizeComponent(
           format={format}
           onChange={changeFormat}
         />
-      </Stack>
+      </Box>
     )
   },
 )

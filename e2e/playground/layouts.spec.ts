@@ -63,6 +63,11 @@ test("shows the robot's 3D view with RobotControlPanel at its top right and Curr
   expect(bar.y).toBeGreaterThanOrEqual(view.y + view.height - 1)
   // The panel ends above the bar, on any height of the window
   expect(panel.y + panel.height).toBeLessThan(bar.y)
+  // The pose sits in the middle of the bar, whatever the stream's state at
+  // its end says
+  const pose = await page.getByTestId("current-pose-content").boundingBox()
+  if (!pose) throw new Error("The bar shows no pose")
+  expect(pose.x + pose.width / 2).toBeCloseTo(bar.x + bar.width / 2, 0)
   await screenshot(page, "layouts")
 })
 
