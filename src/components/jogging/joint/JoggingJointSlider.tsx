@@ -107,7 +107,7 @@ const LEAVE_MARGIN_PX = 8
 /**
  * One joint as a slider across its limits, with the knob at the joint's
  * value and the limits at its ends. Hovering the track shows the goal under
- * the pointer. Only the knob is held: dragging it jogs the joint toward
+ * the pointer, before the joint's value. Only the knob is held: dragging it jogs the joint toward
  * where it is dragged, until it gets there, the knob is let go, or the
  * pointer leaves the slider. The knob is held where it was pressed, so a
  * press beside its middle moves nothing; a press on the track beside the
@@ -208,7 +208,8 @@ export const JoggingJointSlider = externalizeComponent(
       if (holdingPointer() === event.pointerId) end()
     }
 
-    // Only a held knob's goal shows on the track; the hovered one only as text
+    // The goal of the held knob, or else the one under the pointer. Only the
+    // held knob's shows on the track too.
     const goal = hold?.goal ?? hoverGoal
 
     const header = (
@@ -225,22 +226,31 @@ export const JoggingJointSlider = externalizeComponent(
             </Box>
           )}
         </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            paddingY: "8px",
-            fontWeight: 400,
-            fontVariantNumeric: "tabular-nums",
-            whiteSpace: "nowrap",
-          }}
+        <Stack
+          direction="row"
+          sx={{ alignItems: "baseline", gap: "8px", paddingY: "8px" }}
         >
-          {format(value)}
-          {range && goal !== null && (
-            <Box component="span" sx={{ color: "text.secondary" }}>
-              {` / ${format(goal)}`}
-            </Box>
-          )}
-        </Typography>
+          {/* The goal before the joint's value, which stays where it is */}
+          <Typography
+            data-testid="joint-slider-goal"
+            variant="caption"
+            color="text.secondary"
+            noWrap
+            sx={{ ...BODY3, fontVariantNumeric: "tabular-nums" }}
+          >
+            {range && goal !== null ? format(goal) : ""}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: 400,
+              fontVariantNumeric: "tabular-nums",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {format(value)}
+          </Typography>
+        </Stack>
       </Stack>
     )
 
@@ -327,6 +337,9 @@ export const JoggingJointSlider = externalizeComponent(
   },
 )
 
+/** Figma's body3: the caption with less letter spacing */
+const BODY3 = { letterSpacing: "0.17px" } as const
+
 /**
  * A limit at its end of the rail, as in the design: the min left of it and
  * the max right of it. As wide as "-360°" at least, so the rails of joints
@@ -340,8 +353,7 @@ function Limit({ side, children }: { side: "min" | "max"; children: string }) {
       color="text.disabled"
       noWrap
       sx={{
-        // Figma's body3: the caption with less letter spacing
-        letterSpacing: "0.17px",
+        ...BODY3,
         fontVariantNumeric: "tabular-nums",
         minWidth: "calc(5ch + 8px)",
         boxSizing: "border-box",

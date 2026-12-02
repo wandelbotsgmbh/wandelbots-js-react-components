@@ -142,6 +142,9 @@ const moveTo = (x: number, y: number) =>
     clientY: y,
   })
 
+/** The goal as the slider shows it, before the joint's value; "" for none */
+const goal = () => screen.getByTestId("joint-slider-goal").textContent
+
 /** The emotion style rules in the document */
 const styleRules = () => document.querySelectorAll("style[data-emotion]").length
 
@@ -203,7 +206,7 @@ describe("JoggingJointSlider", () => {
     // 20 px on: 0.4 rad
     move(xOf(0) + 25, 1, 1, "mouse")
     expect(onJogStart.mock.calls).toEqual([["+"]])
-    expect(screen.getByText("/ 22.9°")).toBeVisible()
+    expect(goal()).toBe("22.9°")
   })
 
   // A fingertip covers more than the 16 px knob, and lands less precisely
@@ -280,13 +283,15 @@ describe("JoggingJointSlider", () => {
     expect(onJogStop).not.toHaveBeenCalled()
   })
 
-  it("shows the goal under the pointer after the joint's value", () => {
+  it("shows the goal under the pointer before the joint's value", () => {
     setup()
 
     move(xOf(1), 0)
 
     // 1 rad
-    expect(screen.getByText("/ 57.3°")).toBeVisible()
+    expect(goal()).toBe("57.3°")
+    expect(screen.getByText("0.0°")).toBeVisible()
+    expect(screen.queryByText(/\//)).toBeNull()
   })
 
   // The keyboard does not jog, as in RobotPad: only a pointer that holds the
@@ -407,7 +412,7 @@ describe("JoggingJointSlider", () => {
     moveTo(BOX.right + MARGIN, 10)
 
     // +2 rad, the upper limit
-    expect(screen.getByText("/ 114.6°")).toBeVisible()
+    expect(goal()).toBe("114.6°")
     expect(onJogStart.mock.calls).toEqual([["+"]])
     expect(onJogStop).not.toHaveBeenCalled()
   })
@@ -418,10 +423,10 @@ describe("JoggingJointSlider", () => {
     move(xOf(1), 0)
     press(xOf(0))
     moveTo(xOf(1.2), 10)
-    expect(screen.getByText("/ 68.8°")).toBeVisible()
+    expect(goal()).toBe("68.8°")
     moveTo(xOf(1.2), 120)
 
-    expect(screen.queryByText(/^\/ /)).toBeNull()
+    expect(goal()).toBe("")
   })
 
   // A captured pointer never leaves the slider for the browser; one that
@@ -620,7 +625,7 @@ describe("JoggingJointSlider", () => {
 
     move(xOf(1), 0)
 
-    expect(screen.queryByText("/ 57.3°")).toBeNull()
+    expect(goal()).toBe("")
   })
 
   it("shows the goal under the pointer after a release, not the one before the press", () => {
@@ -631,7 +636,7 @@ describe("JoggingJointSlider", () => {
     move(xOf(-1))
     release()
 
-    expect(screen.getByText("/ -57.3°")).toBeVisible()
+    expect(goal()).toBe("-57.3°")
   })
 
   it("adds no style rules as the joint moves: positions are not baked into classes", () => {
