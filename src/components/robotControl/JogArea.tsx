@@ -73,7 +73,13 @@ export function JogArea({
   return (
     <Stack
       data-testid="jog-area"
-      sx={{ position: "relative", alignItems: "center", gap: "16px" }}
+      sx={{
+        position: "relative",
+        alignItems: "center",
+        // The gizmo's square keeps room around the drawing for its labels,
+        // whichever way it turns: under it, the hint needs no more
+        gap: showsGizmo ? 0 : "16px",
+      }}
     >
       {hasGizmo && (
         <Tooltip title={switchLabel} placement="left">
