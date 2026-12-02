@@ -62,8 +62,11 @@ const REFERENCE_SIZE_PX = 200
 export function gizmoMeasures(size: number) {
   const scale = size / REFERENCE_SIZE_PX
   return {
-    /** Room around the gizmo for the labels, arrowheads and grab bars */
-    marginPx: 30 * scale,
+    /**
+     * Room around the gizmo for the labels, arrowheads and grab bars: a label
+     * (at LABEL_DISTANCE) that points straight up or down just fits
+     */
+    marginPx: 23 * scale,
     /** Thickness of a handle's grab bar, which shows as its halo */
     gripPx: 30 * scale,
     grab: {
@@ -95,14 +98,14 @@ export function fitGizmoRadiusPx(
 
 /**
  * The radius of the rotation gizmo, in px, in a `size` px square. Its circles
- * are smaller than the translation gizmo's arrows (ARC_RADIUS) and it has no
- * labels, so it is drawn larger: until its arrowheads, with the halo of a
- * held arc around them, reach the square's edge. However it is turned, no
+ * (ARC_RADIUS) with their arrowheads are shorter than the translation gizmo's
+ * arrows, so it is drawn larger by as much: its arrowheads reach as far as
+ * the arrows' tips, and both gizmos look as large. However it is turned, no
  * circle reaches further from the middle than its radius.
  */
 export function fitRotationGizmoRadiusPx(size: number): number {
-  const { gripPx } = gizmoMeasures(size)
-  return Math.max(1, (size / 2 - gripPx / 2) / (ARC_RADIUS + ARROW_HEAD_RADIUS))
+  const translation = fitGizmoRadiusPx(size, size, gizmoMeasures(size).marginPx)
+  return translation / (ARC_RADIUS + ARROW_HEAD_RADIUS)
 }
 
 /**

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { fitGizmoRadiusPx, gizmoMeasures } from "./gizmoShared"
+import { ARC_RADIUS } from "./arcs"
+import {
+  ARROW_HEAD_RADIUS,
+  fitGizmoRadiusPx,
+  fitRotationGizmoRadiusPx,
+  gizmoMeasures,
+} from "./gizmoShared"
 
 describe("gizmoMeasures", () => {
   it("keeps a gizmo in proportion: at half the size, the halo and the room around it are half as large", () => {
@@ -22,5 +28,23 @@ describe("fitGizmoRadiusPx", () => {
 
   it("stays drawable in a canvas not measured yet", () => {
     expect(fitGizmoRadiusPx(0, 0, 20)).toBeGreaterThan(0)
+  })
+})
+
+describe("fitRotationGizmoRadiusPx", () => {
+  it("draws the rotation gizmo as large as the translation gizmo: its arrowheads reach as far as the arrows' tips", () => {
+    for (const size of [160, 220, 300]) {
+      const translation = fitGizmoRadiusPx(
+        size,
+        size,
+        gizmoMeasures(size).marginPx,
+      )
+      const rotation = fitRotationGizmoRadiusPx(size)
+
+      // A translation arrow's tip is one gizmo radius from the center
+      expect(rotation * (ARC_RADIUS + ARROW_HEAD_RADIUS)).toBeCloseTo(
+        translation,
+      )
+    }
   })
 })

@@ -23,8 +23,8 @@ import { useGizmoTurn } from "./useGizmoTurn"
 
 const SHAFT_RADIUS = 0.035
 
-/** Labels sit this far out from the center, in gizmo radii */
-const LABEL_DISTANCE = 1.28
+/** Labels sit this far out from the center, in gizmo radii: just past the tips */
+const LABEL_DISTANCE = 1.18
 
 /**
  * The translation gizmo's arrows, turned by `orientation` whenever it turns.
