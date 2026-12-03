@@ -31,8 +31,8 @@ type CartesianJogTabProps = Omit<
 
 /**
  * The Translate and Rotate tabs: the TCP and the frame to jog along, the
- * jog mode and step size, the gizmo or the buttons, and under them the
- * velocity, as on the Joint tab.
+ * gizmo or the buttons, and under them the jog mode, the step size and the
+ * velocity, as the Joint tab has its velocity under its joints.
  *
  * `jogDisabled` turns off what moves the robot, the gizmo or the buttons,
  * and the TCP select, whose change needs the jogging connection as a jog
@@ -118,37 +118,6 @@ export function CartesianJogTab({
         </>
       )}
 
-      {/* Without increments there is no mode to choose: no section */}
-      {increments && (
-        <>
-          <Section>
-            <JogModeToggle
-              value={mode}
-              onChange={(next) => onSettingsChange({ ...settings, mode: next })}
-              disabled={disabled}
-            />
-            {mode === "increment" && step !== undefined && (
-              <InlineSelect
-                label={t("RobotControl.StepSize.lb")}
-                value={String(stepIndex)}
-                options={steps.map((distance, index) => ({
-                  id: String(index),
-                  label: formatStep(motion, distance),
-                }))}
-                onChange={(id) =>
-                  onSettingsChange({
-                    ...settings,
-                    step: { ...settings.step, [motion]: Number(id) },
-                  })
-                }
-                disabled={disabled}
-              />
-            )}
-          </Section>
-          <SectionDivider />
-        </>
-      )}
-
       <Section>
         <JogArea
           // A new mode takes new controls: the held one of the old mode
@@ -172,6 +141,30 @@ export function CartesianJogTab({
       <SectionDivider />
 
       <Section>
+        {increments && (
+          <JogModeToggle
+            value={mode}
+            onChange={(next) => onSettingsChange({ ...settings, mode: next })}
+            disabled={disabled}
+          />
+        )}
+        {mode === "increment" && step !== undefined && (
+          <InlineSelect
+            label={t("RobotControl.StepSize.lb")}
+            value={String(stepIndex)}
+            options={steps.map((distance, index) => ({
+              id: String(index),
+              label: formatStep(motion, distance),
+            }))}
+            onChange={(id) =>
+              onSettingsChange({
+                ...settings,
+                step: { ...settings.step, [motion]: Number(id) },
+              })
+            }
+            disabled={disabled}
+          />
+        )}
         <VelocityRow
           motion={motion}
           velocity={velocity[motion]}
