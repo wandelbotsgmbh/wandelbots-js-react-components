@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box"
 import MenuItem from "@mui/material/MenuItem"
 import { AdornedSelect } from "@wandelbots/mui"
-import { memo } from "react"
+import { memo, useRef, useState } from "react"
 import type {
   RobotControlOption,
   RobotControlSelect,
@@ -41,11 +41,33 @@ export const SmallSelect = memo(
     value,
     onChange,
   }: SmallSelectProps) {
+    const select = useRef<HTMLDivElement>(null)
+    // The menu opens toward the room the window has: above a select in its
+    // lower half, as in a bar along the window's bottom. MUI opens it below,
+    // and pushes it up over the select where there is no room below.
+    const [above, setAbove] = useState(false)
+
     return (
-      <Box sx={{ width, flexShrink: 0 }}>
+      <Box ref={select} sx={{ width, flexShrink: 0 }}>
         <AdornedSelect
           labelId={labelId}
           adornedSize="small"
+          onOpen={() => {
+            const rect = select.current?.getBoundingClientRect()
+            if (rect) {
+              setAbove(rect.top + rect.height / 2 > window.innerHeight / 2)
+            }
+          }}
+          MenuProps={{
+            anchorOrigin: {
+              vertical: above ? "top" : "bottom",
+              horizontal: "center",
+            },
+            transformOrigin: {
+              vertical: above ? "bottom" : "top",
+              horizontal: "center",
+            },
+          }}
           sx={{
             // Two classes: the small select sets its padding with two too
             "& .MuiInputBase-input.MuiSelect-select": {
