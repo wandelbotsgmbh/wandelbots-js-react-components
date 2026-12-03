@@ -227,7 +227,7 @@ export const CurrentPoseBar = externalizeComponent(
             <>
               <BarDivider />
               <BarSelect
-                label={t("CurrentPose.RelativeTo.lb")}
+                label={t("CurrentPose.Frame.lb")}
                 options={frame.options}
                 value={frame.value}
                 onChange={changeFrame}

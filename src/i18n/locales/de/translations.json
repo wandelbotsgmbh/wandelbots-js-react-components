@@ -116,7 +116,7 @@
   "RobotControl.MoveTo.HoldToMove.lb": "Zum Bewegen gedrückt halten",
   "RobotControl.MoveTo.AtPose.lb": "Der Roboter befindet sich bereits in dieser Pose",
   "CurrentPose.Title.lb": "Aktuelle Position",
-  "CurrentPose.RelativeTo.lb": "Relativ zu",
+  "CurrentPose.Frame.lb": "Frame",
   "CurrentPose.Copy.bt": "Kopieren",
   "CurrentPose.Copied.lb": "Pose kopiert",
   "CurrentPose.OrientationFormat.ti": "Orientierungsformat",

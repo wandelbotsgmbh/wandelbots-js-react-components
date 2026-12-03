@@ -102,7 +102,7 @@ describe("CurrentPoseBar", () => {
       "Gripper",
     )
     expect(
-      screen.getByRole("combobox", { name: "Relative to" }),
+      screen.getByRole("combobox", { name: "Frame" }),
     ).toHaveTextContent("World")
     expect(values()).toHaveTextContent(
       "X-328.2Y-607.5Z339.2Rx-2.303 radRy-2.492 radRz-2.181 rad",
@@ -114,7 +114,7 @@ describe("CurrentPoseBar", () => {
 
     choose("TCP", "Flange")
     expect(tcp.onChange).toHaveBeenCalledWith("flange")
-    choose("Relative to", "Base")
+    choose("Frame", "Base")
     expect(frame.onChange).toHaveBeenCalledWith("base")
   })
 
