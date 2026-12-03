@@ -3,7 +3,12 @@ import i18next from "i18next"
 import type { ReactNode } from "react"
 import { I18nextProvider } from "react-i18next"
 import { describe, expect, it, onTestFinished, vi } from "vitest"
-import { appsFor, fakeFetch, NO_AUTH, THINGS } from "../__fixtures__/fixtures"
+import {
+  appsFor,
+  fakeFetch,
+  NO_AUTH,
+  THINGS,
+} from "../__fixtures__/searchFixtures"
 import type { FetchFunction } from "../fetch"
 import {
   i18n,
@@ -241,13 +246,13 @@ describe("useNovaSearch", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     const { result } = renderSearch({
       isOpen: true,
-      query: "pad",
+      query: "wiki",
       things: undefined,
       loadThings: () => Promise.reject(new Error("offline")),
     })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     expect(paths(result.current.groups)).toEqual([
-      ["pages", ["Robot Pad › cell", "Robot Pad › welding"]],
+      ["pages", ["Robot wiki › cell"]],
     ])
     expect(warn).toHaveBeenCalledOnce()
   })

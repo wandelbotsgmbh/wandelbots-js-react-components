@@ -16,9 +16,9 @@ import {
  *
  * A `search` entry (an item with `queryHref`) shows when the first word of
  * the search finds one of its terms (the keywords of the entry, not its
- * title), and more words follow: "wiki gripper" shows "Search in the robot
- * wiki: gripper", whose link has "gripper" as `{query}`. "robot pad" does not
- * show it: "robot" is only in its title.
+ * title), and more words follow: "myapp gripper" shows "Search in My App:
+ * gripper", whose link has "gripper" as `{query}`. "search gripper" does not
+ * show it: "search" is only in its title.
  */
 export function findSearchResults<T extends SearchItem>(
   query: string,

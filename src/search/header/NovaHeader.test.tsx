@@ -8,7 +8,12 @@ import {
   AppText,
   createAppI18n,
 } from "../__fixtures__/appI18n"
-import { appsFor, NO_AUTH, sessionWith, THINGS } from "../__fixtures__/fixtures"
+import {
+  appsFor,
+  NO_AUTH,
+  sessionWith,
+  THINGS,
+} from "../__fixtures__/searchFixtures"
 import {
   i18n,
   NovaHeader,

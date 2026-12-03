@@ -184,15 +184,14 @@
         {
           "id": "home",
           "kind": "page",
-          "title": { "en": "Robot wiki" },
-          "keywords": { "en": ["wiki", "documentation"] },
+          "title": { "en": "My App" },
           "link": ""
         },
         {
           "id": "search",
           "kind": "search",
-          "title": { "en": "Search in the robot wiki" },
-          "keywords": { "en": ["wiki"] },
+          "title": { "en": "Search in My App" },
+          "keywords": { "en": ["myapp"] },
           "link": "?q={query}"
         }
       ]

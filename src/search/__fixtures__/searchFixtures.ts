@@ -1,4 +1,6 @@
-import { type NovaApp, novaApps } from "../apps/novaApps"
+import { vi } from "vitest"
+import { type NovaApp, type NovaAppsOptions, novaApps } from "../apps/novaApps"
+import type { FetchFunction } from "../fetch"
 import type { SearchIndexEntry } from "../format/searchIndex"
 import type { SearchIndexes } from "../loading/searchIndexLoader"
 import type { NovaSession } from "../rights/appAccess"
@@ -134,7 +136,7 @@ export const SETTINGS_ENTRIES: SearchIndexEntry[] = [
 ]
 
 /** The example of the plan for Robot Pad */
-export const ROBOT_PAD_ENTRIES: SearchIndexEntry[] = [
+const ROBOT_PAD_ENTRIES: SearchIndexEntry[] = [
   {
     id: "jog",
     kind: "action",
@@ -147,7 +149,7 @@ export const ROBOT_PAD_ENTRIES: SearchIndexEntry[] = [
 ]
 
 /** The example of the plan for the test app "robot wiki" */
-export const ROBOT_WIKI_ENTRIES: SearchIndexEntry[] = [
+const ROBOT_WIKI_ENTRIES: SearchIndexEntry[] = [
   {
     id: "home",
     kind: "page",
@@ -164,29 +166,78 @@ export const ROBOT_WIKI_ENTRIES: SearchIndexEntry[] = [
   },
 ]
 
-/** The apps of the two cells, with the robot wiki in "cell" */
-export function appsFor(session: NovaSession, things = THINGS): NovaApp[] {
+/** The entries of each app that serves a search index, by the id of the app */
+const ENTRIES_OF_APP = new Map([
+  ["settings", SETTINGS_ENTRIES],
+  ["robot-pad", ROBOT_PAD_ENTRIES],
+  ["robot-wiki", ROBOT_WIKI_ENTRIES],
+])
+
+/** The search index file with the entries */
+const fileOf = (entries: SearchIndexEntry[]) => ({ version: 1, entries })
+
+export const SETTINGS_FILE = fileOf(SETTINGS_ENTRIES)
+
+/** The files by their address: the apps of `appsFor` in the cells "cell" and "welding" */
+export const FILES: Record<string, unknown> = {
+  "/settings/search-index.json": SETTINGS_FILE,
+  "/cell/robot-pad/search-index.json": fileOf(ROBOT_PAD_ENTRIES),
+  "/welding/robot-pad/search-index.json": fileOf(ROBOT_PAD_ENTRIES),
+  "/cell/robot-wiki/search-index.json": fileOf(ROBOT_WIKI_ENTRIES),
+}
+
+/** A fetch that answers with the files, and 404 for every other address */
+export function fakeFetch(files: Record<string, unknown> = FILES) {
+  return vi.fn<FetchFunction>(async (url) => {
+    const isKnown = Object.hasOwn(files, url)
+    return {
+      ok: isKnown,
+      status: isKnown ? 200 : 404,
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === "content-type" && isKnown
+            ? "application/json"
+            : null,
+      },
+      text: async () => (isKnown ? JSON.stringify(files[url]) : "Not found"),
+    }
+  })
+}
+
+/** A fetch that answers only when the test calls `answer` */
+export function pendingFetch(files: Record<string, unknown> = FILES) {
+  const answers: (() => void)[] = []
+  const answering = fakeFetch(files)
+  const fetch = vi.fn<FetchFunction>(
+    (url, init) =>
+      new Promise((resolve) => {
+        answers.push(() => resolve(answering(url, init)))
+      }),
+  )
+  return {
+    fetch,
+    answer: () => {
+      for (const answer of answers.splice(0)) answer()
+    },
+  }
+}
+
+/** The apps of the two cells, with the installed robot wiki in "cell" */
+export function appsFor(
+  session: NovaSession = NO_AUTH,
+  options: Partial<NovaAppsOptions> = {},
+): NovaApp[] {
   return novaApps({
-    cells: things.cells,
-    installedApps: { cell: [{ name: "robot-wiki" }] },
+    cells: THINGS.cells,
+    installedApps: { cell: [{ name: "robot-wiki", app_icon: "app_icon.svg" }] },
     session,
+    ...options,
   })
 }
 
 /** The entries of each app that serves a search index */
 export function indexesOf(apps: readonly NovaApp[]): SearchIndexes {
-  return new Map(
-    apps.map((app) => [
-      app.key,
-      app.id === "settings"
-        ? SETTINGS_ENTRIES
-        : app.id === "robot-pad"
-          ? ROBOT_PAD_ENTRIES
-          : app.id === "robot-wiki"
-            ? ROBOT_WIKI_ENTRIES
-            : [],
-    ]),
-  )
+  return new Map(apps.map((app) => [app.key, ENTRIES_OF_APP.get(app.id) ?? []]))
 }
 
 /** The items of every app that the user may open, in English */
@@ -194,7 +245,7 @@ export function itemsFor(
   session: NovaSession = NO_AUTH,
   { things = THINGS, language = "en" } = {},
 ) {
-  const apps = appsFor(session, things)
+  const apps = appsFor(session, { cells: things.cells })
   return searchItems({
     apps,
     indexes: indexesOf(apps),

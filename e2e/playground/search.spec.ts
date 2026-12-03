@@ -5,7 +5,7 @@ import { testData } from "./testData"
 // The page Search: NovaHeader and NovaSearchField of /search on the instance.
 // The playground is the current app; its search index is
 // playground/public/search-index.json (its format: a unit test in
-// src/search/format/exampleApps.test.ts).
+// src/search/format/playgroundSearchIndex.test.ts).
 
 test.afterEach(screenshotOnFailure("search"))
 

@@ -19,7 +19,7 @@ import {
   pendingFetch,
   SETTINGS_FILE,
   THINGS,
-} from "../__fixtures__/fixtures"
+} from "../__fixtures__/searchFixtures"
 import {
   DEFAULT_SEARCH_GROUPS,
   i18n,
@@ -186,12 +186,18 @@ describe("NovaSearchField", () => {
     })
 
     await user.type(field, "abb")
-    await waitFor(() => expect(rows()).toEqual(["abb"]))
-    expect(rows("path")).toEqual(["welding · ABB"])
+    await waitFor(() => expect(rows()).toEqual(["abb", "0@abb"]))
+    expect(rows("path")).toEqual([
+      "welding · ABB · ABB_1200",
+      "welding · ABB_1200",
+    ])
     expect(
       screen.getByRole("group", { name: "Robot controllers" }),
     ).toBeTruthy()
-    expect(rowIcons()).toEqual([groupIcon("controllers")])
+    expect(rowIcons()).toEqual([
+      groupIcon("controllers"),
+      groupIcon("motion-groups"),
+    ])
 
     await user.clear(field)
     await user.type(field, "backup welding")
@@ -488,17 +494,17 @@ describe("NovaSearchField", () => {
       // The robot of the app first: the same score as the page of the
       // robot controller in the search index of Settings, and its group
       // comes first
-      await waitFor(() => expect(rows()).toEqual(["ur10e", "ur10e"]))
+      await waitFor(() => expect(rows()).toEqual(["ur10e", "ur10e", "0@ur10e"]))
       expect(
         screen
           .getAllByRole("group")
           .map((group) => group.getAttribute("aria-label")),
-      ).toEqual(["Robots", "Robot controllers"])
+      ).toEqual(["Robots", "Robot controllers", "Motion groups"])
       const robots = screen.getByRole("group", { name: "Robots" })
       expect(within(robots).getByTestId("robot-icon")).toBeTruthy()
       expect(within(robots).getByText("Connected")).toBeTruthy()
       // An item of the app shows no app name
-      expect(rows("app")).toEqual([undefined, undefined])
+      expect(rows("app")).toEqual([undefined, undefined, undefined])
 
       await user.clear(field)
       await user.type(field, "upgrade")
