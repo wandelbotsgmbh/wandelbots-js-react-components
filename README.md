@@ -69,6 +69,7 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 - **`/core`** — The parts without 3D (jogging, `SafetyBar`, `AppHeader`, `LoadingCover`, `NoMotionGroupModal`), the NOVA connections and `JoggingStore`, the motion state helpers and `i18n`.
 - **`/3d`** — The 3D parts (`Robot`, `MotionGroupVisualizer`, `SafetyZonesRenderer`, …). Requires in addition three, three-stdlib, @react-three/fiber and @react-three/drei.
 - **`/SafetyBar`** — Only `SafetyBar` (also as the default export).
+- **`/search`** — The system search and the header for NOVA apps with React and MUI (`NovaSearchField`, `NovaHeader`, `useNovaSearch`, …), the format of the search index, and `i18n`. Not in `.`. See [The system search](#the-system-search-search).
 
 ### Peer dependencies
 
@@ -88,6 +89,55 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 These packages are peer dependencies because the app and the library must use the same copy: React, the MUI theme of the app, the MobX stores that the app reads with its own `observer`, and the `<Canvas>` of React Three Fiber.
 
 `@wandelbots/nova-js` is a normal dependency with an exact version: the library has its own copy, see [Connecting to NOVA](#connecting-to-nova).
+
+### The system search (`/search`)
+
+> The search and the header are experimental: their API and their look can still change.
+
+`/search` has the system-wide search and the header of the NOVA apps. The search field finds the pages, actions and searches of all apps that the user may open, and the cells, robot controllers, motion groups and TCPs of the instance. The header shows the app menu with these apps, and the search field.
+
+Install it as the other parts of the library, see [Install](#install).
+
+```tsx
+import {
+  loadNovaThings,
+  NovaHeader,
+  NovaSearchField,
+  useNovaApps,
+} from "@wandelbots/wandelbots-js-react-components/search"
+
+// nova: the NOVA client of the app; session: GET /api/v2/session
+export function Header() {
+  const apps = useNovaApps({ cells, session })
+  const search = (
+    <NovaSearchField
+      apps={apps}
+      session={session}
+      currentApp="cell/robot-pad"
+      loadThings={() => loadNovaThings({ nova })}
+    />
+  )
+  return <NovaHeader apps={apps} currentApp="cell/robot-pad" search={search} />
+}
+```
+
+#### Make your app findable
+
+Every NOVA app can offer its pages, actions and searches to the search, also an app without React:
+
+1. Serve the file `search-index.json` in the root of the app, for example from its `public` folder. An installed app serves it at `/<cell>/<app>/search-index.json`. The app needs no code for it.
+2. Write its entries. Each entry has a `title` (English is required), `keywords` and a `link` relative to the app. A link can have the placeholders `{cell}`, `{controller}`, `{motionGroup}` and `{tcp}`, and `{query}` for an entry of the kind `search`. With `for`, an entry gives one result per cell, robot controller, motion group or TCP. With `capability`, only users with this right see it.
+3. Check the file in the CI of the app with the JSON schema, which the package exports, or with `checkSearchIndex` of `/search`, which gives one problem text for each wrong entry:
+
+   ```typescript
+   import schema from "@wandelbots/wandelbots-js-react-components/search-index.v1.schema.json"
+   ```
+
+4. Test it: the instance answers the file at `/<cell>/<app>/search-index.json`, and the page Search of the [playground](#playground) shows its entries. The search leaves out a wrong entry, with one warning in the browser console.
+
+The kinds, all fields and an example: [The format](src/search/README.md#the-format) in `src/search/README.md`.
+
+The texts are in English and German, in the language of the library's `i18n`, which `/search` also exports. The format, the rights, the language and the whole API: [src/search/README.md](src/search/README.md).
 
 ## Migration & Breaking Changes
 
@@ -281,7 +331,9 @@ pnpm playground:preview   # serves playground/dist on http://localhost:4180
 
 Vite reads these values when it starts (see [A NOVA instance](#a-nova-instance)). `CELL_ID` in the environment selects the cell (default `cell`). The cell needs a robot: without a motion group, the playground shows `NoMotionGroupModal`.
 
-The pages are Jogging, Joint limits, Safety and collisions, Robot models and Building blocks. Each page combines parts that work together. The app menu of the `AppHeader` switches the pages, and the URL selects the page and the motion group, for example `?page=jogging&motionGroup=0@ur5e`. The dev server uses React StrictMode, so a part that leaves a connection open shows up.
+The server of the playground forwards `/api` and the addresses of the NOVA apps to the instance: the system apps, the apps of each cell, the icons of NOVA's own apps and the files of NovaDeck. The page Search reads and opens them, and the instance sends no CORS headers for them. The server reads the cells of the instance when it starts, and waits up to 5 s for the answer. A new cell needs a restart of the server.
+
+The pages are Jogging, Joint limits, Safety and collisions, Robot models, Building blocks and Search (`?page=search`). Each page combines parts that work together. The app menu of the `AppHeader` switches the pages, and the URL selects the page and the motion group, for example `?page=jogging&motionGroup=0@ur5e`. The dev server uses React StrictMode, so a part that leaves a connection open shows up.
 
 The built playground contains the URL and the access token of the instance: never publish or upload `playground/dist`.
 
@@ -317,7 +369,7 @@ pnpm run test:e2e                      # vitest
 pnpm run test:playground               # builds the playground, then runs Playwright
 ```
 
-The built playground (`playground/dist`) contains the URL and the access token of the instance, so `test:playground` builds it again each time. Never publish or upload it. The browser calls the instance through the server of the playground, which forwards `/api` to the instance, so a cloud instance works too (it does not allow requests from another origin). The results and the screenshots of the Playwright tests are in `e2e-results/`.
+The built playground (`playground/dist`) contains the URL and the access token of the instance, so `test:playground` builds it again each time. Never publish or upload it. The browser calls the instance through the server of the playground, which forwards `/api` and the addresses of the NOVA apps to the instance (see [Playground](#playground)), so a cloud instance works too (it does not allow requests from another origin). The results and the screenshots of the Playwright tests are in `e2e-results/`.
 
 For each pull request, the workflow `e2e` creates a NOVA cloud instance with the newest released NOVA version, runs both kinds of tests, and deletes the instance again. The results are in the artifact `e2e-results` of the run: the output and the reports of the tests, the screenshots of the playground (`screenshots/`), and the state of the instance after the tests. The summary of the job lists the tests and the screenshots.
 

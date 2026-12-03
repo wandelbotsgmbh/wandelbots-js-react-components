@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react"
-import { writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { isAbsolute, resolve } from "node:path"
 import type { Plugin } from "vite"
 import { defineConfig } from "vite"
@@ -47,11 +47,32 @@ const emitSvgDts = (): Plugin => ({
   },
 })
 
-// The public entry points: the aggregates `.`, `/core` and `/3d`, and the
-// component entry `/SafetyBar`. Other source modules (the components, the
-// helpers under `src/lib/`) are bundled into them and are not a public API
-// of their own. The entry map lives in `scripts/entry-points.ts`, so that
-// `scripts/api-extractor.ts` uses the same list.
+// The format of the search index (`src/search/search-index.v1.schema.json`)
+// is public: apps import it as
+// `@wandelbots/wandelbots-js-react-components/search-index.v1.schema.json`
+// (an explicit export of package.json). Copied once, with the ES output.
+const copySearchIndexSchema = (): Plugin => ({
+  name: "copy-search-index-schema",
+  apply: "build",
+  generateBundle(options) {
+    if (options.format !== "es") return
+    this.emitFile({
+      type: "asset",
+      fileName: "search-index.v1.schema.json",
+      source: readFileSync(
+        resolve(import.meta.dirname, "src/search/search-index.v1.schema.json"),
+        "utf8",
+      ),
+    })
+  },
+})
+
+// The public entry points: the aggregates `.`, `/core` and `/3d`, the
+// component entry `/SafetyBar` and the folder entry `/search`. Other source
+// modules (the components, the helpers under `src/lib/`) are bundled into
+// them and are not a public API of their own. The entry map lives in
+// `scripts/entry-points.ts`, so that `scripts/api-extractor.ts` uses the
+// same list.
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -111,5 +132,6 @@ export default defineConfig({
       include: "**/*.svg",
     }),
     emitSvgDts(),
+    copySearchIndexSchema(),
   ],
 })
