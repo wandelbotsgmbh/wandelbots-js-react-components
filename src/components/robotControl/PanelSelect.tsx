@@ -1,4 +1,3 @@
-import Box from "@mui/material/Box"
 import MenuItem from "@mui/material/MenuItem"
 import Stack from "@mui/material/Stack"
 import Typography from "@mui/material/Typography"
@@ -62,6 +61,9 @@ export function InlineSelect({
   disabled,
 }: SelectProps) {
   const labelId = useId()
+  // As wide as the longest option (1ch is a digit's width), so that the
+  // select keeps its width when another one is chosen
+  const longest = Math.max(0, ...options.map((option) => option.label.length))
 
   return (
     <Stack
@@ -71,19 +73,33 @@ export function InlineSelect({
       <Typography id={labelId} variant="body2" color="text.secondary">
         {label}
       </Typography>
-      {/* The right column of the two selects above, 12 px apart */}
-      <Box sx={{ width: "calc((100% - 12px) / 2)", flexShrink: 0 }}>
-        <AdornedSelect
-          labelId={labelId}
-          adornedSize="small"
-          value={value}
-          disabled={disabled}
-          renderValue={(id) => labelOf(options, id)}
-          onChange={(event) => onChange(String(event.target.value))}
-        >
-          {menuItems(options)}
-        </AdornedSelect>
-      </Box>
+      {/* As compact as the velocity field of the panel: its text, and its
+          36 px, which take 7 px above and below the text inside the select's
+          1 px border. 32 px on the right are the arrow's, as in MUI's select:
+          AdornedSelect's padding takes them away, and in a select as narrow
+          as its text the arrow would lie on the text. */}
+      <AdornedSelect
+        labelId={labelId}
+        adornedSize="small"
+        fullWidth={false}
+        value={value}
+        disabled={disabled}
+        renderValue={(id) => labelOf(options, id)}
+        onChange={(event) => onChange(String(event.target.value))}
+        sx={{
+          fontSize: "14px",
+          lineHeight: "20px",
+          "& .MuiSelect-select.MuiSelect-select": {
+            paddingY: "7px",
+            paddingLeft: "12px",
+            paddingRight: "32px",
+            minHeight: "20px",
+            minWidth: `${longest}ch`,
+          },
+        }}
+      >
+        {menuItems(options)}
+      </AdornedSelect>
     </Stack>
   )
 }
