@@ -121,11 +121,21 @@ export function Header() {
 }
 ```
 
-Each app offers its entries with one file, `search-index.json` in its root. The format of this file is a JSON schema, which the package exports:
+#### Make your app findable
 
-```typescript
-import schema from "@wandelbots/wandelbots-js-react-components/search-index.v1.schema.json"
-```
+Every NOVA app can offer its pages, actions and searches to the search, also an app without React:
+
+1. Serve the file `search-index.json` in the root of the app, for example from its `public` folder. An installed app serves it at `/<cell>/<app>/search-index.json`. The app needs no code for it.
+2. Write its entries. Each entry has a `title` (English is required), `keywords` and a `link` relative to the app. A link can have the placeholders `{cell}`, `{controller}`, `{motionGroup}` and `{tcp}`, and `{query}` for an entry of the kind `search`. With `for`, an entry gives one result per cell, robot controller, motion group or TCP. With `capability`, only users with this right see it.
+3. Check the file in the CI of the app with the JSON schema, which the package exports, or with `checkSearchIndex` of `/search`, which gives one problem text for each wrong entry:
+
+   ```typescript
+   import schema from "@wandelbots/wandelbots-js-react-components/search-index.v1.schema.json"
+   ```
+
+4. Test it: the instance answers the file at `/<cell>/<app>/search-index.json`, and the page Search of the [playground](#playground) shows its entries. The search leaves out a wrong entry, with one warning in the browser console.
+
+The kinds, all fields and an example: [The format](src/search/README.md#the-format) in `src/search/README.md`.
 
 The texts are in English and German, in the language of the library's `i18n`, which `/search` also exports. The format, the rights, the language and the whole API: [src/search/README.md](src/search/README.md).
 
