@@ -96,7 +96,7 @@ These packages are peer dependencies because the app and the library must use th
 
 `/search` has the system-wide search and the header of the NOVA apps. The search field finds the pages, actions and searches of all apps that the user may open, and the cells, robot controllers, motion groups and TCPs of the instance. The header shows the app menu with these apps, and the search field.
 
-It needs only `react`, `react-dom`, `@mui/material`, `@emotion/react` and `@emotion/styled`. It imports no MobX, no three.js and no `@wandelbots/mui`. A package manager can still warn about them, because the package lists them as peer dependencies for its other entry points.
+Install it as the other parts of the library, see [Install](#install).
 
 ```tsx
 import {

@@ -11,7 +11,7 @@ import {
 } from "@wandelbots/wandelbots-js-react-components/search"
 ```
 
-- **Dependencies:** React, MUI and Emotion. `/search` imports no MobX and no three.js. The icons come from `@wandelbots/icons`. It is not in `.` and not in `/core`.
+- **Dependencies:** the peer dependencies of the library, see [Install](../../README.md#install). The icons come from `@wandelbots/icons`. It is not in `.` and not in `/core`.
 - **Plain style:** MUI with the theme of the app, light and dark.
 - **Texts** in English and German, in the translations of the library: see [The language](#the-language).
 - Nothing in the search starts an action: a result is only a link.

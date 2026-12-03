@@ -1,5 +1,5 @@
 // The system-wide search and the header of the NOVA apps: the export `/search`.
-// For apps with React and MUI; it imports no MobX and no three.js.
+// For apps with React and MUI.
 
 // The format: search-index.json, version 1
 export {

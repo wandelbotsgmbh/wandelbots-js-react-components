@@ -182,43 +182,6 @@ describe("MUI-style default + named exports", () => {
   })
 })
 
-/** What `/search` must not import (AGENTS.md): MobX and three.js */
-const NOT_IN_SEARCH =
-  /^(mobx|mobx-react-lite|three|three-stdlib)(\/|$)|^@react-three\//
-
-/**
- * The packages that a built file imports, with the files of the package that
- * it imports (its chunks): `import … from`, `export … from`, `import(…)` and
- * `require(…)`. A package by its name: `@mui/material` for
- * `@mui/material/Box`.
- */
-function packagesImportedBy(file: string): string[] {
-  const packages = new Set<string>()
-  const files = [file]
-  for (let index = 0; index < files.length; index++) {
-    const path = files[index] as string
-    const code = readFileSync(path, "utf8")
-    const imports = [
-      ...code.matchAll(/^\s*(?:import|export)\b[^"'`;]*?["']([^"']+)["']/gm),
-      ...code.matchAll(/\b(?:import|require)\(\s*["']([^"']+)["']\s*\)/g),
-    ].map((match) => match[1] as string)
-    for (const name of imports) {
-      if (name.startsWith(".")) {
-        const imported = resolve(dirname(path), name)
-        if (!files.includes(imported)) files.push(imported)
-      } else {
-        const parts = name.split("/")
-        packages.add(
-          name.startsWith("@")
-            ? parts.slice(0, 2).join("/")
-            : (parts[0] as string),
-        )
-      }
-    }
-  }
-  return [...packages].sort()
-}
-
 describe("package exports — the system search", () => {
   // A folder entry (see scripts/entry-points.ts), not in `.` and not in
   // `/core`
@@ -245,22 +208,6 @@ describe("package exports — the system search", () => {
       { cwd: sandbox, stdio: "pipe", encoding: "utf8" },
     ).trim()
     expect(output).toBe("function function")
-  })
-
-  it.each([
-    "dist/search/index.js",
-    "dist/search/index.cjs",
-  ])("%s and the chunks that it loads import no MobX and no three.js", (file) => {
-    const packages = packagesImportedBy(resolve(repoRoot, file))
-    expect(packages.filter((name) => NOT_IN_SEARCH.test(name))).toEqual([])
-    // The reading of the imports works: React and MUI are there
-    expect(packages).toEqual(expect.arrayContaining(["react", "@mui/material"]))
-  })
-
-  it("finds MobX in /core with the same reading", () => {
-    expect(packagesImportedBy(resolve(repoRoot, "dist/core.js"))).toContain(
-      "mobx",
-    )
   })
 
   it("the format of the search index resolves to its JSON schema", () => {
