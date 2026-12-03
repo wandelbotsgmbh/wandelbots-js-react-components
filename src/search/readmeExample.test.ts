@@ -118,7 +118,9 @@ function novaInstance() {
   const asked: string[] = []
   const fetch: FetchFunction = async (url) => {
     asked.push(url)
-    const answer = ANSWERS[url.startsWith(NOVA) ? url.slice(NOVA.length) : url]
+    // With the slash: "https://nova.example.org" is another host
+    const answer =
+      ANSWERS[url.startsWith(`${NOVA}/`) ? url.slice(NOVA.length) : url]
     return answer === undefined
       ? new Response("<!doctype html><title>404: Not found</title>", {
           status: 404,
