@@ -31,7 +31,8 @@ type CartesianJogTabProps = Omit<
 
 /**
  * The Translate and Rotate tabs: the TCP and the frame to jog along, the
- * jog mode, velocity and step size, and the gizmo or the buttons.
+ * jog mode and step size, the gizmo or the buttons, and under them the
+ * velocity, as on the Joint tab.
  *
  * `jogDisabled` turns off what moves the robot, the gizmo or the buttons,
  * and the TCP select, whose change needs the jogging connection as a jog
@@ -117,39 +118,36 @@ export function CartesianJogTab({
         </>
       )}
 
-      <Section>
-        {increments && (
-          <JogModeToggle
-            value={mode}
-            onChange={(next) => onSettingsChange({ ...settings, mode: next })}
-            disabled={disabled}
-          />
-        )}
-        <VelocityRow
-          motion={motion}
-          velocity={velocity[motion]}
-          onChange={(value) => onVelocityChange(motion, value)}
-          disabled={disabled}
-        />
-        {mode === "increment" && step !== undefined && (
-          <InlineSelect
-            label={t("RobotControl.StepSize.lb")}
-            value={String(stepIndex)}
-            options={steps.map((distance, index) => ({
-              id: String(index),
-              label: formatStep(motion, distance),
-            }))}
-            onChange={(id) =>
-              onSettingsChange({
-                ...settings,
-                step: { ...settings.step, [motion]: Number(id) },
-              })
-            }
-            disabled={disabled}
-          />
-        )}
-      </Section>
-      <SectionDivider />
+      {/* Without increments there is no mode to choose: no section */}
+      {increments && (
+        <>
+          <Section>
+            <JogModeToggle
+              value={mode}
+              onChange={(next) => onSettingsChange({ ...settings, mode: next })}
+              disabled={disabled}
+            />
+            {mode === "increment" && step !== undefined && (
+              <InlineSelect
+                label={t("RobotControl.StepSize.lb")}
+                value={String(stepIndex)}
+                options={steps.map((distance, index) => ({
+                  id: String(index),
+                  label: formatStep(motion, distance),
+                }))}
+                onChange={(id) =>
+                  onSettingsChange({
+                    ...settings,
+                    step: { ...settings.step, [motion]: Number(id) },
+                  })
+                }
+                disabled={disabled}
+              />
+            )}
+          </Section>
+          <SectionDivider />
+        </>
+      )}
 
       <Section>
         <JogArea
@@ -169,6 +167,16 @@ export function CartesianJogTab({
           disabledReason={jogDisabledReason}
           gizmoOrientation={gizmoOrientation}
           gizmoFrameQuaternion={gizmoFrameQuaternion}
+        />
+      </Section>
+      <SectionDivider />
+
+      <Section>
+        <VelocityRow
+          motion={motion}
+          velocity={velocity[motion]}
+          onChange={(value) => onVelocityChange(motion, value)}
+          disabled={disabled}
         />
       </Section>
     </>
