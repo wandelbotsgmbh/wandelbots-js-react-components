@@ -194,8 +194,9 @@ export const CurrentPoseBar = externalizeComponent(
             gridTemplateColumns: "1fr minmax(0, auto) 1fr",
             alignItems: "center",
             columnGap: "12px",
-            padding: "8px 16px",
-            minHeight: "54px",
+            // No space above and below: the 50 px hold the 34 px selects
+            padding: "0 16px",
+            minHeight: "50px",
             boxSizing: "border-box",
             background: theme.palette.backgroundPaperElevation?.[2],
           }),
