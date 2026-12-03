@@ -57,5 +57,7 @@
   "Jogging.CoordinateSystem.hlb": "Coordinate system",
   "Jogging.Cartesian.bt": "Cartesian",
   "Jogging.Joints.bt": "Joints",
-  "Jogging.Velocity.bt": "Velocity"
+  "Jogging.Velocity.bt": "Velocity",
+  "Jogging.Handle.lb": "Jog {{handle}}",
+  "JoggingGizmo.WebGLUnavailable.lb": "Gizmo controls need WebGL, which this browser does not provide."
 }

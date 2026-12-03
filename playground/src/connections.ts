@@ -115,10 +115,18 @@ export function useJoggingStore(
   )
 }
 
-/** What a jog button moves: a joint, or the TCP along an axis */
+/**
+ * What a jog control moves: a joint, or the TCP along an axis (about it, with
+ * `rotate`) of the world, or of the tool (`tool`)
+ */
 export type JogCommand =
   | { joint: number; direction: "-" | "+" }
-  | { axis: "x" | "y" | "z"; direction: "-" | "+" }
+  | {
+      axis: "x" | "y" | "z"
+      direction: "-" | "+"
+      rotate?: boolean
+      tool?: boolean
+    }
 
 /** The number of the last press per store (see startJogging) */
 const jogPresses = new WeakMap<JoggingStore, number>()
@@ -139,6 +147,10 @@ function nextJogPress(store: JoggingStore) {
 export async function startJogging(store: JoggingStore, command: JogCommand) {
   const press = nextJogPress(store)
   try {
+    // The axes of the world or of the tool: read when the jog command goes out
+    if (!("joint" in command)) {
+      store.jogger.orientation = command.tool ? "tool" : "coordsys"
+    }
     // Not store.activate(): with an increment selected in JoggingPanel (saved
     // in localStorage), it would open a trajectory instead of jogging
     await store.jogger.setJoggingMode("jogging")
@@ -157,6 +169,12 @@ export async function startJogging(store: JoggingStore, command: JogCommand) {
         velocityValue: revolute
           ? store.rotationVelocityRadsPerSec
           : store.translationVelocityMmPerSec,
+      })
+    } else if (command.rotate) {
+      await store.jogger.rotateTCP({
+        axis: command.axis,
+        direction: command.direction,
+        velocityRadsPerSec: store.rotationVelocityRadsPerSec,
       })
     } else {
       await store.jogger.translateTCP({

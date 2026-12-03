@@ -56,5 +56,7 @@
   "Jogging.CoordinateSystem.hlb": "Koordinatensystem",
   "Jogging.Cartesian.bt": "Kartesisch",
   "Jogging.Joints.bt": "Gelenke",
-  "Jogging.Velocity.bt": "Geschwindigkeit"
+  "Jogging.Velocity.bt": "Geschwindigkeit",
+  "Jogging.Handle.lb": "{{handle}} verfahren",
+  "JoggingGizmo.WebGLUnavailable.lb": "Die Gizmo-Steuerung braucht WebGL, das dieser Browser nicht bietet."
 }

@@ -69,6 +69,7 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 - **`/core`** — The parts without 3D (jogging, `SafetyBar`, `AppHeader`, `LoadingCover`, `NoMotionGroupModal`), the NOVA connections and `JoggingStore`, the motion state helpers and `i18n`.
 - **`/3d`** — The 3D parts (`Robot`, `MotionGroupVisualizer`, `SafetyZonesRenderer`, …). Requires in addition three, three-stdlib, @react-three/fiber and @react-three/drei.
 - **`/SafetyBar`** — Only `SafetyBar` (also as the default export).
+- **`/JoggingGizmo`** — Only `JoggingGizmo` (also as the default export) and `JoggingGizmoOrientation`. Requires in addition three and @react-three/fiber.
 
 ### Peer dependencies
 
@@ -166,6 +167,35 @@ Manual robot control interfaces.
 - **JoggingJointValueControl** - Individual joint controls
 - **VelocitySlider** (and **VelocitySliderLabel**) - Speed adjustment interface
 - **JoggingStore** - The state of the jogging (velocity, coordinate system, the jogging connection). `JoggingPanel` gives it to `onSetup`, and `JoggingStore.loadFor` creates one for your own controls.
+
+**JoggingGizmo** and **JoggingGizmoOrientation** (from `/3d` or `/JoggingGizmo`) - Jogging by the axes of the jog frame as the camera of the 3D view sees them: orbit the view and the gizmo turns with it, so the arrow pointing right on screen moves the robot right on screen. Hold a handle to jog.
+
+- The gizmo draws in its own small canvas, so it can sit in a panel next to the 3D view. `JoggingGizmoOrientation` goes anywhere inside the app's `<Canvas>` and passes the camera's view to the gizmo through a shared ref. Until it has, the gizmo stays disabled. It follows the camera's up: a Y-up scene (this library's robots) and a Z-up scene (NOVA's world) both work.
+- The gizmo fills the element around it: the largest square that fits in it. The app gives that element its size, e.g. `width: 240, height: 240`.
+- `frameQuaternion` is the frame the gizmo jogs along, in NOVA's coordinates: NOVA's world frame by default. A frame that turns, such as the tool's, can be a function: the gizmo calls it every animation frame.
+- `motion` is `"translate"` (arrows, the default) or `"rotate"` (an arc per direction about each axis). The handles are buttons named "Jog X+", or "Jog Rx+" when rotating.
+- The gizmo moves nothing itself: `onJogStart(axis, direction)` and `onJogStop` leave that to the app, in the frame it jogs in.
+- A jog runs while a pointer holds a handle. It stops when the pointer is let go or leaves the handle, when the window loses focus or the tab is hidden, on any key, and when the gizmo becomes disabled or unmounts. The keyboard starts no jog.
+
+```tsx
+const orientation = useRef<Quaternion | null>(null)
+
+<Canvas>
+  {/* … the 3D view with the robot */}
+  <JoggingGizmoOrientation target={orientation} />
+</Canvas>
+
+{/* The gizmo fills this box */}
+<Box sx={{ width: 240, height: 240 }}>
+  <JoggingGizmo
+    orientation={orientation}
+    frameQuaternion={jogFrame} // optional: NOVA's world frame by default
+    motion={motion} // "translate" or "rotate"
+    onJogStart={(axis, direction) => startJogging(motion, axis, direction)}
+    onJogStop={() => stopJogging()}
+  />
+</Box>
+```
 
 ### 3D Visualization & Robotics
 
