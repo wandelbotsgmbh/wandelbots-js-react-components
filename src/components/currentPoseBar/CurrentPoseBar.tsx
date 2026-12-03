@@ -109,7 +109,8 @@ function BarSelect({
   return (
     <Stack direction="row" sx={{ gap: "8px", alignItems: "center" }}>
       <Label id={labelId}>{label}</Label>
-      <SmallSelect labelId={labelId} width="172px" {...select} />
+      {/* 4 px above and below the value, 34 px high: as the design */}
+      <SmallSelect labelId={labelId} width="172px" paddingY="4px" {...select} />
     </Stack>
   )
 }
@@ -139,8 +140,10 @@ export const CurrentPoseBar = externalizeComponent(
     const bar = useRef<HTMLDivElement>(null)
     const [ownFormat, setOwnFormat] = useState(DEFAULT_ORIENTATION_FORMAT)
     const format = appFormat ?? ownFormat
-    // The bar while Orientation format is open: the popover opens above it
+    // The bar while Orientation format is open: the popover opens above it,
+    // at its button
     const [formatAnchor, setFormatAnchor] = useState<HTMLElement | null>(null)
+    const [formatLeft, setFormatLeft] = useState(0)
     const { copied, copy } = useCopyText()
 
     // The pose as text on every frame: it renders only when the pose changes,
@@ -178,6 +181,9 @@ export const CurrentPoseBar = externalizeComponent(
       <Box
         ref={bar}
         data-testid="current-pose-bar"
+        // The bar shows no title: a screen reader names it
+        role="group"
+        aria-label={t("CurrentPose.Title.lb")}
         sx={[
           (theme) => ({
             // The pose in the middle, the stream's state at the end: the
@@ -201,40 +207,42 @@ export const CurrentPoseBar = externalizeComponent(
           data-testid="current-pose-content"
           sx={{ gridColumn: 2, gap: "12px", alignItems: "center", minWidth: 0 }}
         >
-          <Label>{t("CurrentPose.Title.lb")}</Label>
+          {/* The frame, then the TCP; then the values with the button of
+              their orientation format before them */}
+          {frame && (
+            <BarSelect
+              label={t("CurrentPose.Frame.lb")}
+              options={frame.options}
+              value={frame.value}
+              onChange={changeFrame}
+            />
+          )}
+          {frame && tcp && <BarDivider />}
+          {tcp && (
+            <BarSelect
+              label={t("RobotControl.Tcp.lb")}
+              options={tcp.options}
+              value={tcp.value}
+              onChange={changeTcp}
+            />
+          )}
+          {(frame || tcp) && <BarDivider />}
           <IconButton
             aria-label={t("CurrentPose.OrientationFormat.ti")}
             aria-haspopup="dialog"
             aria-expanded={formatAnchor !== null}
-            onClick={() => setFormatAnchor(bar.current)}
+            onClick={(event) => {
+              const barLeft = bar.current?.getBoundingClientRect().left ?? 0
+              setFormatLeft(
+                event.currentTarget.getBoundingClientRect().left - barLeft,
+              )
+              setFormatAnchor(bar.current)
+            }}
             // The 24 px icon of Figma, with a larger area to click
             sx={{ padding: "3px", margin: "-3px", color: "text.secondary" }}
           >
             <Settings />
           </IconButton>
-          {tcp && (
-            <>
-              <BarDivider />
-              <BarSelect
-                label={t("RobotControl.Tcp.lb")}
-                options={tcp.options}
-                value={tcp.value}
-                onChange={changeTcp}
-              />
-            </>
-          )}
-          {frame && (
-            <>
-              <BarDivider />
-              <BarSelect
-                label={t("CurrentPose.Frame.lb")}
-                options={frame.options}
-                value={frame.value}
-                onChange={changeFrame}
-              />
-            </>
-          )}
-          <BarDivider />
           <Stack
             direction="row"
             data-testid="current-pose-values"
@@ -305,6 +313,7 @@ export const CurrentPoseBar = externalizeComponent(
 
         <OrientationFormatPopover
           anchor={formatAnchor}
+          left={formatLeft}
           open={formatAnchor !== null}
           onClose={closeFormat}
           format={format}

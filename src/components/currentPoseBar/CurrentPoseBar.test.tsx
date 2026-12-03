@@ -94,16 +94,24 @@ describe("CurrentPoseBar", () => {
     measure.mockRestore()
   })
 
+  it("is named Current position for a screen reader, without showing it", () => {
+    setup()
+
+    expect(
+      screen.getByRole("group", { name: "Current position" }),
+    ).toBeVisible()
+    expect(screen.queryByText("Current position")).toBeNull()
+  })
+
   it("shows the pose in the bar's TCP and frame, the orientation as a rotation vector", () => {
     setup()
 
-    expect(screen.getByText("Current position")).toBeVisible()
     expect(screen.getByRole("combobox", { name: "TCP" })).toHaveTextContent(
       "Gripper",
     )
-    expect(
-      screen.getByRole("combobox", { name: "Frame" }),
-    ).toHaveTextContent("World")
+    expect(screen.getByRole("combobox", { name: "Frame" })).toHaveTextContent(
+      "World",
+    )
     expect(values()).toHaveTextContent(
       "X-328.2Y-607.5Z339.2Rx-2.303 radRy-2.492 radRz-2.181 rad",
     )

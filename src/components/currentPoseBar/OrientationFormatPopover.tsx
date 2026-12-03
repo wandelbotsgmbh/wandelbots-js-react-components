@@ -16,8 +16,13 @@ import {
 } from "./orientation"
 
 type OrientationFormatPopoverProps = {
-  /** The bar: the popover opens above it, at its left */
+  /** The bar: the popover opens above it */
   anchor: HTMLElement | null
+  /**
+   * Where along the bar it opens, in px from the bar's left: at the button
+   * that opens it
+   */
+  left: number
   open: boolean
   onClose: () => void
   format: OrientationFormat
@@ -97,6 +102,7 @@ export const OrientationFormatPopover = memo(
   OrientationFormatPopoverContent,
   (a, b) =>
     a.anchor === b.anchor &&
+    a.left === b.left &&
     a.open === b.open &&
     a.onClose === b.onClose &&
     a.onChange === b.onChange &&
@@ -107,6 +113,7 @@ export const OrientationFormatPopover = memo(
 
 function OrientationFormatPopoverContent({
   anchor,
+  left,
   open,
   onClose,
   format,
@@ -122,7 +129,7 @@ function OrientationFormatPopoverContent({
       open={open}
       anchorEl={anchor}
       onClose={onClose}
-      anchorOrigin={{ vertical: "top", horizontal: "left" }}
+      anchorOrigin={{ vertical: "top", horizontal: left }}
       transformOrigin={{ vertical: "bottom", horizontal: "left" }}
       slotProps={{
         paper: {

@@ -21,6 +21,8 @@ type SmallSelectProps = RobotControlSelect & {
   /** The id of the element that names the select */
   labelId: string
   width: string
+  /** The space above and below the value: 5 px, 36 px high, by default */
+  paddingY?: string
 }
 
 /**
@@ -34,6 +36,7 @@ export const SmallSelect = memo(
   function SmallSelect({
     labelId,
     width,
+    paddingY = "5px",
     options,
     value,
     onChange,
@@ -46,8 +49,8 @@ export const SmallSelect = memo(
           sx={{
             // Two classes: the small select sets its padding with two too
             "& .MuiInputBase-input.MuiSelect-select": {
-              // 36 px with the 1 px border of the select
-              paddingY: "5px",
+              // 36 px with 5 px and the 1 px border of the select
+              paddingY,
               fontSize: "14px",
               lineHeight: "24px",
               letterSpacing: "0.15px",
@@ -72,6 +75,7 @@ export const SmallSelect = memo(
   (a, b) =>
     a.labelId === b.labelId &&
     a.width === b.width &&
+    a.paddingY === b.paddingY &&
     a.value === b.value &&
     a.onChange === b.onChange &&
     sameOptions(a.options, b.options),
