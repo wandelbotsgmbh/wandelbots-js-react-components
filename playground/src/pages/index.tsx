@@ -3,6 +3,7 @@ import { JointKinematics } from "@wandelbots/icons/JointKinematics"
 import { Robot } from "@wandelbots/icons/Robot"
 import { RobotArm } from "@wandelbots/icons/RobotArm"
 import { SafetyStateNormal } from "@wandelbots/icons/SafetyStateNormal"
+import { SearchFilled } from "@wandelbots/icons/SearchFilled"
 import { SpaceDashboardFilled } from "@wandelbots/icons/SpaceDashboardFilled"
 import { ViewModuleFilled } from "@wandelbots/icons/ViewModuleFilled"
 import type { RobotSession } from "@wandelbots/wandelbots-js-react-components"
@@ -15,6 +16,7 @@ import { JointLimitsPage } from "./JointLimitsPage"
 import { LayoutsPage } from "./LayoutsPage"
 import { ModelsPage } from "./ModelsPage"
 import { SafetyPage } from "./SafetyPage"
+import { SearchPage } from "./SearchPage"
 
 /** Every page gets the instance and the session of the top bar's motion group */
 export type PageProps = {
@@ -74,6 +76,12 @@ export const PAGES = [
     name: "Building blocks",
     icon: <ViewModuleFilled />,
     Component: BuildingBlocksPage,
+  },
+  {
+    id: "search",
+    name: "Search",
+    icon: <SearchFilled />,
+    Component: SearchPage,
   },
 ] as const satisfies readonly Page[]
 

@@ -78,7 +78,7 @@ test("jogs the TCP along X and records its path", async ({ page }) => {
 })
 
 test("switches the pages with the app menu of AppHeader", async ({ page }) => {
-  // 8 page loads: on a CI runner about 2.2 min
+  // 9 page loads: on a CI runner about 2.5 min
   test.setTimeout(300_000)
   await openPage(page, "jogging")
   await expect(page).toHaveTitle("Jogging · Playground")
@@ -118,6 +118,11 @@ test("switches the pages with the app menu of AppHeader", async ({ page }) => {
       content: page.getByRole("heading", {
         name: "JoggingCartesianAxisControl",
       }),
+    },
+    {
+      id: "search",
+      name: "Search",
+      content: page.getByRole("combobox", { name: "Search" }),
     },
     {
       id: "jogging",

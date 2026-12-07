@@ -52,6 +52,90 @@ export const REASONS: Record<string, string> = {
     "Smooths a motion state for the `*Exact` parts, which draw it as given",
   ROBOT_LOAD_STEP_IDS:
     "The steps of a robot load, for an app that shows the progress its own way",
+  // The system search (`/search`)
+  SearchIndex:
+    "The format of `search-index.json`, for an app that writes its own search index",
+  SEARCH_INDEX_FILE:
+    "The name of an app's search index file, for an app or tool that serves or reads it",
+  checkSearchIndex:
+    "Checks a search index by its schema, for an app's tests or build",
+  appLink:
+    "The address that a link of a search index leads to, for an app that opens it its own way",
+  fillLink:
+    "Fills the placeholders of a link of a search index, for an app that opens it its own way",
+  textIn:
+    "The text of a search index in a language, for an app that shows the entries itself",
+  wordsOfAllLanguages:
+    "The keywords of an entry in every language, for an app with a search of its own",
+  APP_STORE_APP:
+    "The App Store as a NOVA app, for an app that builds its own app list or links to it",
+  DOCUMENTATION_APP:
+    "The documentation as a NOVA app, for an app that builds its own app list or links to it",
+  NOVA_API_APP:
+    "The NOVA API as a NOVA app, for an app that builds its own app list or links to it",
+  ROBOT_PAD_APP:
+    "RobotPad as a NOVA app, for an app that builds its own app list or links to it",
+  SETTINGS_APP:
+    "Settings as a NOVA app, for an app that builds its own app list or links to it",
+  SIGNALS_APP:
+    "Signals as a NOVA app, for an app that builds its own app list or links to it",
+  WORKSPACES_APP:
+    "Workspaces as a NOVA app, for an app that builds its own app list or links to it",
+  NOVA_SYSTEM_APPS:
+    "NOVA's own system apps, for an app that builds its own app list or links to it",
+  NOVA_CELL_APPS:
+    "NOVA's own cell apps, for an app that builds its own app list or links to it",
+  novaApps:
+    "The apps that the user may open, for the app menu and the search of an app without React",
+  useNovaApps:
+    "The apps that the user may open, for the app menu of `NovaHeader` and for `NovaSearchField`",
+  appOfDefinition:
+    "The NOVA app of an app definition, for an app that reads the definitions itself",
+  installedApp:
+    "An app that a user installed in a cell, for an app that adds it to its app list",
+  installedAppsFromNats:
+    "The installed apps of each cell from NATS, as NovaDeck reads them, for `novaApps`",
+  canOpenApp:
+    "Whether the user may open an app, for an app that shows or hides a link to it",
+  canAccessApp:
+    "Whether the user may open an app by its rights, for an app that guards its own pages",
+  BASE_AVAILABLE_APPS:
+    "The apps that everyone may open, for an app that guards its own pages",
+  hasCapability:
+    "Whether the user has a right, for an app that guards its own pages or actions",
+  hasCapabilityForAnyResource:
+    "Whether the user has a right for at least one resource, for an app that guards its own pages",
+  isAssignedToCell:
+    "Whether the user may open a cell, for an app that guards its cell pages",
+  CapabilityName: "The name of a right, as `hasCapability` takes it",
+  createSearchIndexLoader:
+    "Reads the apps' search indexes, for an app with a search of its own",
+  loadNovaThings:
+    "Reads the cells, robot controllers, motion groups and TCPs, for the search of an app that has not loaded them",
+  manufacturerLabel:
+    "The manufacturer of a robot controller as NovaDeck shows it, for an app that lists controllers",
+  matchSearch:
+    "How well a search finds an item, for an app that searches its own items",
+  searchItems:
+    "The items of the search indexes, for an app with a search of its own",
+  findSearchResults:
+    "The items that a search finds, the best first, for an app with a search UI of its own",
+  groupSearchResults:
+    "The results in groups, for an app with a search UI of its own",
+  groupsWithoutQuery:
+    "What a search shows while its field is empty, for an app with a search UI of its own",
+  readRecentSearches:
+    "The last searches in this browser, for an app with a search UI of its own",
+  addRecentSearch:
+    "Keeps a search that opened a result, for an app with a search UI of its own",
+  useNovaSearch:
+    "The system search without its field, for an app with a search UI of its own",
+  useSearchShortcut:
+    "Ctrl+K and / lead to the search, for an app that places `NovaSearchField` itself",
+  DEFAULT_SEARCH_GROUPS:
+    "The groups of the search, for an app that adds groups of its own",
+  ENTRY_ICONS:
+    "The icons that a search index entry can name, for an app that writes its search index",
 }
 
 export type PublicName = {

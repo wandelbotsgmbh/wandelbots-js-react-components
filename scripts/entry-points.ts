@@ -34,21 +34,28 @@ export const componentNames = [
   "RobotHeader",
 ] as const
 
+// Entries of a feature with many exports and no default export, such as the
+// system search. Each lives in its own directory under `src/` with an
+// `index.ts`, is exposed at `@wandelbots/.../<name>` and is built like a
+// component entry. It is not in the aggregates.
+export const folderEntryNames = ["search"] as const
+
 // Public API entry names (used by api-extractor, consumer tests, and the
 // generated package.json exports wildcard).
 export const publicEntryNames: readonly string[] = [
   ...Object.keys(aggregateEntries),
   ...componentNames,
+  ...folderEntryNames,
 ]
 
 // Vite entry map. Aggregate entries emit as `dist/<name>.js`; component
-// entries emit as `dist/<name>/index.js` so that both the bundled JS and
-// tsc's generated `dist/<name>/index.d.ts` live under the same folder
+// and folder entries emit as `dist/<name>/index.js` so that both the bundled
+// JS and tsc's generated `dist/<name>/index.d.ts` live under the same folder
 // (matching MUI's on-disk layout).
 export const entry: Record<string, string> = {
   ...aggregateEntries,
   ...Object.fromEntries(
-    componentNames.map((name) => [
+    [...componentNames, ...folderEntryNames].map((name) => [
       `${name}/index`,
       resolve(repoRoot, `src/${name}/index.ts`),
     ]),

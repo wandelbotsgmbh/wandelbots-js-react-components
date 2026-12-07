@@ -14,6 +14,8 @@
  *   4. An entry point loads only the packages an app has for it: /session no
  *      React and no three.js, /nats and the components that draw nothing in
  *      3D no three.js, and only /nats nats.ws.
+ *   5. The system search `/search` and the JSON schema of its search index
+ *      (an explicit export of package.json).
  *
  * Run via `pnpm test:consumer` (which builds first) or as part of
  * `pnpm test:unit:run` once dist/ exists.
@@ -242,6 +244,44 @@ describe("MUI-style default + named exports", () => {
     expect(mod[name], `missing named export ${name}`).toBeDefined()
     expect(mod.default, "missing default export").toBeDefined()
     expect(mod.default).toBe(mod[name])
+  })
+})
+
+describe("package exports — the system search", () => {
+  // A folder entry (see scripts/entry-points.ts), not in `.` and not in
+  // `/core`
+  it("/search resolves ESM, CJS, and types", () => {
+    const spec = `${pkgName}/search`
+    const esmPath = resolveEsm(spec)
+    const cjsPath = resolveCjs(spec)
+    expect(esmPath).toBe(resolve(repoRoot, "dist/search/index.js"))
+    expect(cjsPath).toBe(resolve(repoRoot, "dist/search/index.cjs"))
+    expect(existsSync(esmPath)).toBe(true)
+    expect(existsSync(cjsPath)).toBe(true)
+    expect(existsSync(typesFor(esmPath))).toBe(true)
+  })
+
+  it("/search has NovaSearchField and checkSearchIndex in Node's strict ESM", () => {
+    const output = execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const search = await import(${JSON.stringify(`${pkgName}/search`)})\n` +
+          "console.log(typeof search.NovaSearchField, typeof search.checkSearchIndex)",
+      ],
+      { cwd: sandbox, stdio: "pipe", encoding: "utf8" },
+    ).trim()
+    expect(output).toBe("function function")
+  })
+
+  it("the format of the search index resolves to its JSON schema", () => {
+    const spec = `${pkgName}/search-index.v1.schema.json`
+    const schemaPath = resolve(repoRoot, "dist/search-index.v1.schema.json")
+    expect(resolveEsm(spec)).toBe(schemaPath)
+    expect(resolveCjs(spec)).toBe(schemaPath)
+    const schema = JSON.parse(readFileSync(schemaPath, "utf8"))
+    expect(schema.$id).toBe("urn:wandelbots:nova:search-index:v1")
   })
 })
 

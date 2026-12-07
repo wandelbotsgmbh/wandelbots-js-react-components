@@ -29,8 +29,8 @@ the migration from 6.x are in [README.md](README.md).
   library connects with its own client: a public function takes a
   `NovaConnection` (`src/lib/novaConnection.ts`), never the `Nova` class, and
   the library's client stays out of the public API (`@internal`).
-- The public API is the entry points `.`, `/core`, `/3d`, `/nats` and
-  `/session`, and one per component of `componentNames` (`/SafetyBar`,
+- The public API is the entry points `.`, `/core`, `/3d`, `/nats`,
+  `/session` and `/search`, and one per component of `componentNames` (`/SafetyBar`,
   `/RobotControl`, …; all in `scripts/entry-points.ts`), recorded in
   `etc/api-extractor/*.api.md`. An entry exports what an app needs: the
   parts, their props, and the types of public members and parameters. What
@@ -74,6 +74,12 @@ the migration from 6.x are in [README.md](README.md).
   `JoggingStore` made on its own keeps its settings in `localStorage` unless
   it gets a `storage`. A robot session passes its own `storage` to its
   store, and without one nothing is kept.
+- `/search` has a plain style with a few small parts of its own (key hints,
+  status chips, icon tiles) until its design exists. Then its look moves into
+  `@wandelbots/mui`.
+- The format of the search index, `src/search/search-index.v1.schema.json`,
+  is public. A change that makes a valid search index invalid needs a new
+  version of the format (v2), not a change of v1.
 
 ## NOVA instances
 
