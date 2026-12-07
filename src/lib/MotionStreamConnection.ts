@@ -11,6 +11,7 @@ import type {
 import { computed, makeAutoObservable, runInAction } from "mobx"
 import type { ConnectionLogger } from "./connectionLogger"
 import type { Vector3Simple } from "./JoggerConnection"
+import { motionStateStreamPath } from "./motionStateStreamPath"
 import {
   jointValuesUnchanged,
   type MotionStateReadout,
@@ -64,7 +65,7 @@ export class MotionStreamConnection {
     }
 
     const motionStateSocket = nova.openReconnectingWebsocket(
-      `/cells/${cellId}/controllers/${controllerId}/motion-groups/${motionGroupId}/state-stream`,
+      motionStateStreamPath(cellId, controllerId, motionGroupId),
     )
 
     // Wait for the first message to get the initial state

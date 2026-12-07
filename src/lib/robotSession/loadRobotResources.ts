@@ -11,6 +11,7 @@ import type {
 } from "@wandelbots/nova-js/v2"
 import { tryParseJson } from "../../components/utils/json"
 import type { ControllerStateSource } from "../controllerStateSource"
+import { motionStateStreamPath } from "../motionStateStreamPath"
 import {
   getMotionGroupModelResource,
   resolveMotionGroupModelName,
@@ -235,7 +236,11 @@ export async function loadRobotResources({
     )
     if (isStale()) return null
 
-    const stateStreamPath = `${motionGroupPath}/state-stream`
+    const stateStreamPath = motionStateStreamPath(
+      cellId,
+      controllerId,
+      motionGroupId,
+    )
     const { socket, initialMotionState } = await step(
       "motionStateStream",
       stateStreamPath,

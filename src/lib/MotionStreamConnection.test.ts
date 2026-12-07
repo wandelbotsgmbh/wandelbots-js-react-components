@@ -33,6 +33,22 @@ test("motion stream", async () => {
   )
 })
 
+// As the robot session's stream (see loadRobotResources.test.ts): a busy page
+// cannot follow NOVA's controller cycle
+test("motion stream asks NOVA for the motion state at most 30 times a second", async () => {
+  const nova = new Nova({
+    instanceUrl: "https://mock.example.com",
+  })
+
+  const motionStream = await MotionStreamConnection.open(nova, "0@mock-ur5e")
+
+  const stream = new URL(motionStream.motionStateSocket.url)
+  expect(
+    Number(stream.searchParams.get("response_rate")),
+  ).toBeGreaterThanOrEqual(33)
+  motionStream.dispose()
+})
+
 // A client of another nova-js version (here: the shape of the cell-scoped
 // NovaClient of nova-js 3): the library connects with its own client
 test("motion stream with a client of another nova-js version", async () => {

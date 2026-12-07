@@ -137,6 +137,25 @@ describe("loadRobotResources", () => {
     )
   })
 
+  // Asked for no rate, NOVA sends the motion state every controller cycle:
+  // about 125 times a second for a virtual UR5e. A busy page (a CI runner
+  // draws 3D in software) handles 45 to 75 of them a second while the robot
+  // moves. The rest queued up: in a RobotPad e2e test, after 40 s of jogging,
+  // the 3D view and the pose readouts showed the robot as it was 19 s before.
+  it("asks NOVA for the motion state at most 30 times a second", async () => {
+    await run(harness)
+
+    const [path] = vi.mocked(harness.nova.openReconnectingWebsocket).mock
+      .calls[0] as [string]
+    const stream = new URL(path, "http://nova.test")
+    expect(stream.pathname).toBe(
+      "/cells/cell/controllers/ur5e/motion-groups/0@ur5e/state-stream",
+    )
+    expect(
+      Number(stream.searchParams.get("response_rate")),
+    ).toBeGreaterThanOrEqual(33)
+  })
+
   it("forwards the virtual serial without selecting a model from controller type", async () => {
     harness.api.controller.getRobotController.mockResolvedValue({
       configuration: {
