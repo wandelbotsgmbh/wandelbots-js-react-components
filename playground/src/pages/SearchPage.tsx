@@ -6,8 +6,8 @@ import Tooltip from "@mui/material/Tooltip"
 import Typography from "@mui/material/Typography"
 import { InfoOutlined } from "@wandelbots/icons/InfoOutlined"
 import {
-  type ConnectedMotionGroup,
   LoadingCover,
+  type RobotSession,
   SafetyBar,
 } from "@wandelbots/wandelbots-js-react-components"
 import {
@@ -21,7 +21,6 @@ import {
   type NovaSession,
   useNovaApps,
 } from "@wandelbots/wandelbots-js-react-components/search"
-import { observer } from "mobx-react-lite"
 import { useCallback, useState } from "react"
 import { useAsync } from "../connections"
 import type { PageProps } from "."
@@ -35,7 +34,7 @@ const PLAYGROUND = "playground"
  * motion groups of the cell. The search index of the playground is
  * playground/public/search-index.json.
  */
-export function SearchPage({ instance, motionGroup }: PageProps) {
+export function SearchPage({ instance, session: robot }: PageProps) {
   // Once, for the app menu: the session, the cells and their installed apps
   const session = useAsync(instance.url, () =>
     instance.nova.api.session.getSession(),
@@ -55,7 +54,7 @@ export function SearchPage({ instance, motionGroup }: PageProps) {
   return (
     <Search
       instance={instance}
-      motionGroup={motionGroup}
+      robot={robot}
       session={session.value}
       things={things.value}
     />
@@ -64,10 +63,15 @@ export function SearchPage({ instance, motionGroup }: PageProps) {
 
 function Search({
   instance,
-  motionGroup,
+  robot,
   session,
   things,
-}: PageProps & { session: NovaSession; things: LoadedNovaThings }) {
+}: Pick<PageProps, "instance"> & {
+  /** The robot of the top bar, for the SafetyBar of the header */
+  robot: RobotSession
+  session: NovaSession
+  things: LoadedNovaThings
+}) {
   const adjust = useCallback(
     (apps: NovaApp[]) => [...apps, playgroundApp(instance.cellId)],
     [instance.cellId],
@@ -100,7 +104,7 @@ function Search({
             fetch={fetch}
           />
         }
-        end={<MotionGroupSafetyBar motionGroup={motionGroup} />}
+        end={<SafetyBar session={robot} />}
       />
       <Stack sx={{ p: 2, gap: 2, alignItems: "flex-start" }}>
         <Stack direction="row" sx={{ gap: 3, alignItems: "center" }}>
@@ -213,19 +217,3 @@ function Value({ label, value }: { label: string; value: string }) {
     </Typography>
   )
 }
-
-/** The SafetyBar of the motion group of the page, as the top bar shows it */
-const MotionGroupSafetyBar = observer(function MotionGroupSafetyBar({
-  motionGroup,
-}: {
-  motionGroup: ConnectedMotionGroup
-}) {
-  return (
-    <SafetyBar
-      isVirtual={motionGroup.isVirtual}
-      motionGroupId={motionGroup.motionGroupId}
-      operationMode={motionGroup.controllerState.operation_mode}
-      safetyState={motionGroup.controllerState.safety_state}
-    />
-  )
-})
