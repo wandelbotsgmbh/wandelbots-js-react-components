@@ -58,6 +58,8 @@
   "Jogging.Cartesian.bt": "Cartesian",
   "Jogging.Joints.bt": "Joints",
   "Jogging.Velocity.bt": "Velocity",
+  "Jogging.Handle.lb": "Jog {{handle}}",
+  "JoggingGizmo.WebGLUnavailable.lb": "Gizmo controls need WebGL, which this browser does not provide.",
   "NovaHeader.AppMenu.lb": "Apps",
   "NovaHeader.Homescreen.lb": "Homescreen",
   "Search.Clear.bt": "Clear search",

@@ -1,5 +1,13 @@
-// Default colors of the jogging components. These are the same values as the
+// Colors of the jogging components. gizmoAxisColors are the axis colors of the
+// design system, for new parts. The others are the same values as the
 // `componentsExt` jogging colors of the removed `createNovaTheme`.
+
+import {
+  ColorsBlue300,
+  ColorsGreen300,
+  ColorsRed300,
+} from "@wandelbots/design-tokens"
+import type { JogAxis } from "./jogHandle"
 
 export interface AxisControlComponentColors {
   color?: string
@@ -65,3 +73,13 @@ export const jointArrowColor = onDark
 
 /** Color of the velocity legend of the velocity slider */
 export const velocitySliderLegendColor = onDark
+
+/**
+ * The color of each axis of JoggingGizmo: red, green and blue 300 of the
+ * design system, as the designers chose them for the gizmo
+ */
+export const gizmoAxisColors: Record<JogAxis, string> = {
+  x: ColorsRed300,
+  y: ColorsGreen300,
+  z: ColorsBlue300,
+}
