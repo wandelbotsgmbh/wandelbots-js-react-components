@@ -1,14 +1,11 @@
 import { useEffect } from "react"
 
-// The safety rules of a hold-to-move control, for now the handles of
-// JoggingGizmo (through useHold). A motion must run exactly as long as the
-// user holds the control with a pointer, so each rule below ends a hold the
-// user can no longer end, or keeps a press from starting one it could not.
-// A new hold-to-move control uses these rules, and a fix belongs here, so
-// that it reaches every control that does.
-//
-// A hold ends when the pointer is let go, anywhere, and when it leaves the
-// control, as in RobotPad. The keyboard starts no hold: a key only ends one.
+// The safety rules of a hold-to-move control (useHold): a motion runs
+// exactly as long as the user holds the control with a pointer. A hold ends
+// when the pointer is let go, anywhere, or leaves the control, as in
+// RobotPad; each rule below ends a hold the user can no longer end, or keeps
+// a press from starting one it could not. The keyboard starts no hold: a key
+// only ends one. A fix belongs here, so that it reaches every control.
 
 /**
  * Whether a pointer press may start a hold: the primary button, and no Ctrl.
@@ -23,16 +20,6 @@ export function startsPointerHold(event: {
 }
 
 /**
- * Whether a key press ends a running hold: any new press does, as a key can
- * take the pointer's release away (Cmd, on macOS). Only the auto-repeat of a
- * key that was down before goes on. See {@link useEndHoldWhenUnattended}
- * for where the keys are listened for.
- */
-export function endsHold(event: { repeat: boolean }): boolean {
-  return !event.repeat
-}
-
-/**
  * Whether a move of the holding pointer shows that its primary button is up:
  * its release never arrived, or it came while another button stays pressed,
  * when the browser sends no pointerup until the last button is up
@@ -42,17 +29,15 @@ export function primaryReleased(event: { buttons: number }): boolean {
 }
 
 /**
- * Takes the capture of a pointer that starts a hold, so that its moves and
- * its release reach the control wherever they happen: a hold ends on a
- * release anywhere, and {@link isPointerOn} needs the moves to see the
- * pointer leave. A touch is captured by the browser anyway.
+ * Captures a pointer that starts a hold: its moves and its release then reach
+ * the control wherever they happen (a touch is captured anyway)
  */
 export function capturePointer(element: Element, pointerId: number) {
   try {
     element.setPointerCapture?.(pointerId)
   } catch {
-    // Not a pointer the browser knows, e.g. in tests: its leave still ends
-    // the hold, as the browser then says so itself (pointerleave)
+    // A pointer the browser does not know (in tests): its pointerleave ends
+    // the hold
   }
 }
 
@@ -74,8 +59,7 @@ export function releasePointer(element: Element, pointerId: number) {
 /**
  * Whether the pointer of a move is still on the control that holds it: over
  * an element that `isControl` takes for it, by default the element that
- * handles the move or one inside it. Leaving a control ends its hold, as
- * letting go does.
+ * handles the move or one inside it.
  *
  * The page is asked what lies under the pointer, as for a press there. A
  * captured pointer gets no pointerleave, and a touch is always captured, so
@@ -102,11 +86,12 @@ export function preventContextMenu(event: { preventDefault: () => void }) {
 }
 
 /**
- * Ends a hold that the user can no longer end at the control: when the
- * controls become disabled or unmount, and while `holding`, when the window
- * loses focus or the tab is hidden (a release outside the page may never
- * reach the control), and when a key is pressed (see {@link endsHold}).
- * `end` must be stable and do nothing when nothing is held.
+ * Ends a hold the user can no longer end at the control: when the controls
+ * become disabled or unmount, and while `holding`, when the window loses
+ * focus or the tab is hidden (a release outside the page may never reach the
+ * control), and on a new key press, as a key can take the pointer's release
+ * away (Cmd, on macOS). `end` must be stable and do nothing when nothing is
+ * held.
  *
  * The keys are listened for on the window, not on the control: a press
  * gives the focus to a button in some browsers only (not in Safari), and
@@ -128,8 +113,9 @@ export function useEndHoldWhenUnattended(
     const endWhenHidden = () => {
       if (document.visibilityState === "hidden") end()
     }
+    // Only the auto-repeat of a key that was down before goes on
     const endOnKey = (event: KeyboardEvent) => {
-      if (endsHold(event)) end()
+      if (!event.repeat) end()
     }
     window.addEventListener("blur", end)
     // Before anything on the page takes the key

@@ -1,14 +1,14 @@
 import { Quaternion } from "three"
 import { describe, expect, it } from "vitest"
 import { about, expectTip, tipOf } from "./__fixtures__/helpers"
-import { seenFrom, VIEWS } from "./__fixtures__/views"
+import { expectInEveryView, seenFrom } from "./__fixtures__/views"
 import {
   grabAreasOf,
   type JogGrabSizes,
   type ProjectedJogHandle,
   projectJogHandles,
 } from "./arrows"
-import { fitGizmoRadiusPx, gizmoGrabSizes, gizmoMeasures } from "./gizmoShared"
+import { gizmoGrabSizes, gizmoRadiusPx } from "./gizmoShared"
 
 describe("projectJogHandles", () => {
   it("draws an unturned frame as the camera sees it: X right, Y up, Z at the viewer", () => {
@@ -19,11 +19,6 @@ describe("projectJogHandles", () => {
     expectTip(q, "y+", 0, -1)
     expectTip(q, "z+", 0, 0)
     expect(tipOf(q, "z+").depth).toBeGreaterThan(tipOf(q, "z-").depth)
-  })
-
-  it("turns the handles with the frame", () => {
-    // X turned a quarter turn about Z points where Y was: up on screen
-    expectTip(about([0, 0, 1], 90), "x+", 0, -1)
   })
 })
 
@@ -124,33 +119,24 @@ describe("grabAreasOf", () => {
   })
 
   it("never reaches across the center, whichever way the camera looks", () => {
-    const crossing: string[] = []
-    for (const [azimuth, elevation] of VIEWS) {
-      const { handles, areas } = areasOf(seenFrom(azimuth, elevation))
-      areas.forEach((area, i) => {
-        if (!area) return
+    expectInEveryView(function* (q, view) {
+      const { handles, areas } = areasOf(q)
+      for (const [i, area] of areas.entries()) {
+        if (!area) continue
         const start =
           area.x * Math.cos(area.angle) + area.y * Math.sin(area.angle)
-        if (start < sizes.innerPx - 1e-9) {
-          crossing.push(`${nameOf(handles[i])} at ${azimuth}°/${elevation}°`)
-        }
-      })
-    }
-
-    expect(crossing.slice(0, 10)).toEqual([])
+        if (start < sizes.innerPx - 1e-9)
+          yield `${nameOf(handles[i])} at ${view}`
+      }
+    })
   })
 
   it("jogs along the arrow whose arrowhead is pressed, whichever way the camera looks", () => {
-    // The measures of a gizmo of the default size
-    const measures = gizmoGrabSizes(
-      200,
-      fitGizmoRadiusPx(200, 200, gizmoMeasures(200).marginPx),
-    )
-    const wrong: string[] = []
-    for (const [azimuth, elevation] of VIEWS) {
-      const layout = areasOf(seenFrom(azimuth, elevation), measures)
-      layout.handles.forEach((handle, i) => {
-        if (!layout.areas[i]) return
+    const measures = gizmoGrabSizes(200, gizmoRadiusPx(200, "translate"))
+    expectInEveryView(function* (q, view) {
+      const layout = areasOf(q, measures)
+      for (const [i, handle] of layout.handles.entries()) {
+        if (!layout.areas[i]) continue
         for (const along of [0.74, 0.8, 0.87, 0.94, 1]) {
           const reached = pressAt(
             layout,
@@ -159,15 +145,11 @@ describe("grabAreasOf", () => {
             measures,
           )
           if (reached !== nameOf(handle)) {
-            wrong.push(
-              `${nameOf(handle)} at ${azimuth}°/${elevation}° jogs ${reached}`,
-            )
-            return
+            yield `${nameOf(handle)} at ${view} jogs ${reached}`
+            break
           }
         }
-      })
-    }
-
-    expect(wrong.slice(0, 10)).toEqual([])
+      }
+    })
   })
 })

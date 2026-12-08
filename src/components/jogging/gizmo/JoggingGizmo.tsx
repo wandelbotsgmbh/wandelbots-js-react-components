@@ -1,13 +1,7 @@
 import Box from "@mui/material/Box"
 import Typography from "@mui/material/Typography"
-import { Canvas, useThree } from "@react-three/fiber"
-import {
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
+import { Canvas } from "@react-three/fiber"
+import { type RefObject, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Quaternion } from "three"
 import { externalizeComponent } from "../../../externalizeComponent"
@@ -17,16 +11,12 @@ import {
 } from "../../utils/useWebGLRenderer"
 import type { JogHandle } from "../jogHandle"
 import { type JogControlsProps, useJogControls } from "../useJogControls"
-import {
-  fitGizmoRadiusPx,
-  fitRotationGizmoRadiusPx,
-  type GizmoOverlay,
-  gizmoMeasures,
-} from "./gizmoShared"
+import { GizmoScene } from "./GizmoScene"
+import { type GizmoOverlay, gizmoRadiusPx } from "./gizmoShared"
 import { RotationHandles } from "./RotationHandles"
-import { RotationScene } from "./RotationScene"
+import { Arcs, placeArcs } from "./RotationScene"
 import { TranslationHandles } from "./TranslationHandles"
-import { TranslationScene } from "./TranslationScene"
+import { Arrow, placeArrows } from "./TranslationScene"
 import { useFittingSquare } from "./useFittingSquare"
 import { useJogFrameInView } from "./useJogFrameInView"
 
@@ -58,6 +48,12 @@ export type JoggingGizmoProps = JogControlsProps & {
    * other jog controls then
    */
   onWebGLUnavailable?: (context: WebGLUnavailableContext) => void
+}
+
+/** What differs between the two gizmos */
+const MOTIONS = {
+  translate: { Axis: Arrow, place: placeArrows, Handles: TranslationHandles },
+  rotate: { Axis: Arcs, place: placeArcs, Handles: RotationHandles },
 }
 
 /** How long the gizmo waits for its first orientation before it says so, in ms */
@@ -97,23 +93,17 @@ function useHasOrientation(orientation: RefObject<Quaternion | null>) {
  * the handle that points right on screen moves the robot right on screen, and
  * orbiting the scene turns the gizmo with it.
  *
- * `motion` picks the handles. To translate, each axis is an arrow with a
- * handle per direction, grabbed anywhere along its half of the axis. To rotate, each axis has a circle
- * about it with an arc per direction, whose arrowhead shows the way it
- * turns, grabbed anywhere along the arc. A handle is held to jog: the jog
- * stops when the pointer is let go, or leaves the handle (its bar, or its
- * band and arrowhead).
+ * To translate, each axis is an arrow with a handle per direction; to
+ * rotate, each axis has a circle about it with an arc per direction. A
+ * handle is held with a pointer to jog, and the jog stops when it is let go
+ * or leaves the handle. The handles are buttons laid over the drawing, so
+ * assistive technology and tests find them by name; the keyboard reaches
+ * them, but does not jog.
  *
- * The gizmo is drawn in 3D; the handles are laid over it as buttons, so
- * assistive technology and tests find a handle by its name. The keyboard
- * reaches a handle, but does not jog: only a pointer holds one. It draws
- * only when it turns or its state changes, not every frame.
- *
- * The gizmo fills the element around it: it is the largest square that fits
- * in it, in its middle, and follows its size. The app gives that element its
- * size, e.g. `width: 240, height: 240`, or `width: "100%", aspectRatio: 1`
- * for the width of a column. An element without a height of its own (only as
- * tall as its content) leaves the gizmo no room.
+ * The gizmo is the largest square that fits in the element around it, in its
+ * middle, and follows its size. The app gives that element its size, e.g.
+ * `width: 240, height: 240`, or `width: "100%", aspectRatio: 1`; an element
+ * only as tall as its content leaves the gizmo no room.
  */
 export const JoggingGizmo = externalizeComponent(
   ({
@@ -145,19 +135,25 @@ export const JoggingGizmo = externalizeComponent(
       held !== null,
     )
     const [hovered, setHovered] = useState<JogHandle | null>(null)
+    // A disabled gizmo shows no hover, though its bands still get the pointer
+    const hover = disabled ? null : hovered
 
     // The handles of the other motion are other elements
     // biome-ignore lint/correctness/useExhaustiveDependencies: motion is the trigger
     useEffect(() => setHovered(null), [motion])
 
-    const Scene = motion === "rotate" ? RotationScene : TranslationScene
-    const Handles = motion === "rotate" ? RotationHandles : TranslationHandles
-    const overlay = useRef<GizmoOverlay>(new Map())
+    // A map of handles per motion: the other motion's scene can still draw a
+    // frame after a switch, and must not place these
+    const [overlays] = useState<Record<typeof motion, RefObject<GizmoOverlay>>>(
+      () => ({
+        translate: { current: new Map() },
+        rotate: { current: new Map() },
+      }),
+    )
+    const overlay = overlays[motion]
+    const { Axis, place, Handles } = MOTIONS[motion]
     const [box, size] = useFittingSquare<HTMLDivElement>()
-    const radius =
-      motion === "rotate"
-        ? fitRotationGizmoRadiusPx(size)
-        : fitGizmoRadiusPx(size, size, gizmoMeasures(size).marginPx)
+    const radius = gizmoRadiusPx(size, motion)
 
     return (
       <Box
@@ -173,7 +169,6 @@ export const JoggingGizmo = externalizeComponent(
         }}
       >
         {unavailable ? (
-          // The handles lie over the drawn gizmo: without it, nobody sees them
           <Typography
             data-testid="jogging-gizmo-unavailable"
             variant="body2"
@@ -202,7 +197,7 @@ export const JoggingGizmo = externalizeComponent(
               frameloop="demand"
               // Up is set: an app that makes Z the default up (RobotPad does)
               // must not turn the gizmo's own camera. The zoom follows the
-              // size (CameraZoom): a changed camera here would be a new one.
+              // size (GizmoScene): a changed camera here would be a new one.
               camera={{
                 position: [0, 0, 10],
                 up: [0, 1, 0],
@@ -212,20 +207,22 @@ export const JoggingGizmo = externalizeComponent(
               gl={makeRenderer}
               style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
             >
-              <CameraZoom zoom={radius} />
-              <Scene
+              <GizmoScene
+                key={motion}
                 orientation={jogFrame}
-                lit={held ?? activeHandle ?? hovered}
+                lit={held ?? activeHandle ?? hover}
                 disabled={disabled}
                 size={size}
                 radius={radius}
                 overlay={overlay}
+                place={place}
+                Axis={Axis}
               />
             </Canvas>
 
             <Handles
               isPressed={isPressed}
-              hovered={hovered}
+              hovered={hover}
               disabled={disabled}
               size={size}
               onHover={setHovered}
@@ -239,20 +236,3 @@ export const JoggingGizmo = externalizeComponent(
     )
   },
 )
-
-/**
- * Sets the zoom of the gizmo's camera: `zoom` px per gizmo radius, which
- * follows the gizmo's size
- */
-function CameraZoom({ zoom }: { zoom: number }) {
-  const camera = useThree((state) => state.camera)
-  const invalidate = useThree((state) => state.invalidate)
-
-  useLayoutEffect(() => {
-    camera.zoom = zoom
-    camera.updateProjectionMatrix()
-    invalidate()
-  }, [camera, zoom, invalidate])
-
-  return null
-}

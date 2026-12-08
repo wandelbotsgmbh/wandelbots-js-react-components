@@ -5,49 +5,30 @@ import {
   type JogAxis,
   type JogDirection,
 } from "../jogHandle"
-import { UNIT_VECTOR } from "./gizmoView"
+import { onScreen, type ScreenPoint, UNIT_VECTOR } from "./gizmoView"
 
-// The translation gizmo: where its arrows land on screen, and where each
-// can be pressed
-
-/** A jog handle where the gizmo draws it */
-export type ProjectedJogHandle = {
+/** A translation handle where the gizmo draws its arrow's tip, in gizmo radii */
+export type ProjectedJogHandle = ScreenPoint & {
   axis: JogAxis
   direction: JogDirection
-  /** Screen position of the arrow tip, in gizmo radii from the center */
-  x: number
-  /** Like `x`, pointing down as on screen */
-  y: number
-  /** Toward the viewer is positive; nearer handles are drawn on top */
-  depth: number
 }
 
-/**
- * Where the six handles of a gizmo turned by `frameInCamera` appear. three.js
- * cameras look down −Z with +Y up, so a view-space vector lands on screen at
- * (x, −y); z only decides what is in front.
- */
+/** Where the six arrow tips of a gizmo turned by `frameInCamera` appear */
 export function projectJogHandles(
   frameInCamera: Quaternion,
 ): ProjectedJogHandle[] {
-  const handles: ProjectedJogHandle[] = []
-  for (const axis of JOG_AXES) {
-    for (const direction of JOG_DIRECTIONS) {
-      const tip = UNIT_VECTOR[axis]
-        .clone()
-        .multiplyScalar(direction === "+" ? 1 : -1)
-        .applyQuaternion(frameInCamera)
-      // `+ 0` folds -0 into 0
-      handles.push({
-        axis,
-        direction,
-        x: tip.x + 0,
-        y: -tip.y + 0,
-        depth: tip.z,
-      })
-    }
-  }
-  return handles
+  return JOG_AXES.flatMap((axis) =>
+    JOG_DIRECTIONS.map((direction) => ({
+      axis,
+      direction,
+      ...onScreen(
+        UNIT_VECTOR[axis]
+          .clone()
+          .multiplyScalar(direction === "+" ? 1 : -1)
+          .applyQuaternion(frameInCamera),
+      ),
+    })),
+  )
 }
 
 /** Where a handle can be grabbed: a bar along its arrow */
@@ -63,15 +44,15 @@ export type JogGrabArea = {
   layer: number
 }
 
-/** The px measures that {@link grabAreasOf} lays the grab areas out by */
+/** The px measures that the grab areas of a gizmo are laid out by */
 export type JogGrabSizes = {
   /** Px per gizmo radius: the length on screen of an arrow across the screen */
   radiusPx: number
-  /** Thickness of a grab bar */
+  /** Thickness of a grab bar or band */
   gripPx: number
   /** The center, which no handle owns, reaches this far out */
   innerPx: number
-  /** How far a bar reaches past its arrow's tip */
+  /** How far a grab area reaches past an arrowhead, the obvious thing to grab */
   beyondTipPx: number
   /** An arrow shorter than this on screen points too nearly at or away from the viewer to grab */
   minTipPx: number
@@ -136,9 +117,9 @@ export function grabAreasOf(
   }
 
   // Nearer on top: the layer is the rank by depth
-  const nearToFar = bars.map((_, i) => i)
-  nearToFar.sort((i, j) => bars[i].depth - bars[j].depth)
-  const layers = new Map(nearToFar.map((index, rank) => [index, rank + 1]))
+  const farToNear = bars
+    .map((_, i) => i)
+    .sort((i, j) => bars[i].depth - bars[j].depth)
 
   return bars.map((bar, i) => {
     if (!bar.grabbed || bar.end <= bar.start) return null
@@ -147,7 +128,7 @@ export function grabAreasOf(
       y: Math.sin(bar.angle) * bar.start,
       length: bar.end - bar.start,
       angle: bar.angle,
-      layer: layers.get(i) ?? 0,
+      layer: farToNear.indexOf(i) + 1,
     }
   })
 }

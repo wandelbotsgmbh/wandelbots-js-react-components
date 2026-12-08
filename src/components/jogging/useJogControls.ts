@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react"
+import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import {
   isSameJogHandle,
@@ -33,8 +33,7 @@ export type JogControlsProps = {
 
 /**
  * Hold-to-jog for a set of jog controls, one per jog handle (e.g. X+): see
- * {@link useHold} for how a hold starts and ends. A change of the motion also
- * ends it: a translation must not go on as a rotation.
+ * {@link useHold} for how a hold starts and ends
  */
 export function useJogControls({
   motion = "translate",
@@ -44,12 +43,8 @@ export function useJogControls({
   disabled = false,
 }: JogControlsProps) {
   const { t } = useTranslation()
-  const onStart = useCallback(
-    (handle: JogHandle) => onJogStart(handle.axis, handle.direction),
-    [onJogStart],
-  )
   const { held, handlersFor, stop } = useHold<JogHandle>({
-    onStart,
+    onStart: (handle) => onJogStart(handle.axis, handle.direction),
     onStop: onJogStop,
     disabled,
     isSame: isSameJogHandle,

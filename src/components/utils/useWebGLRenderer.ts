@@ -1,18 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { WebGLRenderer, type WebGLRendererParameters } from "three"
 import { isWebGLAvailable } from "./webglSupport"
 
 /** Where it was found that the browser cannot draw 3D */
 export type WebGLUnavailableContext = "preflight" | "renderer"
-
-/** Options of {@link useWebGLRenderer} */
-export type WebGLRendererOptions = {
-  /**
-   * Called once when the browser cannot draw 3D: found before the canvas
-   * mounts ("preflight"), or when its renderer cannot be made ("renderer")
-   */
-  onWebGLUnavailable?: (context: WebGLUnavailableContext) => void
-}
 
 /**
  * The renderer of a React Three Fiber `<Canvas>` (its `gl` prop) that does
@@ -26,34 +17,36 @@ export type WebGLRendererOptions = {
  */
 export function useWebGLRenderer({
   onWebGLUnavailable,
-}: WebGLRendererOptions = {}) {
-  const webglAvailable = useMemo(() => isWebGLAvailable(), [])
-  const [rendererFailed, setRendererFailed] = useState(false)
-  const unavailable: WebGLUnavailableContext | null = !webglAvailable
-    ? "preflight"
-    : rendererFailed
-      ? "renderer"
-      : null
+}: {
+  /**
+   * Called once when the browser cannot draw 3D: found before the canvas
+   * mounts ("preflight"), or when its renderer cannot be made ("renderer")
+   */
+  onWebGLUnavailable?: (context: WebGLUnavailableContext) => void
+} = {}) {
+  const [unavailable, setUnavailable] =
+    useState<WebGLUnavailableContext | null>(() =>
+      isWebGLAvailable() ? null : "preflight",
+    )
 
-  // The callback as it is now, for the effect below
   const callback = useRef(onWebGLUnavailable)
   callback.current = onWebGLUnavailable
-
   useEffect(() => {
     if (unavailable) callback.current?.(unavailable)
   }, [unavailable])
 
-  const makeRenderer = useCallback((defaults: WebGLRendererParameters) => {
+  // React Three Fiber calls it once, when it makes the canvas
+  const makeRenderer = (defaults: WebGLRendererParameters) => {
     try {
       return new WebGLRenderer({ ...defaults, antialias: true, alpha: true })
     } catch (error) {
       // The context can still fail here, though the check passed (lost
       // between the two, say)
       console.warn("Failed to create WebGL renderer", error)
-      setRendererFailed(true)
+      setUnavailable("renderer")
       throw error
     }
-  }, [])
+  }
 
   return { unavailable, makeRenderer }
 }

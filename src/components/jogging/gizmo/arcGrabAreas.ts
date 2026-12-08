@@ -1,18 +1,12 @@
 import { ARC_RADIUS, type ProjectedJogArc } from "./arcs"
-
-// The rotation gizmo: where each of its arcs can be pressed
+import type { JogGrabSizes } from "./arrows"
+import type { ScreenPoint as Point } from "./gizmoView"
 
 /** The px measures that {@link arcGrabAreasOf} lays the grab areas out by */
-export type JogArcGrabSizes = {
-  /** Px per gizmo radius */
-  radiusPx: number
-  /** Width of the band along an arc, and diameter of its arrowhead's circle */
-  gripPx: number
-  /** How far the band reaches past both ends of the arc as drawn */
-  beyondTipPx: number
-  /** Length of an arrowhead, in gizmo radii: it reaches half of it past the arc */
-  headLength: number
-}
+export type JogArcGrabSizes = Pick<
+  JogGrabSizes,
+  "radiusPx" | "gripPx" | "beyondTipPx" | "headLength"
+>
 
 /** Where a rotation handle can be grabbed: a band along its arc and a circle on its arrowhead */
 export type JogArcGrabArea = {
@@ -27,35 +21,23 @@ export type JogArcGrabArea = {
    * below the center, and which of them is nearer flips there
    */
   halves: { polygon: { x: number; y: number }[]; layer: number }[]
-  /** Center of the arrowhead's circle, in px from the gizmo center */
-  head: { x: number; y: number }
   /** Where grab areas overlap, the one with the higher layer is on top */
   headLayer: number
 }
 
-type Point = { x: number; y: number; depth: number }
-
 /** The nearest point to (x, y) on the line through `line`, with its depth */
-function nearestOn(line: readonly Point[], x: number, y: number) {
+export function nearestOn(line: readonly Point[], x: number, y: number) {
   let best = { distance: Number.POSITIVE_INFINITY, depth: 0 }
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1]
     const b = line[i]
-    const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const length2 = dx ** 2 + dy ** 2
     const t =
-      length2 === 0
-        ? 0
-        : Math.min(
-            1,
-            Math.max(
-              0,
-              ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / length2,
-            ),
-          )
-    const distance = Math.hypot(
-      x - (a.x + t * (b.x - a.x)),
-      y - (a.y + t * (b.y - a.y)),
-    )
+      length2 &&
+      Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / length2))
+    const distance = Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy))
     if (distance < best.distance) {
       best = { distance, depth: a.depth + t * (b.depth - a.depth) }
     }
@@ -201,17 +183,6 @@ function bandAround(line: readonly { x: number; y: number }[], width: number) {
 }
 
 /**
- * The two halves of a line of `count` points, split at point `middle`. They
- * overlap by a point each way, so that no seam lies between them.
- */
-function halvesOf(count: number, middle: number) {
-  return [
-    { from: 0, to: Math.min(count - 1, middle + 1) },
-    { from: Math.max(0, middle - 1), to: count - 1 },
-  ]
-}
-
-/**
  * Where each of `arcs` can be grabbed, in the same order: a band along the
  * arc, from its start to past its arrowhead, and a circle on the arrowhead.
  * `null` where a press could not tell which way the handle turns. So a press
@@ -230,14 +201,11 @@ export function arcGrabAreasOf(
   arcs: readonly ProjectedJogArc[],
   { radiusPx, gripPx, beyondTipPx, headLength }: JogArcGrabSizes,
 ): (JogArcGrabArea | null)[] {
-  const half = gripPx / 2
-  // Room past the ends of the arc as drawn, as the bars of the translation
-  // gizmo have past their tips: past the tip of the arrowhead, which reaches
-  // half its length past the arc, and before the other end. The round ends
-  // of the band lie half a grip in from where it reaches.
-  const pastHead = (headLength / 2) * radiusPx + beyondTipPx - half
-  const beforeTail = beyondTipPx - half
-  const arcLines = arcs.map((arc) => {
+  // Past the arrowhead, which reaches half its length past the arc, and
+  // before the other end; the round ends sit half a grip in
+  const pastHead = (headLength / 2) * radiusPx + beyondTipPx - gripPx / 2
+  const beforeTail = beyondTipPx - gripPx / 2
+  const lines = arcs.map((arc) => {
     const line = arc.points.map((p) => ({
       x: p.x * radiusPx,
       y: p.y * radiusPx,
@@ -248,16 +216,21 @@ export function arcGrabAreasOf(
       arc.direction === "+"
         ? movedStart(movedEnd(line, pastHead), beforeTail)
         : movedEnd(movedStart(line, pastHead), beforeTail)
-    return { line: moved, middle: moved.indexOf(middle) }
+    return {
+      line: moved,
+      middle: moved.indexOf(middle),
+      grabbed: 2 * ARC_RADIUS * radiusPx * arc.openness >= gripPx,
+    }
   })
-  const lines = arcLines.map(({ line }) => line)
-  const grabbed = arcs.map(
-    (arc) => 2 * ARC_RADIUS * radiusPx * arc.openness >= gripPx,
-  )
 
-  const pieces = lines.flatMap((line, arc) =>
-    grabbed[arc]
-      ? halvesOf(line.length, arcLines[arc].middle).map(({ from, to }) => ({
+  // Each band in two halves, which overlap by a point each way, so that no
+  // seam lies between them
+  const pieces = lines.flatMap(({ line, middle, grabbed }, arc) =>
+    grabbed
+      ? [
+          { from: 0, to: Math.min(line.length - 1, middle + 1) },
+          { from: Math.max(0, middle - 1), to: line.length - 1 },
+        ].map(({ from, to }) => ({
           arc,
           from,
           to,
@@ -271,19 +244,14 @@ export function arcGrabAreasOf(
     .map((_, i) => i)
     .sort((a, b) => arcs[a].head.depth - arcs[b].head.depth)
 
-  return arcs.map((arc, i) => {
-    if (!grabbed[i]) return null
-    const polygon = bandAround(lines[i], gripPx)
-    const own = pieces.flatMap((piece, k) =>
-      piece.arc === i ? [{ ...piece, layer: layers[k] }] : [],
-    )
+  return lines.map(({ line, grabbed }, i) => {
+    if (!grabbed) return null
+    const polygon = bandAround(line, gripPx)
     return {
-      band: polygon(0, lines[i].length - 1),
-      halves: own.map(({ from, to, layer }) => ({
-        polygon: polygon(from, to),
-        layer,
-      })),
-      head: { x: arc.head.x * radiusPx, y: arc.head.y * radiusPx },
+      band: polygon(0, line.length - 1),
+      halves: pieces.flatMap(({ arc, from, to }, k) =>
+        arc === i ? [{ polygon: polygon(from, to), layer: layers[k] }] : [],
+      ),
       headLayer: pieces.length + 1 + farToNear.indexOf(i),
     }
   })

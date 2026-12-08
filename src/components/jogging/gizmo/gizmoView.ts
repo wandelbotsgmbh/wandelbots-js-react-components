@@ -1,10 +1,6 @@
 import { Matrix4, type Object3D, Quaternion, Vector3 } from "three"
 import type { JogAxis } from "../jogHandle"
 
-// How the gizmo is turned: NOVA's axes as the camera of the app's 3D view
-// sees them (from JoggingGizmoOrientation), and the jog frame on top of
-// them (JoggingGizmo's frameQuaternion)
-
 /** The unit vector along each axis */
 export const UNIT_VECTOR: Record<JogAxis, Vector3> = {
   x: new Vector3(1, 0, 0),
@@ -13,12 +9,23 @@ export const UNIT_VECTOR: Record<JogAxis, Vector3> = {
 }
 
 /**
+ * Where a vector seen by the gizmo's camera lands on screen: three.js
+ * cameras look down −Z with +Y up, so at (x, −y), y pointing down as on
+ * screen; depth only decides what is in front. `+ 0` folds −0 into 0.
+ */
+export const onScreen = (v: Vector3) => ({
+  x: v.x + 0,
+  y: -v.y + 0,
+  depth: v.z,
+})
+
+/** A point on screen, as {@link onScreen} gives it */
+export type ScreenPoint = ReturnType<typeof onScreen>
+
+/**
  * The jog frame as the camera sees it, `camera⁻¹ · frame`: what turns the
  * gizmo so that the handle pointing right on screen moves the robot right on
- * screen.
- *
- * Both are world orientations, so this works whichever axis is up in the
- * scene.
+ * screen. Both are world orientations, so this works whichever axis is up.
  */
 export function jogFrameInCamera(
   cameraWorldQuaternion: Quaternion,
@@ -32,10 +39,8 @@ export function jogFrameInCamera(
 }
 
 /**
- * The dictionary from NOVA's axes to the 3D scene's: NOVA has Z up, the
- * scene (as that of this library's robots) Y up. NOVA's X is the scene's X,
- * its Y the scene's -Z, its Z the scene's Y. The teaching app's gizmo uses
- * the same table.
+ * NOVA's axes (Z up) in a Y-up scene: NOVA's X is the scene's X, its Y the
+ * scene's -Z, its Z the scene's Y, as the teaching app's gizmo has it
  */
 export const NOVA_AXES_IN_SCENE = new Quaternion().setFromRotationMatrix(
   new Matrix4().makeBasis(
@@ -53,43 +58,25 @@ const NOVA_AXES_AS_THEY_ARE = new Quaternion()
 const warnedCameras = new WeakSet<Object3D>()
 
 /**
- * NOVA's axes in the 3D scene of `camera`, by which way its camera has up. A
- * scene that is Z up like NOVA's world (e.g. RobotPad's, whose camera's up is
- * Z) has NOVA's axes as they are. A scene that is Y up (this library's
- * robots, the teaching app) needs the dictionary. A camera whose up is
- * neither is taken as Y up, with a warning: its arrows may point wrong.
+ * NOVA's axes as `camera` sees them, in a scene that is Z up or Y up by the
+ * camera's up: see JoggingGizmoOrientation
  */
-export function novaAxesInScene(camera: Object3D): Quaternion {
-  if (camera.up.z > 0.5) return NOVA_AXES_AS_THEY_ARE
-  if (camera.up.y <= 0.5 && !warnedCameras.has(camera)) {
-    warnedCameras.add(camera)
-    console.warn(
-      "JoggingGizmoOrientation takes a scene as Y up or Z up, from its camera's up. This camera's up is neither, so the gizmo takes the scene as Y up, and its arrows may not point where the robot goes.",
-    )
-  }
-  return NOVA_AXES_IN_SCENE
-}
-
-/** NOVA's axes as `camera` sees them */
 export function novaAxesSeenBy(
   camera: Object3D,
   target = new Quaternion(),
 ): Quaternion {
+  let novaAxes = NOVA_AXES_AS_THEY_ARE
+  if (camera.up.z <= 0.5) {
+    novaAxes = NOVA_AXES_IN_SCENE
+    if (camera.up.y <= 0.5 && !warnedCameras.has(camera)) {
+      warnedCameras.add(camera)
+      console.warn(
+        "JoggingGizmoOrientation takes a scene as Y up or Z up, from its camera's up. This camera's up is neither, so the gizmo takes the scene as Y up, and its arrows may not point where the robot goes.",
+      )
+    }
+  }
   camera.getWorldQuaternion(cameraWorld)
-  return jogFrameInCamera(cameraWorld, novaAxesInScene(camera), target)
-}
-
-/**
- * The jog frame as the camera sees it: `view`, NOVA's axes as the camera
- * sees them (see {@link novaAxesSeenBy}), turned by `frame`, the jog frame
- * in NOVA's coordinates
- */
-export function jogFrameInView(
-  view: Quaternion,
-  frame: Quaternion,
-  target = new Quaternion(),
-): Quaternion {
-  return target.copy(view).multiply(frame)
+  return jogFrameInCamera(cameraWorld, novaAxes, target)
 }
 
 /**

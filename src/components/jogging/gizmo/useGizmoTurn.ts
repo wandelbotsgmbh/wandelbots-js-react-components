@@ -15,31 +15,26 @@ export function useGizmoTurn(
   orientation: RefObject<Quaternion | null>,
   group: RefObject<Group | null>,
   place: (orientation: Quaternion) => boolean,
-  layout: string,
+  layout: unknown,
 ) {
   const last = useRef<Quaternion | null>(null)
   const invalidate = useThree((state) => state.invalidate)
 
-  // A new layout moves every handle, whether or not the gizmo turned
-  // biome-ignore lint/correctness/useExhaustiveDependencies: layout is the trigger
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new layout moves every handle, whether or not the gizmo turned
   useEffect(() => {
     last.current = null
     invalidate()
-  }, [layout, invalidate])
-
-  useEffect(() => {
     let frame = requestAnimationFrame(function check() {
       const q = orientation.current
       if (q && hasTurned(last.current, q)) invalidate()
       frame = requestAnimationFrame(check)
     })
     return () => cancelAnimationFrame(frame)
-  }, [orientation, invalidate])
+  }, [orientation, invalidate, layout])
 
   useFrame(() => {
     const q = orientation.current
-    if (!q || !group.current) return
-    if (!hasTurned(last.current, q)) return
+    if (!q || !group.current || !hasTurned(last.current, q)) return
     group.current.quaternion.copy(q)
     // The first frames can come before the handles are attached; only once
     // all are placed is this rotation done with
