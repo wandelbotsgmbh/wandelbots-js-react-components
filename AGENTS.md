@@ -26,8 +26,15 @@ the migration from 6.x are in [README.md](README.md).
   library connects with its own client: a public function takes a
   `NovaConnection` (`src/lib/novaConnection.ts`), never the `Nova` class, and
   the library's client stays out of the public API (`@internal`).
-- The public API is the entry points `.`, `/core`, `/3d` and `/SafetyBar`
-  (`scripts/entry-points.ts`), recorded in `etc/api-extractor/*.api.md`.
+- The public API is the entry points `.`, `/core`, `/3d`, `/SafetyBar` and
+  `/search` (`scripts/entry-points.ts`), recorded in
+  `etc/api-extractor/*.api.md`.
+- `/search` has a plain style with a few small parts of its own (key hints,
+  status chips, icon tiles) until its design exists. Then its look moves into
+  `@wandelbots/mui`.
+- The format of the search index, `src/search/search-index.v1.schema.json`,
+  is public. A change that makes a valid search index invalid needs a new
+  version of the format (v2), not a change of v1.
 
 ## NOVA instances
 

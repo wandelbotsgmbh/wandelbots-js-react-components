@@ -8,7 +8,10 @@
     "rootDir": "..",
     "noEmit": true,
     "paths": {
-      "@wandelbots/wandelbots-js-react-components": ["../src/index.ts"]
+      "@wandelbots/wandelbots-js-react-components": ["../src/index.ts"],
+      "@wandelbots/wandelbots-js-react-components/search": [
+        "../src/search/index.ts"
+      ]
     }
   },
   "include": ["../src", "../e2e", "../playwright.config.ts", "."]

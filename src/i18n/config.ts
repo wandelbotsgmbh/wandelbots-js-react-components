@@ -8,6 +8,8 @@ const i18n: I18NInstance = i18next.createInstance()
 
 i18n.use(LanguageDetector).init({
   supportedLngs: ["en", "de"],
+  // A language without texts (such as French) shows the English texts
+  fallbackLng: "en",
   resources: {
     en: {
       translations: enJSON,

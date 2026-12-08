@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wandelbots:nova:search-index:v1",
+  "title": "NOVA search index, version 1",
+  "description": "The search entries that a NOVA app offers to the system-wide search. Every app serves this file as search-index.json in its root: an installed app at /<cell>/<app>/search-index.json. An app without the file has no entries.",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Optional, for editors.",
+      "type": "string"
+    },
+    "version": {
+      "description": "The version of this format.",
+      "const": 1
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "languageText": {
+      "description": "A text per language. English is required; a missing language shows the English text.",
+      "type": "object",
+      "required": ["en"],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z]{2}(-[A-Z]{2})?$": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "languageWords": {
+      "description": "Search words per language. The search finds an entry by the words of every language.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z]{2}(-[A-Z]{2})?$": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["id", "kind", "title", "link"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Unique in the file. Recent searches and tests use it.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"
+        },
+        "kind": {
+          "description": "page: a page or a card of the app; with a 'for', a page or a card in the context of each thing, such as the backup of each cell: the result shows its title, and the thing in its path. details: the page of a thing itself (a cell, a robot controller, a motion group or a TCP); it needs a 'for', and the result shows the name of the thing as its title. action: opens what a button of the app opens; nothing starts from the search, the page decides. search: gives the text of the user to the app; it shows when the first word of the search matches one of its keywords (not its title), and the rest of the search fills {query}; it needs keywords: at least one language, each with at least one word.",
+          "enum": ["page", "details", "action", "search"]
+        },
+        "for": {
+          "description": "What the entry needs. Without it: one result per app (one per cell for a cell app). cell: one result per cell (for a system app). controller, motion-group, tcp: one result per robot controller, motion group or TCP. A details entry needs it.",
+          "enum": ["cell", "controller", "motion-group", "tcp"]
+        },
+        "title": { "$ref": "#/$defs/languageText" },
+        "keywords": { "$ref": "#/$defs/languageWords" },
+        "link": {
+          "description": "Relative to the URL of the app; it must stay inside the app: no scheme, no / at the start, no '..', no spaces or backslashes. Placeholders: {cell}, {controller}, {motionGroup}, {tcp}, {query}. A result fills the placeholders of its thing and of the things above it (a TCP also has its motion group, robot controller and cell); each value is URL-encoded. {cell} in an entry of a system app needs a 'for'.",
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^(?![A-Za-z][A-Za-z0-9+.-]*:)(?!/)(?!.*\\.\\.)[^\\s\\\\]*$"
+        },
+        "capability": {
+          "description": "The result shows only for a user with this capability (for the cell of the result, when it has one), such as can_operate_controllers.",
+          "type": "string",
+          "pattern": "^[a-z][a-z_]*$"
+        },
+        "icon": {
+          "description": "The name of an icon of @wandelbots/icons, such as OpeninNewFilled. Without it, or with an unknown name, the row shows the icon of the kind (for a details entry: the icon of its thing).",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]+$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "search" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["keywords"],
+            "properties": {
+              "link": { "type": "string", "pattern": "\\{query\\}" },
+              "keywords": {
+                "description": "A search entry shows only by its keywords: at least one language, each with at least one word.",
+                "minProperties": 1,
+                "additionalProperties": { "minItems": 1 }
+              }
+            },
+            "not": { "required": ["for"] }
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "details" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["for"] }
+        },
+        {
+          "if": {
+            "properties": {
+              "link": { "type": "string", "pattern": "\\{query\\}" }
+            },
+            "required": ["link"]
+          },
+          "then": { "properties": { "kind": { "const": "search" } } }
+        },
+        {
+          "if": {
+            "properties": {
+              "link": { "type": "string", "pattern": "\\{tcp\\}" }
+            },
+            "required": ["link"]
+          },
+          "then": {
+            "properties": { "for": { "const": "tcp" } },
+            "required": ["for"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "link": { "type": "string", "pattern": "\\{motionGroup\\}" }
+            },
+            "required": ["link"]
+          },
+          "then": {
+            "properties": { "for": { "enum": ["motion-group", "tcp"] } },
+            "required": ["for"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "link": { "type": "string", "pattern": "\\{controller\\}" }
+            },
+            "required": ["link"]
+          },
+          "then": {
+            "properties": {
+              "for": { "enum": ["controller", "motion-group", "tcp"] }
+            },
+            "required": ["for"]
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "version": 1,
+      "entries": [
+        {
+          "id": "jog",
+          "kind": "action",
+          "for": "motion-group",
+          "title": { "en": "Jog", "de": "Verfahren" },
+          "keywords": {
+            "en": ["jogging", "move"],
+            "de": ["joggen", "bewegen"]
+          },
+          "link": "?motionGroup={motionGroup}",
+          "capability": "can_operate_controllers"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "entries": [
+        {
+          "id": "home",
+          "kind": "page",
+          "title": { "en": "My App" },
+          "link": ""
+        },
+        {
+          "id": "search",
+          "kind": "search",
+          "title": { "en": "Search in My App" },
+          "keywords": { "en": ["myapp"] },
+          "link": "?q={query}"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "entries": [
+        {
+          "id": "controller",
+          "kind": "details",
+          "for": "controller",
+          "title": { "en": "Robot controller", "de": "Robotersteuerung" },
+          "keywords": { "en": ["robot"], "de": ["Roboter"] },
+          "link": "cells/{cell}/robots/{controller}"
+        },
+        {
+          "id": "backup",
+          "kind": "page",
+          "for": "cell",
+          "title": {
+            "en": "Configuration backup",
+            "de": "Konfigurationssicherung"
+          },
+          "keywords": {
+            "en": ["export", "import", "restore"],
+            "de": ["Export", "Import", "Wiederherstellen"]
+          },
+          "link": "cells/{cell}/settings#backup"
+        }
+      ]
+    }
+  ]
+}
