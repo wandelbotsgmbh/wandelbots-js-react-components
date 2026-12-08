@@ -5,12 +5,11 @@ import {
   type RefObject,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react"
 import { useTranslation } from "react-i18next"
-import { Quaternion } from "three"
+import type { Quaternion } from "three"
 import { externalizeComponent } from "../../../externalizeComponent"
 import {
   useWebGLRenderer,
@@ -24,12 +23,12 @@ import {
   type GizmoOverlay,
   gizmoMeasures,
 } from "./gizmoShared"
-import { jogFrameInView } from "./gizmoView"
 import { RotationHandles } from "./RotationHandles"
 import { RotationScene } from "./RotationScene"
 import { TranslationHandles } from "./TranslationHandles"
 import { TranslationScene } from "./TranslationScene"
 import { useFittingSquare } from "./useFittingSquare"
+import { useJogFrameInView } from "./useJogFrameInView"
 
 /**
  * Props of {@link JoggingGizmo}
@@ -44,9 +43,9 @@ export type JoggingGizmoProps = JogControlsProps & {
    */
   orientation: RefObject<Quaternion | null>
   /**
-   * Orientation of the frame the handles jog along, in NOVA's coordinates
-   * (those of the group that {@link JoggingGizmoOrientation} sits in).
-   * Defaults to NOVA's world frame.
+   * Orientation of the frame the handles jog along, in NOVA's world
+   * coordinates (Z up), e.g. the TCP's orientation as NOVA reports it for
+   * the tool's frame. Defaults to NOVA's world frame.
    *
    * A frame that turns, such as the tool's, can be a function: the gizmo
    * calls it every animation frame, so it turns with the tool without
@@ -55,35 +54,10 @@ export type JoggingGizmoProps = JogControlsProps & {
   frameQuaternion?: Quaternion | (() => Quaternion)
   /**
    * Called when the browser cannot draw the gizmo (no WebGL), which then
-   * says so instead of offering handles nobody sees: jog with
-   * `JoggingButtons` then
+   * says so instead of offering handles nobody sees: the app can offer
+   * other jog controls then
    */
   onWebGLUnavailable?: (context: WebGLUnavailableContext) => void
-}
-
-const WORLD = new Quaternion()
-
-/**
- * The jog frame as the camera sees it: `orientation` turned to the frame,
- * worked out anew each time it is read, so a frame that turns is followed
- */
-function useJogFrameInView(
-  orientation: RefObject<Quaternion | null>,
-  frameQuaternion: Quaternion | (() => Quaternion) = WORLD,
-): RefObject<Quaternion | null> {
-  const frame = useRef(frameQuaternion)
-  frame.current = frameQuaternion
-  return useMemo(() => {
-    const seen = new Quaternion()
-    return {
-      get current() {
-        const view = orientation.current
-        if (!view) return null
-        const f = frame.current
-        return jogFrameInView(view, typeof f === "function" ? f() : f, seen)
-      },
-    }
-  }, [orientation])
 }
 
 /** How long the gizmo waits for its first orientation before it says so, in ms */
@@ -158,7 +132,6 @@ export const JoggingGizmo = externalizeComponent(
     })
     const hasOrientation = useHasOrientation(orientation)
     const disabled = disabledByApp || !hasOrientation
-    const jogFrame = useJogFrameInView(orientation, frameQuaternion)
     const { held, handlersFor, label, isPressed } = useJogControls({
       motion,
       onJogStart,
@@ -166,6 +139,11 @@ export const JoggingGizmo = externalizeComponent(
       activeHandle,
       disabled,
     })
+    const jogFrame = useJogFrameInView(
+      orientation,
+      frameQuaternion,
+      held !== null,
+    )
     const [hovered, setHovered] = useState<JogHandle | null>(null)
 
     // The handles of the other motion are other elements

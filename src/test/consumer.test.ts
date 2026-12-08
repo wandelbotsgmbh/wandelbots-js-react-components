@@ -150,7 +150,7 @@ describe("package exports — deep component imports", () => {
   // directory under `src/` with an `index.ts` barrel and is exposed at
   // `@wandelbots/.../<Name>` (matching `@mui/material/Button`). The set
   // is deliberately small — see scripts/entry-points.ts.
-  const specs = ["SafetyBar"]
+  const specs = ["SafetyBar", "JoggingGizmo"]
 
   it.each(specs)("%s resolves ESM, CJS, and types", (sub) => {
     const spec = `${pkgName}/${sub}`
@@ -169,7 +169,10 @@ describe("MUI-style default + named exports", () => {
   // that downstream apps will import directly. Each must expose both a
   // named export (preserving the existing API) and a matching `default`
   // export (the MUI-style convention).
-  const cases = [{ sub: "SafetyBar", name: "SafetyBar" }]
+  const cases = [
+    { sub: "SafetyBar", name: "SafetyBar" },
+    { sub: "JoggingGizmo", name: "JoggingGizmo" },
+  ]
 
   it.each(cases)("$sub exposes $name as both named and default", async ({
     sub,
@@ -257,6 +260,7 @@ describe("CJS interop", () => {
   // under strict resolution.
   it.each([
     "SafetyBar",
+    "JoggingGizmo",
   ])("Node strict ESM can import %s and its transitive deps", (sub) => {
     // Redirect stderr to stdout so the assertion message surfaces any
     // "Cannot find module" errors from the child process.

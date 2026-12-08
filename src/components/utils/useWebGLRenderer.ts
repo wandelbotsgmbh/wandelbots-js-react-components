@@ -7,13 +7,6 @@ export type WebGLUnavailableContext = "preflight" | "renderer"
 
 /** Options of {@link useWebGLRenderer} */
 export type WebGLRendererOptions = {
-  /** Whether edges are smoothed */
-  antialias?: boolean
-  /**
-   * Called when the canvas loses its WebGL context while it is shown (not
-   * when it is removed, which loses it too)
-   */
-  onContextLost?: () => void
   /**
    * Called once when the browser cannot draw 3D: found before the canvas
    * mounts ("preflight"), or when its renderer cannot be made ("renderer")
@@ -32,8 +25,6 @@ export type WebGLRendererOptions = {
  * and a renderer that still cannot be made sets `unavailable` too.
  */
 export function useWebGLRenderer({
-  antialias = true,
-  onContextLost,
   onWebGLUnavailable,
 }: WebGLRendererOptions = {}) {
   const webglAvailable = useMemo(() => isWebGLAvailable(), [])
@@ -44,43 +35,25 @@ export function useWebGLRenderer({
       ? "renderer"
       : null
 
-  // The callbacks as they are now, for the renderer's listeners
-  const callbacks = useRef({ onContextLost, onWebGLUnavailable })
-  callbacks.current = { onContextLost, onWebGLUnavailable }
+  // The callback as it is now, for the effect below
+  const callback = useRef(onWebGLUnavailable)
+  callback.current = onWebGLUnavailable
 
   useEffect(() => {
-    if (unavailable) callbacks.current.onWebGLUnavailable?.(unavailable)
+    if (unavailable) callback.current?.(unavailable)
   }, [unavailable])
 
-  // Removing the canvas loses its context too: no loss to report
-  const shown = useRef(true)
-  useEffect(() => {
-    shown.current = true
-    return () => {
-      shown.current = false
+  const makeRenderer = useCallback((defaults: WebGLRendererParameters) => {
+    try {
+      return new WebGLRenderer({ ...defaults, antialias: true, alpha: true })
+    } catch (error) {
+      // The context can still fail here, though the check passed (lost
+      // between the two, say)
+      console.warn("Failed to create WebGL renderer", error)
+      setRendererFailed(true)
+      throw error
     }
   }, [])
-
-  const makeRenderer = useCallback(
-    (defaults: WebGLRendererParameters) => {
-      let renderer: WebGLRenderer
-      try {
-        renderer = new WebGLRenderer({ ...defaults, antialias, alpha: true })
-      } catch (error) {
-        // The context can still fail here, though the check passed (lost
-        // between the two, say)
-        console.warn("Failed to create WebGL renderer", error)
-        setRendererFailed(true)
-        throw error
-      }
-      renderer.domElement.addEventListener("webglcontextlost", (event) => {
-        event.preventDefault()
-        if (shown.current) callbacks.current.onContextLost?.()
-      })
-      return renderer
-    },
-    [antialias],
-  )
 
   return { unavailable, makeRenderer }
 }

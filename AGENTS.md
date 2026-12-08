@@ -26,8 +26,8 @@ the migration from 6.x are in [README.md](README.md).
   library connects with its own client: a public function takes a
   `NovaConnection` (`src/lib/novaConnection.ts`), never the `Nova` class, and
   the library's client stays out of the public API (`@internal`).
-- The public API is the entry points `.`, `/core`, `/3d`, `/SafetyBar` and
-  `/search` (`scripts/entry-points.ts`), recorded in
+- The public API is the entry points `.`, `/core`, `/3d`, `/SafetyBar`,
+  `/JoggingGizmo` and `/search` (`scripts/entry-points.ts`), recorded in
   `etc/api-extractor/*.api.md`.
 - `/search` has a plain style with a few small parts of its own (key hints,
   status chips, icon tiles) until its design exists. Then its look moves into

@@ -24,6 +24,7 @@ export type {
   JogHandle,
 } from "./components/jogging/jogHandle"
 export type { JogControlsProps } from "./components/jogging/useJogControls"
+export type { WebGLUnavailableContext } from "./components/utils/useWebGLRenderer"
 export * from "./components/robots/LinearAxis"
 export * from "./components/robots/MotionGroupVisualizer"
 export * from "./components/robots/Robot"

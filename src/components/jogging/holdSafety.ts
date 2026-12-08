@@ -1,11 +1,11 @@
 import { useEffect } from "react"
 
-// The safety rules of every hold-to-move control: the gizmo, the buttons and
-// Move to (useHold) and the joint slider (useJointJogHold). A motion must run
-// exactly as long as the user holds the control with a pointer, so each rule
-// below ends a hold the user can no longer end, or keeps a press from
-// starting one it could not. A fix belongs here, so that it reaches every
-// control.
+// The safety rules of a hold-to-move control, for now the handles of
+// JoggingGizmo (through useHold). A motion must run exactly as long as the
+// user holds the control with a pointer, so each rule below ends a hold the
+// user can no longer end, or keeps a press from starting one it could not.
+// A new hold-to-move control uses these rules, and a fix belongs here, so
+// that it reaches every control that does.
 //
 // A hold ends when the pointer is let go, anywhere, and when it leaves the
 // control, as in RobotPad. The keyboard starts no hold: a key only ends one.
@@ -94,24 +94,6 @@ export function isPointerOn(
   if (typeof root.elementFromPoint !== "function") return true
   const under = root.elementFromPoint(event.clientX, event.clientY)
   return under !== null && isControl(under)
-}
-
-/**
- * As {@link isPointerOn}, for a control that is a plain box and lets the
- * holding pointer stray a little: whether the pointer of a move is within
- * `marginPx` of the element that handles it
- */
-export function isPointerWithin(
-  event: { clientX: number; clientY: number; currentTarget: Element },
-  marginPx: number,
-): boolean {
-  const box = event.currentTarget.getBoundingClientRect()
-  return (
-    event.clientX >= box.left - marginPx &&
-    event.clientX <= box.right + marginPx &&
-    event.clientY >= box.top - marginPx &&
-    event.clientY <= box.bottom + marginPx
-  )
 }
 
 /** The context menu of a control would swallow the release of a hold */

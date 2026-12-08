@@ -10,8 +10,8 @@ import {
 import { useHold } from "./useHold"
 
 /**
- * The props that every set of jog controls takes (JoggingGizmo,
- * JoggingButtons), so an app wires them the same way and can show both
+ * The props of a set of jog controls with one control per jog handle (e.g.
+ * X+), such as `JoggingGizmo`'s: the controls report, the app jogs
  */
 export type JogControlsProps = {
   /**

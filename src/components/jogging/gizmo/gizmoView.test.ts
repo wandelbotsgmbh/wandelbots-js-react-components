@@ -6,7 +6,7 @@ import {
   Vector2,
   Vector3,
 } from "three"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { about, expectTip, tipOf } from "./__fixtures__/helpers"
 import { projectJogHandles } from "./arrows"
 import {
@@ -130,6 +130,32 @@ describe("novaAxesSeenBy and jogFrameInView", () => {
 
     expectHandlesPointWhereTheRobotGoes(zUpCamera(), new Quaternion())
     expectHandlesPointWhereTheRobotGoes(zUpCamera(), tool)
+  })
+
+  describe("a camera whose up is neither Y nor Z", () => {
+    // The test setup keeps console.warn quiet with a spy, from beforeAll on
+    const warn = () => vi.mocked(console.warn)
+    beforeEach(() => warn().mockClear())
+
+    it("is said once, as the gizmo cannot know which way NOVA's Z points", () => {
+      const camera = new PerspectiveCamera()
+      camera.up.set(1, 0, 0)
+
+      novaAxesSeenBy(camera)
+      novaAxesSeenBy(camera)
+
+      expect(warn()).toHaveBeenCalledTimes(1)
+      expect(warn()).toHaveBeenCalledWith(
+        expect.stringContaining("JoggingGizmoOrientation"),
+      )
+    })
+
+    it("is not said for a Y-up or a Z-up camera", () => {
+      novaAxesSeenBy(playgroundCamera())
+      novaAxesSeenBy(zUpCamera())
+
+      expect(warn()).not.toHaveBeenCalled()
+    })
   })
 })
 

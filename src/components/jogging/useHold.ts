@@ -40,7 +40,7 @@ export type HoldOptions<T> = {
  * so its moves and its release reach the control wherever they happen; each
  * move then asks whether the pointer is still on the control. The controls
  * can be any element, e.g. buttons or the handles of a gizmo. The safety
- * rules are shared with the joint slider: see holdSafety.
+ * rules are in holdSafety.
  */
 export function useHold<T>({
   onStart,

@@ -772,6 +772,9 @@ export const VelocitySlider: ((props: VelocitySliderProps) => JSX.Element) & {
 // @public (undocumented)
 export function VelocitySliderLabel(input: VelocitySliderLabelProps): JSX.Element;
 
+// @public
+export type WebGLUnavailableContext = "preflight" | "renderer";
+
 // (No @packageDocumentation comment for this package)
 
 ```
