@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react"
 import {
   Group,
   Object3D,
@@ -15,6 +16,7 @@ import {
   novaAxesSeenBy,
   UNIT_VECTOR,
 } from "./gizmoView"
+import { useJogFrameInView } from "./useJogFrameInView"
 
 describe("jogFrameInCamera", () => {
   it("applies the frame first, then the camera", () => {
@@ -85,8 +87,12 @@ describe("novaAxesSeenBy", () => {
     ["a Z-up scene, in the tool's frame", zUpCamera, tool],
   ])("points every arrow where the robot goes in %s, reading only the camera", (_, cameraOf, frame) => {
     const camera = cameraOf()
-    // As JoggingGizmoOrientation and the gizmo (useJogFrameInView) do it
-    const view = novaAxesSeenBy(camera).multiply(frame)
+    // What JoggingGizmoOrientation reports, turned by the frame in the gizmo
+    const { result } = renderHook(() =>
+      useJogFrameInView({ current: novaAxesSeenBy(camera) }, frame),
+    )
+    const view = result.current.current
+    if (!view) throw new Error("no orientation")
     for (const handle of projectJogHandles(view)) {
       const move = UNIT_VECTOR[handle.axis]
         .clone()
