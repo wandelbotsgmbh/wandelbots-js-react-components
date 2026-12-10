@@ -1,8 +1,4 @@
-import FormControlLabel from "@mui/material/FormControlLabel"
-import Stack from "@mui/material/Stack"
-import Switch from "@mui/material/Switch"
-import Typography from "@mui/material/Typography"
-import { SecondaryButton } from "@wandelbots/mui"
+import { Button, Switch } from "@wandelbots/hui"
 import type { Pose } from "@wandelbots/nova-js/v2"
 import {
   type ConnectedMotionGroup,
@@ -15,6 +11,7 @@ import {
 import { observable, reaction, toJS } from "mobx"
 import { observer, useLocalObservable } from "mobx-react-lite"
 import { useEffect, useMemo, useState } from "react"
+import { Text } from "../../../src/missing-in-hui/Text"
 import { useAsync } from "../connections"
 import { FitCamera, ViewPanel, Viewport, ViewWithSidePanel } from "../scene"
 import type { PageProps } from "."
@@ -65,21 +62,18 @@ export function JoggingPage({ instance, motionGroup }: PageProps) {
         <RecordedTcpPath tcpPath={tcpPath} />
       </Viewport>
       <ViewPanel>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={exact}
-              onChange={(event) => setExact(event.target.checked)}
-            />
-          }
+        <Switch
+          checked={exact}
+          onCheckedChange={setExact}
           label="Exact (MotionGroupVisualizerExact, no smoothing)"
+          labelPlacement="end"
         />
         <TcpPathControls tcpPath={tcpPath} />
         {kinematics.error !== undefined && (
-          <Typography variant="body2" color="error">
+          <Text variant="body2" tone="error">
             No kinematic model of {motionGroup.modelFromController}:{" "}
             {String(kinematics.error)}
-          </Typography>
+          </Text>
         )}
       </ViewPanel>
     </>
@@ -93,7 +87,7 @@ export function JoggingPage({ instance, motionGroup }: PageProps) {
           nova={instance.nova}
           motionGroupId={motionGroup.motionGroupId}
           cellId={instance.cellId}
-          sx={{ height: "100%" }}
+          className="h-full"
         />
       }
     />
@@ -143,17 +137,18 @@ const RecordedTcpPath = observer(({ tcpPath }: { tcpPath: TcpPath }) => (
 ))
 
 const TcpPathControls = observer(({ tcpPath }: { tcpPath: TcpPath }) => (
-  <Stack direction="row" alignItems="center" gap={2}>
-    <Typography variant="body2" color="text.secondary">
+  <div className="flex flex-row items-center gap-4">
+    <Text variant="body2" tone="secondary">
       TCP path (TrajectoryRenderer): {tcpPath.points.length} of at most{" "}
       {MAX_TCP_PATH_POINTS} points
-    </Typography>
-    <SecondaryButton
-      size="small"
+    </Text>
+    <Button
+      variant="secondary"
+      size="sm"
       onClick={tcpPath.clear}
       disabled={tcpPath.points.length === 0}
     >
       Clear
-    </SecondaryButton>
-  </Stack>
+    </Button>
+  </div>
 ))

@@ -1,13 +1,12 @@
-import MenuItem from "@mui/material/MenuItem"
-import { useTheme } from "@mui/material/styles"
-import Typography from "@mui/material/Typography"
-import { AdornedSelect } from "@wandelbots/mui"
+import { ZeroGravityTertiaryMain } from "@wandelbots/design-tokens"
 import {
   CollisionSceneRenderer,
   JoggingPanel,
   SafetyZonesRenderer,
 } from "@wandelbots/wandelbots-js-react-components"
 import { useState } from "react"
+import { AdornedSelect } from "../../../src/missing-in-hui/AdornedSelect"
+import { Text } from "../../../src/missing-in-hui/Text"
 import { useAsync } from "../connections"
 import {
   FitCamera,
@@ -24,7 +23,6 @@ import type { PageProps } from "."
  * collision setup of the cell, next to the JoggingPanel.
  */
 export function SafetyPage({ instance, motionGroup }: PageProps) {
-  const theme = useTheme()
   const collisionSetups = useAsync(instance.cellId, (cellId) =>
     instance.nova.api.storeCollisionSetups.listStoredCollisionSetups(cellId),
   )
@@ -66,7 +64,7 @@ export function SafetyPage({ instance, motionGroup }: PageProps) {
                     scene={setup}
                     meshChildrenProvider={() => (
                       <meshStandardMaterial
-                        color={theme.palette.tertiary.main}
+                        color={ZeroGravityTertiaryMain}
                         opacity={0.5}
                         transparent
                       />
@@ -79,32 +77,26 @@ export function SafetyPage({ instance, motionGroup }: PageProps) {
         </FitCamera>
       </Viewport>
       <ViewPanel>
-        <Typography variant="subtitle2">Safety zones</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Text variant="subtitle2">Safety zones</Text>
+        <Text variant="body2" tone="secondary">
           {safetyZoneCount > 0
             ? `${safetyZoneCount} safety zones in the description of ${motionGroup.motionGroupId}`
             : `The description of ${motionGroup.motionGroupId} has no safety zones.`}
-        </Typography>
-        <Typography variant="subtitle2" sx={{ mt: 1 }}>
+        </Text>
+        <Text variant="subtitle2" className="mt-2">
           Collision setup
-        </Typography>
-        {setupIds.length > 0 && (
+        </Text>
+        {setupIds.length > 0 && setupId && (
           <AdornedSelect
-            adornedSize="small"
+            aria-label="Collision setup"
             value={setupId}
-            onChange={(event) => setSelectedSetupId(String(event.target.value))}
-            inputProps={{ "aria-label": "Collision setup" }}
-          >
-            {setupIds.map((id) => (
-              <MenuItem key={id} value={id}>
-                {id}
-              </MenuItem>
-            ))}
-          </AdornedSelect>
+            onValueChange={setSelectedSetupId}
+            items={setupIds.map((id) => ({ value: id, label: id }))}
+          />
         )}
-        <Typography variant="body2" color="text.secondary">
+        <Text variant="body2" tone="secondary">
           {renderSetupNote()}
-        </Typography>
+        </Text>
       </ViewPanel>
     </>
   )
@@ -117,7 +109,7 @@ export function SafetyPage({ instance, motionGroup }: PageProps) {
           nova={instance.nova}
           motionGroupId={motionGroup.motionGroupId}
           cellId={instance.cellId}
-          sx={{ height: "100%" }}
+          className="h-full"
         />
       }
     />

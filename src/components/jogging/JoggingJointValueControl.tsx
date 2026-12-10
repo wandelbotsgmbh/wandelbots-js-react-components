@@ -1,14 +1,10 @@
-import ChevronLeft from "@mui/icons-material/ChevronLeft"
-import ChevronRight from "@mui/icons-material/ChevronRight"
-import IconButton from "@mui/material/IconButton"
-import Slider from "@mui/material/Slider"
-import Stack from "@mui/material/Stack"
-import { useTheme } from "@mui/material/styles"
-import Typography from "@mui/material/Typography"
+import { cn, Slider } from "@wandelbots/hui"
+import { ChevronLeftFilled } from "@wandelbots/icons/ChevronLeftFilled"
+import { ChevronRightFilled } from "@wandelbots/icons/ChevronRightFilled"
 import { radiansToDegrees } from "@wandelbots/nova-js"
 import throttle from "lodash-es/throttle.js"
 import { observer, useLocalObservable } from "mobx-react-lite"
-import { useState } from "react"
+import { type ComponentProps, type PointerEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { externalizeComponent } from "../../externalizeComponent"
 import { useAnimationFrame } from "../utils/hooks"
@@ -22,7 +18,7 @@ type JoggingJointValueControlProps = {
   useDegree: boolean
   getValue: () => number | undefined
   disabled?: boolean
-} & React.ComponentProps<typeof Stack>
+} & Omit<ComponentProps<"div">, "children">
 
 /** A input widget to control an individual joint */
 export const JoggingJointValueControl = externalizeComponent(
@@ -39,12 +35,6 @@ export const JoggingJointValueControl = externalizeComponent(
     }: JoggingJointValueControlProps) => {
       const { t } = useTranslation()
       const [currentValue, setCurrentValue] = useState<number | undefined>()
-      const theme = useTheme()
-
-      const pressedButtonStyle = {
-        background: theme.palette.backgroundPaperElevation?.[4],
-        color: theme.palette.backgroundPaperElevation?.[11],
-      }
 
       const state = useLocalObservable(() => ({
         activeJoggingDir: null as "-" | "+" | null,
@@ -80,20 +70,20 @@ export const JoggingJointValueControl = externalizeComponent(
         return radiansToDegrees(value)
       }
 
-      function onPointerDownMinus(ev: React.PointerEvent) {
+      function onPointerDownMinus(ev: PointerEvent) {
         // Stop right click from triggering jog
         if (ev.button === 0) state.startJogging("-")
       }
 
-      function onPointerDownPlus(ev: React.PointerEvent) {
+      function onPointerDownPlus(ev: PointerEvent) {
         if (ev.button === 0) state.startJogging("+")
       }
 
-      function onPointerUp(ev: React.PointerEvent) {
+      function onPointerUp(ev: PointerEvent) {
         state.stopJogging()
       }
 
-      function onPointerOut(ev: React.PointerEvent) {
+      function onPointerOut(ev: PointerEvent) {
         state.stopJogging()
       }
 
@@ -124,164 +114,84 @@ export const JoggingJointValueControl = externalizeComponent(
         }
       }
 
-      return (
-        <Stack
-          height="64px"
-          width="100%"
-          maxWidth="260px"
-          direction="row"
-          {...rest}
-          sx={{
-            "& .MuiIconButton-root": {
-              width: "52px",
-              color: theme.palette.text.primary,
-              alignContent: "center",
-              backgroundColor: theme.palette.backgroundPaperElevation?.[11],
-              "& svg": {
-                width: "42px",
-                height: "42px",
-              },
+      function buttonClassName(direction: "-" | "+") {
+        return cn(
+          "box-border flex w-[52px] shrink-0 cursor-pointer appearance-none items-center justify-center border-0 bg-paper-elevation-11 p-0 text-foreground outline-none hover:bg-paper-elevation-9 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-paper-elevation-4 active:text-paper-elevation-11 disabled:pointer-events-none disabled:bg-paper-elevation-11 disabled:text-disabled [&_svg]:pointer-events-none",
+          state.activeJoggingDir === direction &&
+            "bg-paper-elevation-4 text-paper-elevation-11",
+        )
+      }
 
-              "&.Mui-disabled": {
-                backgroundColor: theme.palette.backgroundPaperElevation?.[11],
-                color: theme.palette.action.disabled,
-                opacity: 1,
-              },
-              "&:hover": {
-                backgroundColor: theme.palette.backgroundPaperElevation?.[9],
-              },
-              "&:active": {
-                ...pressedButtonStyle,
-              },
-            },
-          }}
+      const lowerLabel = useDegree
+        ? formatDegrees(convertToDegree(lowerLimit), 0)
+        : formatMm(lowerLimit)
+      const upperLabel = useDegree
+        ? formatDegrees(convertToDegree(upperLimit), 0)
+        : formatMm(upperLimit)
+
+      return (
+        <div
+          {...rest}
+          className={cn(
+            "flex h-16 w-full max-w-[260px] flex-row",
+            rest.className,
+          )}
         >
-          <IconButton
+          <button
+            type="button"
             onPointerDown={onPointerDownMinus}
             onPointerUp={onPointerUp}
             onPointerOut={onPointerOut}
             disabled={disabled}
-            disableRipple
-            sx={{
-              borderRadius: "16px 0px 0px 16px",
-              ...(state.activeJoggingDir === "-" ? pressedButtonStyle : {}),
-            }}
+            className={cn(buttonClassName("-"), "rounded-l-2xl")}
           >
-            <ChevronLeft
-              sx={{
-                pointerEvents: "none",
-                color: jointArrowColor,
-              }}
-            />
-          </IconButton>
+            <ChevronLeftFilled size={42} style={{ color: jointArrowColor }} />
+          </button>
 
-          <Stack
-            flexGrow={1}
-            alignItems="center"
-            justifyContent="center"
-            sx={{
-              borderStyle: "solid",
-              borderLeftWidth: 0,
-              borderRightWidth: 0,
-              border: "none",
-              backgroundColor: theme.palette.backgroundPaperElevation?.[11],
-              paddingLeft: "20px",
-              paddingRight: "20px",
-              zIndex: 1,
-            }}
-          >
-            <Typography
-              sx={{
-                fontSize: "15px",
-                fontWeight: 700,
-                position: "relative",
-                top: "5px",
-                fontVariantNumeric: "tabular-nums",
-                minWidth: "80px",
-                textAlign: "center",
-
-                color: disabled
-                  ? theme.palette.action.disabled
-                  : theme.palette.text.primary,
-              }}
+          <div className="z-[1] box-border flex min-w-0 flex-1 flex-col items-center justify-center bg-paper-elevation-11 px-5">
+            <p
+              className={cn(
+                "m-0 min-w-20 text-center text-[15px] leading-normal font-bold tabular-nums",
+                disabled ? "text-disabled" : "text-foreground",
+              )}
             >
               {useDegree ? formatDegrees(currentValue) : formatMm(currentValue)}
-            </Typography>
+            </p>
 
+            {/* Only shows the position: the buttons move the joint */}
             <Slider
               disabled
               aria-label="Joint position"
+              size="small"
               min={useDegree ? convertToDegree(lowerLimit) : lowerLimit}
               max={useDegree ? convertToDegree(upperLimit) : upperLimit}
               value={currentValue || 0}
-              track={false}
-              sx={{
-                "& .MuiSlider-mark": {
-                  display: "none",
-                },
-                "& .MuiSlider-thumb": {
-                  width: "5px",
-                  height: "12px",
-                  borderRadius: "2px",
-                  color: disabled
-                    ? theme.palette.action.disabled
-                    : theme.palette.text.primary,
-                },
-                "& .MuiSlider-markLabel": {
-                  top: "20px",
-                  fontSize: "12px",
-                  color: disabled
-                    ? theme.palette.action.disabled
-                    : theme.palette.text.secondary,
-                },
-                "& .MuiSlider-rail": {
-                  backgroundColor: theme.palette.backgroundPaperElevation?.[5],
-                  opacity: 1,
-                },
-              }}
-              marks={
-                lowerLimit !== undefined &&
-                upperLimit !== undefined && [
-                  {
-                    value: (useDegree
-                      ? convertToDegree(lowerLimit)
-                      : lowerLimit) as number,
-                    label: useDegree
-                      ? formatDegrees(convertToDegree(lowerLimit), 0)
-                      : formatMm(lowerLimit),
-                  },
-                  {
-                    value: (useDegree
-                      ? convertToDegree(upperLimit)
-                      : upperLimit) as number,
-                    label: useDegree
-                      ? formatDegrees(convertToDegree(upperLimit), 0)
-                      : formatMm(upperLimit),
-                  },
-                ]
-              }
+              className="mt-1"
             />
-          </Stack>
+            {lowerLimit !== undefined && upperLimit !== undefined && (
+              <div
+                className={cn(
+                  "mt-1 flex w-full justify-between text-xs leading-none",
+                  disabled ? "text-disabled" : "text-muted-foreground",
+                )}
+              >
+                <span>{lowerLabel}</span>
+                <span>{upperLabel}</span>
+              </div>
+            )}
+          </div>
 
-          <IconButton
+          <button
+            type="button"
             onPointerDown={onPointerDownPlus}
             onPointerUp={onPointerUp}
             onPointerOut={onPointerOut}
             disabled={disabled}
-            disableRipple
-            sx={{
-              borderRadius: "0px 16px 16px 0px",
-              ...(state.activeJoggingDir === "+" ? pressedButtonStyle : {}),
-            }}
+            className={cn(buttonClassName("+"), "rounded-r-2xl")}
           >
-            <ChevronRight
-              sx={{
-                pointerEvents: "none",
-                color: jointArrowColor,
-              }}
-            />
-          </IconButton>
-        </Stack>
+            <ChevronRightFilled size={42} style={{ color: jointArrowColor }} />
+          </button>
+        </div>
       )
     },
   ),

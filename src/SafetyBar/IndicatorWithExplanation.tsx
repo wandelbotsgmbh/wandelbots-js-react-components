@@ -1,14 +1,16 @@
-import Popover, { type PopoverOrigin } from "@mui/material/Popover"
-import Stack from "@mui/material/Stack"
-import SvgIcon from "@mui/material/SvgIcon"
-import Typography, { type TypographyProps } from "@mui/material/Typography"
+import { cn } from "@wandelbots/hui"
 import { observer, useLocalObservable } from "mobx-react-lite"
-import type { ElementType, ReactNode } from "react"
+import type { ComponentType, ReactNode, SVGAttributes } from "react"
+import { AnchoredPopup } from "../missing-in-hui/Popover"
+import { Text } from "../missing-in-hui/Text"
+import type { PopoverOrigin } from "./popoverOrigin"
+import { placementOf, pointOf } from "./popoverOrigin"
 
 export type IndicatorWithExplanationProps = {
   id: string
-  icon: ElementType
-  color: TypographyProps["color"]
+  icon: ComponentType<SVGAttributes<SVGElement>>
+  /** The Tailwind class of the color of the icon, the label and the name, such as `text-warning` */
+  colorClassName: string
   title?: ReactNode
   name: ReactNode
   label?: ReactNode
@@ -18,18 +20,29 @@ export type IndicatorWithExplanationProps = {
   transformOrigin?: PopoverOrigin
 }
 
+/** The point of the icon where the explanation starts (as MUI's Popover) */
+const DEFAULT_ANCHOR_ORIGIN: PopoverOrigin = {
+  vertical: "bottom",
+  horizontal: "left",
+}
+/** The point of the explanation that is at that point */
+const DEFAULT_TRANSFORM_ORIGIN: PopoverOrigin = {
+  vertical: "top",
+  horizontal: "left",
+}
+
 export const IndicatorWithExplanation = observer(
   ({
     id,
-    icon,
-    color,
+    icon: Icon,
+    colorClassName,
     title,
     name,
     label,
     explanation,
     literalValue,
-    anchorOrigin,
-    transformOrigin,
+    anchorOrigin = DEFAULT_ANCHOR_ORIGIN,
+    transformOrigin = DEFAULT_TRANSFORM_ORIGIN,
   }: IndicatorWithExplanationProps) => {
     const state = useLocalObservable(() => ({
       anchorEl: null as HTMLElement | null,
@@ -46,89 +59,59 @@ export const IndicatorWithExplanation = observer(
         state.anchorEl = null
       },
     }))
+    const anchorEl = state.anchorEl
 
     return (
       <>
-        <Stack
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: the explanation opens on hover, as before */}
+        <div
           aria-owns={state.isPopoverOpen ? id : undefined}
           aria-haspopup="true"
           onMouseEnter={state.openPopover}
           onMouseLeave={state.closePopover}
-          direction="row"
-          spacing={1}
-          sx={{
-            cursor: "pointer",
-          }}
+          className={cn("flex cursor-pointer flex-row gap-2", colorClassName)}
         >
-          <SvgIcon
-            component={icon}
-            sx={{
-              color,
-            }}
+          <Icon
+            aria-hidden
+            className="size-6 shrink-0 fill-current select-none"
           />
-          {label && (
-            <div
-              style={{
-                color,
-              }}
-            >
-              {label}
-            </div>
-          )}
-        </Stack>
-        <Popover
+          {label && <div>{label}</div>}
+        </div>
+        <AnchoredPopup
           id={id}
-          sx={{
-            pointerEvents: "none",
-          }}
-          open={state.isPopoverOpen}
-          anchorEl={state.anchorEl}
-          anchorOrigin={
-            anchorOrigin ?? {
-              vertical: "bottom",
-              horizontal: "left",
+          open={state.isPopoverOpen && anchorEl !== null}
+          // A point of the icon, as MUI's anchorOrigin
+          anchor={
+            anchorEl && {
+              contextElement: anchorEl,
+              getBoundingClientRect: () =>
+                pointOf(anchorEl.getBoundingClientRect(), anchorOrigin),
             }
           }
-          transformOrigin={
-            transformOrigin ?? {
-              vertical: "top",
-              horizontal: "left",
-            }
-          }
-          onClose={state.closePopover}
-          disableRestoreFocus
+          {...placementOf(transformOrigin)}
+          // The pointer leaves the icon, and the explanation closes
+          className="pointer-events-none"
         >
-          <Stack
-            gap="1rem"
-            padding={2}
-            maxWidth="450px"
-            sx={{
-              wordWrap: "break-word",
-            }}
-          >
+          <div className="box-border flex max-w-[450px] flex-col gap-4 p-4 break-words">
             <div>
               {title && (
-                <Typography component="span" fontSize="14px">
+                <Text as="span" className="text-sm">
                   {`${title}: `}
-                </Typography>
+                </Text>
               )}
-              <Typography
-                component="span"
-                color={color}
-                fontWeight="bold"
-                fontSize="14px"
+              <Text
+                as="span"
+                className={cn("text-sm font-bold", colorClassName)}
               >
                 {name}
-              </Typography>
+              </Text>
             </div>
 
-            <Typography fontSize="14px">{explanation}</Typography>
+            <Text className="text-sm">{explanation}</Text>
 
-            {literalValue && (
-              <Typography fontSize="12px">{literalValue}</Typography>
-            )}
-          </Stack>
-        </Popover>
+            {literalValue && <Text className="text-xs">{literalValue}</Text>}
+          </div>
+        </AnchoredPopup>
       </>
     )
   },

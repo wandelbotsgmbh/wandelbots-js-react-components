@@ -1,0 +1,191 @@
+/*
+ * The CSS of the library: the Tailwind classes of the parts in src/. `pnpm
+ * build` writes it to dist/styles.css with the Tailwind CLI, and the package
+ * exports it as `./styles.css`. The playground loads this file through the
+ * Tailwind Vite plugin, so a new class in src/ works at once.
+ *
+ * No preflight: importing this file must not restyle the app, as HUI's own
+ * CSS. The layers `theme` and `utilities` are the ones of HUI's CSS, so the
+ * classes of both files have the same priority. The values of the colors come
+ * at run time from `@wandelbots/hui/styles.css` (the semantic variables such
+ * as `--primary`, and the `--wb-*` tokens): an app imports it before this
+ * file.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "./";
+
+/*
+ * The names of HUI's semantic variables for the Tailwind classes, copied
+ * from @wandelbots/hui 1.17.2 (packages/hui/src/styles/styles.css of
+ * nova-design-system). Keep it the same as the HUI version in package.json.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-dialog-backdrop: var(--dialog-backdrop);
+  --color-dialog-field: var(--dialog-field);
+  --color-dialog-raised: var(--dialog-raised);
+  --color-dialog-success: var(--dialog-success);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-aura: var(--primary-aura);
+  --color-checkbox-aura: var(--checkbox-aura);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-hover: var(--tertiary-hover);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-tertiary-aura: var(--tertiary-aura);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-border: var(--secondary-border);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-main: var(--secondary-main);
+  --color-secondary-aura: var(--secondary-aura);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-menu-item-hover: var(--menu-item-hover);
+  --color-icon-active: var(--icon-active);
+  --color-text-disabled: var(--text-disabled);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-contained-hover: var(--destructive-contained-hover);
+  --color-destructive-border: var(--destructive-border);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-contained-hover: var(--warning-contained-hover);
+  --color-warning-border: var(--warning-border);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-disabled: var(--disabled);
+  --color-disabled-background: var(--disabled-background);
+  --color-slider-thumb-disabled-border: var(--slider-thumb-disabled-border);
+  --color-switch-track-off: var(--switch-track-off);
+  --color-switch-thumb-disabled: var(--switch-thumb-disabled);
+  --color-switch-thumb-off: var(--switch-thumb-off);
+  --color-switch-warning: var(--switch-warning);
+  --color-switch-track-secondary-on: var(--switch-track-secondary-on);
+  --color-switch-thumb-secondary-on: var(--switch-thumb-secondary-on);
+  --color-switch-thumb-tertiary-on: var(--switch-thumb-tertiary-on);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-hover: var(--input-hover);
+  --color-ring: var(--ring);
+  --color-chip-hover: var(--chip-hover);
+  --color-chip-focus: var(--chip-focus);
+  --color-chip-outline: var(--chip-outline);
+  --color-menu-item-selected: var(--menu-item-selected);
+  /* Status families — label / outline / tonal fill, three per colour. */
+  --color-status-primary: var(--status-primary);
+  --color-status-primary-border: var(--status-primary-border);
+  --color-status-primary-tonal: var(--status-primary-tonal);
+  --color-status-secondary: var(--status-secondary);
+  --color-status-secondary-border: var(--status-secondary-border);
+  --color-status-secondary-tonal: var(--status-secondary-tonal);
+  --color-status-tertiary: var(--status-tertiary);
+  --color-status-tertiary-border: var(--status-tertiary-border);
+  --color-status-tertiary-tonal: var(--status-tertiary-tonal);
+  --color-status-info: var(--status-info);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-info-tonal: var(--status-info-tonal);
+  --color-status-info-tonal-fg: var(--status-info-tonal-fg);
+  --color-status-success: var(--status-success);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-success-tonal: var(--status-success-tonal);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-warning-tonal: var(--status-warning-tonal);
+  --color-status-error: var(--status-error);
+  --color-status-error-border: var(--status-error-border);
+  --color-status-error-tonal: var(--status-error-tonal);
+  --color-status-error-tonal-fg: var(--status-error-tonal-fg);
+  --color-status-option-1: var(--status-option-1);
+  --color-status-option-1-tonal: var(--status-option-1-tonal);
+  --color-status-option-2: var(--status-option-2);
+  --color-status-option-2-tonal: var(--status-option-2-tonal);
+  --color-status-option-3: var(--status-option-3);
+  --color-status-option-3-tonal: var(--status-option-3-tonal);
+  --color-status-option-4: var(--status-option-4);
+  --color-status-option-4-tonal: var(--status-option-4-tonal);
+  --color-status-option-5: var(--status-option-5);
+  --color-status-option-5-tonal: var(--status-option-5-tonal);
+  --color-status-option-6: var(--status-option-6);
+  --color-status-option-6-tonal: var(--status-option-6-tonal);
+  --color-status-option-7: var(--status-option-7);
+  --color-status-option-7-tonal: var(--status-option-7-tonal);
+  --color-status-option-8: var(--status-option-8);
+  --color-status-option-8-tonal: var(--status-option-8-tonal);
+  --color-status-option-9: var(--status-option-9);
+  --color-status-option-9-tonal: var(--status-option-9-tonal);
+  --color-status-option-10: var(--status-option-10);
+  --color-status-option-10-tonal: var(--status-option-10-tonal);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* rounded-nova-lg (24px) / rounded-nova-xs (4px) — Nova's own scale, kept
+   * under its own name so it cannot be confused with rounded-lg (10px). */
+  --radius-nova-lg: var(--nova-radius-lg);
+  --radius-nova-xs: var(--nova-radius-xs);
+  /* Provisional — see the TODO(design-tokens) note in theme.css. */
+  --text-body1: var(--typography-body1-size);
+  --text-body1--line-height: var(--typography-body1-line-height);
+  --text-body2: var(--typography-body2-size);
+  --text-body2--line-height: var(--typography-body2-line-height);
+  --text-body3: var(--typography-body3-size);
+  --text-body3--line-height: var(--typography-body3-line-height);
+  /* Provisional — see the TODO(design-tokens) note on the elevations in
+   * theme.css. */
+  --shadow-elevation-2: var(--elevation-2);
+  --shadow-elevation-4: var(--elevation-4);
+  --shadow-elevation-6: var(--elevation-6);
+  --shadow-elevation-8: var(--elevation-8);
+  --shadow-elevation-16: var(--elevation-16);
+}
+
+/*
+ * The library's own names, for values that HUI has no semantic variable for.
+ * Each one is a `--wb-*` token of the design system.
+ */
+@theme inline {
+  /* Surfaces of the jogging controls and the velocity label */
+  --color-paper-elevation-4: var(
+    --wb-zero-gravity-background-paper-elevation-4
+  );
+  --color-paper-elevation-5: var(
+    --wb-zero-gravity-background-paper-elevation-5
+  );
+  --color-paper-elevation-8: var(
+    --wb-zero-gravity-background-paper-elevation-8
+  );
+  --color-paper-elevation-9: var(
+    --wb-zero-gravity-background-paper-elevation-9
+  );
+  --color-paper-elevation-11: var(
+    --wb-zero-gravity-background-paper-elevation-11
+  );
+  /* A pressed toggle button, the selected row of the search */
+  --color-action-selected: var(--wb-zero-gravity-action-selected);
+}
+
+/* The moving part of LinearProgress (src/missing-in-hui/Progress.tsx) */
+@theme {
+  --animate-progress-indeterminate: progress-indeterminate 1.5s ease-in-out
+    infinite;
+
+  @keyframes progress-indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 250% 0;
+    }
+  }
+}

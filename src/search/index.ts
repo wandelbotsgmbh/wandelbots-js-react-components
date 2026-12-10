@@ -1,5 +1,5 @@
 // The system-wide search and the header of the NOVA apps: the export `/search`.
-// For apps with React and MUI.
+// For apps with React and HUI (@wandelbots/hui).
 
 // The format: search-index.json, version 1
 export {
@@ -122,7 +122,11 @@ export {
 export { useNovaApps } from "./apps/useNovaApps"
 
 // The header
-export { NovaHeader, type NovaHeaderProps } from "./header/NovaHeader"
+export {
+  NovaHeader,
+  type NovaHeaderPosition,
+  type NovaHeaderProps,
+} from "./header/NovaHeader"
 
 // The icons that the entries of a search index can name
 export { ENTRY_ICONS, type IconComponent } from "./icons"

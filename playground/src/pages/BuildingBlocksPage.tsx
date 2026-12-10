@@ -1,9 +1,4 @@
-import Box from "@mui/material/Box"
-import Portal from "@mui/material/Portal"
-import Stack from "@mui/material/Stack"
-import ToggleButton from "@mui/material/ToggleButton"
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup"
-import Typography from "@mui/material/Typography"
+import { Button } from "@wandelbots/hui"
 import {
   ColorsBlue900,
   ColorsGreen100,
@@ -18,7 +13,6 @@ import {
   ColorsRed800,
   ColorsRed900,
 } from "@wandelbots/design-tokens"
-import { ElevationCard, PrimaryButton, SecondaryButton } from "@wandelbots/mui"
 import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import {
   type AxisControlComponentColors,
@@ -35,7 +29,14 @@ import {
 } from "@wandelbots/wandelbots-js-react-components"
 import { observer } from "mobx-react-lite"
 import { type ReactNode, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Quaternion, Vector3 } from "three"
+import { Card } from "../../../src/missing-in-hui/Card"
+import { Text } from "../../../src/missing-in-hui/Text"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "../../../src/missing-in-hui/ToggleGroup"
 import { startJogging, stopJogging, useJoggingStore } from "../connections"
 import { FitCamera, MotionGroupModel, Viewport } from "../scene"
 import type { PageProps } from "."
@@ -115,30 +116,23 @@ export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
     </Section>
   )
 
-  // Two columns on a wide screen, so that most parts fit on one screen
+  // Two columns on a wide screen (MUI's lg: 1200 px), so that most parts
+  // fit on one screen
   return (
-    <Box sx={{ position: "absolute", inset: 0, overflowY: "auto" }}>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
-          alignItems: "start",
-          gap: 3,
-          p: 3,
-        }}
-      >
-        <Stack gap={3}>
+    <div className="absolute inset-0 overflow-y-auto">
+      <div className="box-border grid grid-cols-1 items-start gap-6 p-6 min-[1200px]:grid-cols-2">
+        <div className="flex flex-col gap-6">
           {cartesian}
           {gizmo}
           {velocity}
           {modal}
-        </Stack>
-        <Stack gap={3}>
+        </div>
+        <div className="flex flex-col gap-6">
           {joint}
           {loadingCover}
-        </Stack>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -152,45 +146,35 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <ElevationCard component="section" sx={{ p: 3 }}>
-      <Stack gap={2}>
-        <Box>
-          <Typography variant="h6" component="h2">
+    <Card as="section" className="p-6">
+      <div className="flex flex-col gap-4">
+        <div>
+          <Text variant="h6" as="h2">
             {title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
+          </Text>
+          <Text variant="body2" tone="secondary">
             {description}
-          </Typography>
-        </Box>
+          </Text>
+        </div>
         {children}
-      </Stack>
-    </ElevationCard>
+      </div>
+    </Card>
   )
 }
 
 /** A box of a fixed size for parts that fill their parent */
 function DemoBox({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <Stack gap={1}>
+    <div className="flex flex-col gap-2">
       {label && (
-        <Typography variant="caption" color="text.secondary">
+        <Text variant="caption" tone="secondary">
           {label}
-        </Typography>
+        </Text>
       )}
-      <Box
-        sx={{
-          position: "relative",
-          width: 300,
-          height: 170,
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 1,
-          overflow: "hidden",
-        }}
-      >
+      <div className="relative box-border h-[170px] w-[300px] overflow-hidden rounded-lg border border-solid border-border">
         {children}
-      </Box>
-    </Stack>
+      </div>
+    </div>
   )
 }
 
@@ -241,7 +225,7 @@ const AXES = [
 ] as const
 
 function AxisLabel({ children }: { children: ReactNode }) {
-  return <Typography sx={{ fontSize: 24 }}>{children}</Typography>
+  return <Text className="text-2xl">{children}</Text>
 }
 
 const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
@@ -257,8 +241,8 @@ const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
   }
 
   return (
-    <Stack direction="row" gap={4} flexWrap="wrap" alignItems="flex-end">
-      <Stack gap={2}>
+    <div className="flex flex-row flex-wrap items-end gap-8">
+      <div className="flex flex-col gap-4">
         {AXES.map(({ axis, colors }, index) => (
           <JoggingCartesianAxisControl
             key={axis}
@@ -272,11 +256,11 @@ const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
             disabled={disabled}
           />
         ))}
-      </Stack>
-      <Stack gap={2}>
-        <Typography variant="caption" color="text.secondary">
+      </div>
+      <div className="flex flex-col gap-4">
+        <Text variant="caption" tone="secondary">
           Disabled, and with activeJoggingDirection "+"
-        </Typography>
+        </Text>
         <JoggingCartesianAxisControl
           colors={AXES[0].colors}
           label={<AxisLabel>X</AxisLabel>}
@@ -293,8 +277,8 @@ const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
           stopJogging={() => {}}
           activeJoggingDirection="+"
         />
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 })
 
@@ -341,41 +325,29 @@ const Gizmos = observer(
     const disabled = store.isLocked || store.inverseSolver === null
 
     return (
-      <Stack gap={2}>
-        <Stack direction="row" gap={3} alignItems="center" flexWrap="wrap">
-          <ToggleButtonGroup
-            exclusive
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-row flex-wrap items-center gap-6">
+          <ToggleGroup
             size="small"
             value={motion}
-            onChange={(_, value) => value && setMotion(value)}
+            onValueChange={(value) => setMotion(value as Motion)}
             aria-label="Motion"
           >
-            <ToggleButton value="translate">Translate</ToggleButton>
-            <ToggleButton value="rotate">Rotate</ToggleButton>
-          </ToggleButtonGroup>
-          <ToggleButtonGroup
-            exclusive
+            <ToggleGroupItem value="translate">Translate</ToggleGroupItem>
+            <ToggleGroupItem value="rotate">Rotate</ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup
             size="small"
             value={frame}
-            onChange={(_, value) => value && setFrame(value)}
+            onValueChange={(value) => setFrame(value as Frame)}
             aria-label="Move along the axes of"
           >
-            <ToggleButton value="world">World</ToggleButton>
-            <ToggleButton value="tool">Tool</ToggleButton>
-          </ToggleButtonGroup>
-        </Stack>
-        <Stack direction="row" gap={3} flexWrap="wrap" alignItems="flex-start">
-          <Box
-            sx={{
-              position: "relative",
-              width: 260,
-              height: 260,
-              border: 1,
-              borderColor: "divider",
-              borderRadius: 1,
-              overflow: "hidden",
-            }}
-          >
+            <ToggleGroupItem value="world">World</ToggleGroupItem>
+            <ToggleGroupItem value="tool">Tool</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        <div className="flex flex-row flex-wrap items-start gap-6">
+          <div className="relative box-border size-[260px] overflow-hidden rounded-lg border border-solid border-border">
             <Viewport>
               <FitCamera>
                 {(refit) => (
@@ -388,9 +360,9 @@ const Gizmos = observer(
               {/* Anywhere in the 3D view: it translates NOVA's Z up itself */}
               <JoggingGizmoOrientation target={orientation} />
             </Viewport>
-          </Box>
+          </div>
           {/* The gizmo fills the box around it */}
-          <Box sx={{ width: 200, height: 200 }}>
+          <div className="size-[200px]">
             <JoggingGizmo
               orientation={orientation}
               frameQuaternion={frame === "tool" ? toolFrame : undefined}
@@ -406,12 +378,12 @@ const Gizmos = observer(
               onJogStop={() => stopJogging(store)}
               disabled={disabled}
             />
-          </Box>
-          <Stack gap={1}>
-            <Typography variant="caption" color="text.secondary">
+          </div>
+          <div className="flex flex-col gap-2">
+            <Text variant="caption" tone="secondary">
               Disabled, and with activeHandle X+ (Rx+ when rotating)
-            </Typography>
-            <Box sx={{ width: 120, height: 120 }}>
+            </Text>
+            <div className="size-[120px]">
               <JoggingGizmo
                 orientation={orientation}
                 motion={motion}
@@ -419,8 +391,8 @@ const Gizmos = observer(
                 onJogStop={() => {}}
                 disabled
               />
-            </Box>
-            <Box sx={{ width: 120, height: 120 }}>
+            </div>
+            <div className="size-[120px]">
               <JoggingGizmo
                 orientation={orientation}
                 motion={motion}
@@ -428,10 +400,10 @@ const Gizmos = observer(
                 onJogStop={() => {}}
                 activeHandle={{ axis: "x", direction: "+" }}
               />
-            </Box>
-          </Stack>
-        </Stack>
-      </Stack>
+            </div>
+          </div>
+        </div>
+      </div>
     )
   },
 )
@@ -455,11 +427,11 @@ const JointValueControls = observer(({ store }: { store: JoggingStore }) => {
   }
 
   return (
-    <Stack direction="row" gap={4} flexWrap="wrap">
-      <Stack gap={1} sx={{ width: 260 }}>
-        <Typography variant="caption" color="text.secondary">
+    <div className="flex flex-row flex-wrap gap-8">
+      <div className="flex w-[260px] flex-col gap-2">
+        <Text variant="caption" tone="secondary">
           Joint 1
-        </Typography>
+        </Text>
         <JoggingJointValueControl
           {...jointProps(0)}
           startJogging={(direction) =>
@@ -468,24 +440,24 @@ const JointValueControls = observer(({ store }: { store: JoggingStore }) => {
           stopJogging={() => stopJogging(store)}
           disabled={store.isLocked}
         />
-      </Stack>
-      <Stack gap={1} sx={{ width: 260 }}>
-        <Typography variant="caption" color="text.secondary">
+      </div>
+      <div className="flex w-[260px] flex-col gap-2">
+        <Text variant="caption" tone="secondary">
           Joint 2, disabled
-        </Typography>
+        </Text>
         <JoggingJointValueControl
           {...jointProps(1)}
           startJogging={() => {}}
           stopJogging={() => {}}
           disabled
         />
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 })
 
 const VelocitySliders = observer(({ store }: { store: JoggingStore }) => (
-  <Stack gap={2} sx={{ maxWidth: 480 }}>
+  <div className="flex max-w-[480px] flex-col gap-4">
     <VelocitySlider
       store={store}
       useDegree
@@ -505,10 +477,10 @@ const VelocitySliders = observer(({ store }: { store: JoggingStore }) => (
         <VelocitySliderLabel value={`v = ${value} mm/s`} />
       )}
     />
-    <Box sx={{ alignSelf: "flex-start" }}>
+    <div className="self-start">
       <VelocitySliderLabel value="ω = 30 °/s" />
-    </Box>
-  </Stack>
+    </div>
+  </div>
 ))
 
 const EXAMPLE_ERROR = new Error(
@@ -518,7 +490,7 @@ const OTHER_EXAMPLE_ERROR = new Error("Example error: the model is missing")
 
 function LoadingCoverStates() {
   return (
-    <Stack direction="row" gap={2} flexWrap="wrap">
+    <div className="flex flex-row flex-wrap gap-4">
       <DemoBox label="Loading">
         {/* A long softTimeout keeps the text for a slow load hidden */}
         <LoadingCover message="Loading the robot" softTimeout={3_600_000} />
@@ -535,7 +507,7 @@ function LoadingCoverStates() {
           error={OTHER_EXAMPLE_ERROR}
         />
       </DemoBox>
-    </Stack>
+    </div>
   )
 }
 
@@ -543,30 +515,31 @@ function NoMotionGroupModalButton({ baseUrl }: { baseUrl: string }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <Box>
-      <PrimaryButton onClick={() => setOpen(true)}>
-        Show NoMotionGroupModal
-      </PrimaryButton>
+    <div>
+      <Button onClick={() => setOpen(true)}>Show NoMotionGroupModal</Button>
       {open && (
         <>
           <NoMotionGroupModal baseUrl={baseUrl} />
-          {/* Over the modal, which cannot close itself */}
-          <Portal>
-            <SecondaryButton
-              onClick={() => setOpen(false)}
-              sx={{
-                position: "fixed",
-                top: 0,
-                right: 0,
-                m: 2,
-                zIndex: (theme) => theme.zIndex.modal + 1,
-              }}
-            >
-              Close the modal
-            </SecondaryButton>
-          </Portal>
+          {/*
+           * Over the modal, which cannot close itself. In a live region: the
+           * modal of Base UI hides the rest of the page from screen readers
+           * (and from the role queries of Playwright), but not live regions.
+           */}
+          {createPortal(
+            <div aria-live="polite">
+              <Button
+                variant="secondary"
+                onClick={() => setOpen(false)}
+                // On a surface: HUI's secondary button is transparent glass
+                className="fixed top-0 right-0 z-[1301] m-4 bg-background"
+              >
+                Close the modal
+              </Button>
+            </div>,
+            document.body,
+          )}
         </>
       )}
-    </Box>
+    </div>
   )
 }

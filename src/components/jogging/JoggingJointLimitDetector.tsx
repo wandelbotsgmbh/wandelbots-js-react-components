@@ -1,9 +1,9 @@
-import Typography from "@mui/material/Typography"
-import Box from "@mui/material/Box"
+import { cn } from "@wandelbots/hui"
 import isEqual from "lodash-es/isEqual.js"
 import { observer } from "mobx-react-lite"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Text } from "../../missing-in-hui/Text"
 import { useAnimationFrame } from "../utils/hooks"
 import type { JoggingStore } from "./JoggingStore"
 
@@ -38,29 +38,22 @@ export const JoggingJointLimitDetector = observer(
     }
 
     return (
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "row",
-          justifyContent: "center",
-        }}
-      >
-        <Typography
+      <div className="flex flex-row justify-center">
+        <Text
           data-testid="jogging-joint-limit-detector"
           aria-label="jogging-joint-limit-detector"
-          color="error"
           variant="body2"
-          sx={{
-            fontSize: "0.75rem",
-            lineHeight: 1.2,
-            visibility: jointLimitReachedIndices.length ? "visible" : "hidden",
-          }}
+          tone="error"
+          className={cn(
+            "text-xs leading-[1.2]",
+            jointLimitReachedIndices.length ? "visible" : "invisible",
+          )}
         >
           {t("Jogging.JointLimitsReached.lb", {
             jointNumbers: jointLimitReachedIndices.map((i) => i + 1).join(", "),
           })}
-        </Typography>
-      </Box>
+        </Text>
+      </div>
     )
   },
 )

@@ -1,10 +1,8 @@
-import { useTheme } from "@mui/material/styles"
-import Divider from "@mui/material/Divider"
-import Stack from "@mui/material/Stack"
-import Typography from "@mui/material/Typography"
 import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import { observer } from "mobx-react-lite"
 import { type ReactNode, useRef } from "react"
+import { Divider } from "../../missing-in-hui/Divider"
+import { Text } from "../../missing-in-hui/Text"
 import { JoggingJointLimitDetector } from "./JoggingJointLimitDetector"
 import { JoggingJointValueControl } from "./JoggingJointValueControl"
 import type { JoggingStore } from "./JoggingStore"
@@ -13,7 +11,6 @@ import { StreamStateSection } from "./StreamStateSection"
 
 export const JoggingJointTab = observer(
   ({ store, children }: { store: JoggingStore; children?: ReactNode }) => {
-    const theme = useTheme()
     // Counts the jog presses (see startJointJogging)
     const jogPress = useRef(0)
 
@@ -51,12 +48,11 @@ export const JoggingJointTab = observer(
     }
 
     return (
-      <Stack
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+      <div
         data-testid="jogging-joint-tab"
         aria-label="jogging-joint-tab"
-        flexGrow={1}
-        gap={2}
-        sx={{ padding: "18px 24px" }}
+        className="box-border flex grow flex-col gap-4 px-6 py-[18px]"
       >
         <JoggingVelocitySlider
           store={store}
@@ -65,16 +61,12 @@ export const JoggingJointTab = observer(
 
         <Divider />
 
-        <Stack
-          justifyContent="center"
-          alignItems="stretch"
-          sx={{ flexGrow: "1" }}
-        >
-          <Stack
+        <div className="flex grow flex-col items-stretch justify-center">
+          {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps */}
+          <div
             data-testid="jogging-joint-value-controls-wrapper"
             aria-label="jogging-joint-value-controls-wrapper"
-            alignItems="center"
-            gap="24px"
+            className="flex flex-col items-center gap-6"
           >
             {store.jogger.motionStream.joints.map((joint) => {
               const jointLimits =
@@ -82,26 +74,17 @@ export const JoggingJointTab = observer(
                   ?.joints?.[joint.index]?.position
 
               return (
-                <Stack
+                // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+                <div
                   key={`joint-${joint.index}`}
                   data-testid={`jogging-joint-value-control-${joint.index}`}
                   aria-label={`jogging-joint-value-control-${joint.index}`}
-                  direction="row"
-                  alignItems="center"
-                  justifyContent={"center"}
-                  spacing={1.5}
-                  width={"100%"}
+                  className="flex w-full flex-row items-center justify-center gap-3"
                 >
                   {store.showJointsLegend && (
-                    <Typography
-                      color={
-                        store.isLocked
-                          ? theme.palette.text.disabled
-                          : theme.palette.text.secondary
-                      }
-                    >
+                    <Text tone={store.isLocked ? "disabled" : "secondary"}>
                       {`G${joint.index + 1}`}
-                    </Typography>
+                    </Text>
                   )}
 
                   <JoggingJointValueControl
@@ -123,11 +106,11 @@ export const JoggingJointTab = observer(
                     }
                     stopJogging={stopJointJogging}
                   />
-                </Stack>
+                </div>
               )
             })}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
         <JoggingJointLimitDetector store={store} />
 
         <Divider />
@@ -137,7 +120,7 @@ export const JoggingJointTab = observer(
 
         {/* Custom content */}
         {children}
-      </Stack>
+      </div>
     )
   },
 )

@@ -4,7 +4,7 @@
 
 React UI components for robotics applications on the [Wandelbots NOVA platform](https://www.wandelbots.com/).
 
-The library contains robotics parts (jogging, a 3D view of the robot, the safety state) and the logic that connects them to a NOVA instance. All styles come from the Nova Design System ([`@wandelbots/mui`](https://www.npmjs.com/package/@wandelbots/mui)): the parts use the MUI theme of the app. Built with TypeScript, MUI, React Three Fiber and MobX.
+The library contains robotics parts (jogging, a 3D view of the robot, the safety state) and the logic that connects them to a NOVA instance. All styles come from the Nova Design System: the parts use HUI ([`@wandelbots/hui`](https://www.npmjs.com/package/@wandelbots/hui), on Base UI) and Tailwind classes with the variables of HUI's CSS. Built with TypeScript, HUI, React Three Fiber and MobX.
 
 To see the parts on a NOVA instance, start the [playground](#playground).
 
@@ -13,9 +13,18 @@ To see the parts on a NOVA instance, start the [playground](#playground).
 ```bash
 pnpm add @wandelbots/wandelbots-js-react-components \
  react react-dom \
- @mui/material @mui/icons-material @emotion/react @emotion/styled \
- @wandelbots/mui mobx mobx-react-lite
+ @wandelbots/hui @base-ui/react \
+ mobx mobx-react-lite
 ```
+
+Import 2 CSS files once, for example in the entry file of the app: the CSS of HUI (the variables of the design system and HUI's parts) first, then the CSS of the parts of this library.
+
+```typescript
+import "@wandelbots/hui/styles.css"
+import "@wandelbots/wandelbots-js-react-components/styles.css"
+```
+
+Neither file resets the styles of the app (no Tailwind preflight): the app keeps its own reset. HUI's theme is dark only.
 
 The 3D parts need three.js and React Three Fiber in addition. If you don't need 3D rendering in your application, always import from `/core`.
 
@@ -41,19 +50,6 @@ pnpm add three three-stdlib @react-three/fiber @react-three/drei
 
 You can also import from the top-level package, but then you'll need to provide all optional dependencies.
 
-The parts use the theme of your app. Create it with `createNovaMuiTheme` of `@wandelbots/mui`:
-
-```tsx
-import { ThemeProvider } from "@mui/material/styles"
-import { createNovaMuiTheme } from "@wandelbots/mui"
-
-const theme = createNovaMuiTheme()
-
-export function App() {
-  return <ThemeProvider theme={theme}>{/* your app */}</ThemeProvider>
-}
-```
-
 For icons, use the dedicated [`@wandelbots/icons`](https://www.npmjs.com/package/@wandelbots/icons) package (the `/wb-icons` entry point has been removed). Each icon is imported from its own subpath — there is no bulk export:
 
 ```typescript
@@ -70,16 +66,16 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 - **`/3d`** — The 3D parts (`Robot`, `MotionGroupVisualizer`, `SafetyZonesRenderer`, …). Requires in addition three, three-stdlib, @react-three/fiber and @react-three/drei.
 - **`/SafetyBar`** — Only `SafetyBar` (also as the default export).
 - **`/JoggingGizmo`** — Only `JoggingGizmo` (also as the default export) and `JoggingGizmoOrientation`. Requires in addition three and @react-three/fiber.
-- **`/search`** — The system search and the header for NOVA apps with React and MUI (`NovaSearchField`, `NovaHeader`, `useNovaSearch`, …), the format of the search index, and `i18n`. Not in `.`. See [The system search](#the-system-search-search).
+- **`/search`** — The system search and the header for NOVA apps with React and HUI (`NovaSearchField`, `NovaHeader`, `useNovaSearch`, …), the format of the search index, and `i18n`. Not in `.`. See [The system search](#the-system-search-search).
+- **`./styles.css`** — The CSS of the parts (see [Install](#install)).
 
 ### Peer dependencies
 
 | Package | Version |
 | --- | --- |
 | `react`, `react-dom` | ^19 |
-| `@mui/material`, `@mui/icons-material` | ^7 |
-| `@emotion/react`, `@emotion/styled` | ^11 |
-| `@wandelbots/mui` | ^2 |
+| `@wandelbots/hui` | ^1.17.2 |
+| `@base-ui/react` | ^1.8.0 |
 | `mobx` | ^6.13.6 |
 | `mobx-react-lite` | ^4.1.0 |
 | `three` (only `/3d`) | >=0.182 |
@@ -87,7 +83,7 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 | `@react-three/fiber` (only `/3d`) | ^9 |
 | `@react-three/drei` (only `/3d`) | ^10 |
 
-These packages are peer dependencies because the app and the library must use the same copy: React, the MUI theme of the app, the MobX stores that the app reads with its own `observer`, and the `<Canvas>` of React Three Fiber.
+These packages are peer dependencies because the app and the library must use the same copy: React, HUI and Base UI (the popups of the app and of the library work together only with one copy), the MobX stores that the app reads with its own `observer`, and the `<Canvas>` of React Three Fiber.
 
 `@wandelbots/nova-js` is a normal dependency with an exact version: the library has its own copy, see [Connecting to NOVA](#connecting-to-nova).
 
@@ -141,6 +137,20 @@ The kinds, all fields and an example: [The format](src/search/README.md#the-form
 The texts are in English and German, in the language of the library's `i18n`, which `/search` also exports. The format, the rights, the language and the whole API: [src/search/README.md](src/search/README.md).
 
 ## Migration & Breaking Changes
+
+### From MUI to HUI
+
+> A test build: not released.
+
+The parts use HUI (`@wandelbots/hui`), Base UI and Tailwind CSS instead of MUI and Emotion.
+
+- **Peer dependencies:** out: `@mui/material`, `@mui/icons-material`, `@emotion/react`, `@emotion/styled`, `@wandelbots/mui`. In: `@wandelbots/hui` ^1.17.2 and `@base-ui/react` ^1.8.0.
+- **CSS:** import `@wandelbots/hui/styles.css` and `@wandelbots/wandelbots-js-react-components/styles.css` (see [Install](#install)). The parts do not read an MUI theme: no `ThemeProvider` is needed for them.
+- **`sx` becomes `className`** (Tailwind classes or classes of the app): `JoggingPanel`, `AppHeader`, `VelocitySliderLabel`, `NovaSearchField` and `NovaHeader`.
+- **Own types instead of MUI types:** `anchorOrigin` and `transformOrigin` of `SafetyBar` have the type `PopoverOrigin` of the library (the same shape as MUI's). `position` of `NovaHeader` has the type `NovaHeaderPosition` (the positions of MUI's `AppBar`). The other props of `JoggingCartesianAxisControl` and `JoggingJointValueControl` are the attributes of a `div` (before: the props of MUI's `Stack`).
+- **No MUI theme types:** the library no longer loads the MUI theme augmentation of `@wandelbots/mui` (`palette.tertiary`, `palette.backgroundPaperElevation`, `paletteExt`).
+- **Status chips of `/search`:** `SearchStatusColor` names a color of HUI's status chips; another name shows the neutral chip.
+- **Look:** the selects, sliders, the dialog, the menus and the buttons are HUI's parts and look like them.
 
 ### From 6.x to 7.0.0
 
@@ -236,7 +246,7 @@ const orientation = useRef<Quaternion | null>(null)
 </Canvas>
 
 {/* The gizmo fills this box */}
-<Box sx={{ width: 240, height: 240 }}>
+<div style={{ width: 240, height: 240 }}>
   <JoggingGizmo
     orientation={orientation}
     frameQuaternion={jogFrame} // optional: NOVA's world frame by default
@@ -244,7 +254,7 @@ const orientation = useRef<Quaternion | null>(null)
     onJogStart={(axis, direction) => startJogging(motion, axis, direction)}
     onJogStop={() => stopJogging()}
   />
-</Box>
+</div>
 ```
 
 ### 3D Visualization & Robotics
@@ -313,7 +323,7 @@ Components integrate with the Wandelbots Nova ecosystem:
 ### Technical Foundation
 
 - **TypeScript** - Full type safety and enhanced developer experience
-- **MUI 7 and the Nova Design System** - The theme of the app, from `@wandelbots/mui`
+- **HUI and Tailwind CSS 4** - The parts of the Nova Design System (`@wandelbots/hui`, on Base UI), and Tailwind classes with the variables of HUI's CSS
 - **React Three Fiber** - High-performance 3D rendering for robotics visualization
 - **MobX** - Reactive state management for real-time updates
 - **i18next** - Internationalization support for global deployment

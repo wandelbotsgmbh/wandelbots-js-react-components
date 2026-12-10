@@ -1,20 +1,17 @@
-import AppBar, { type AppBarProps } from "@mui/material/AppBar"
-import Box from "@mui/material/Box"
-import ButtonBase from "@mui/material/ButtonBase"
-import Divider from "@mui/material/Divider"
-import ListItemIcon from "@mui/material/ListItemIcon"
-import ListItemText from "@mui/material/ListItemText"
-import ListSubheader from "@mui/material/ListSubheader"
-import Menu from "@mui/material/Menu"
-import MenuItem from "@mui/material/MenuItem"
-import type { SxProps, Theme } from "@mui/material/styles"
-import Toolbar from "@mui/material/Toolbar"
-import Typography from "@mui/material/Typography"
-import { ExpandLessFilled } from "@wandelbots/icons/ExpandLessFilled"
-import { ExpandMoreFilled } from "@wandelbots/icons/ExpandMoreFilled"
+import {
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@wandelbots/hui"
 import { HomeFilled } from "@wandelbots/icons/HomeFilled"
 import { SpaceDashboardOutlined } from "@wandelbots/icons/SpaceDashboardOutlined"
-import { type MouseEvent, type ReactNode, useId, useState } from "react"
+import { type MouseEvent, type ReactNode, useState } from "react"
+import { Text } from "../../missing-in-hui/Text"
 import type { NovaApp } from "../apps/novaApps"
 import { type NavigateFunction, pathInApp } from "../openLink"
 import { textIn } from "../texts"
@@ -48,15 +45,36 @@ export interface NovaHeaderProps {
   /** The parts of the app on the right, such as the safety bar and the motion group select of Robot Pad */
   readonly end?: ReactNode
   /** Default: "static" */
-  readonly position?: AppBarProps["position"]
-  /** The styles of the bar, added to its own */
-  readonly sx?: SxProps<Theme>
+  readonly position?: NovaHeaderPosition
+  /** Classes of the bar, added to its own */
+  readonly className?: string
+}
+
+/**
+ * Where the header is: in the flow of the page (`static`, `relative`), or on
+ * the top of the page or of its scrolling parent (`fixed`, `absolute`,
+ * `sticky`), as the positions of MUI's AppBar
+ */
+export type NovaHeaderPosition =
+  | "static"
+  | "relative"
+  | "fixed"
+  | "absolute"
+  | "sticky"
+
+/** The classes of each position, as MUI's AppBar has them */
+const POSITIONS: Record<NovaHeaderPosition, string> = {
+  static: "static",
+  relative: "relative",
+  fixed: "fixed top-0 right-0 left-auto z-[1100]",
+  absolute: "absolute top-0 right-0 left-auto z-[1100]",
+  sticky: "sticky top-0 z-[1100]",
 }
 
 /** The height of the header, as the bars of NovaDeck and Robot Pad */
 const HEADER_HEIGHT = 62
 const NAME_ICON_SIZE = 28
-const MENU_ICON_SIZE = 24
+const MENU_ICON_SIZE = 20
 
 /**
  * The header of a NOVA app: on the left the icon and the name of the current
@@ -76,17 +94,14 @@ export function NovaHeader({
   search,
   end,
   position = "static",
-  sx,
+  className,
 }: NovaHeaderProps) {
   // The library's own i18n. Not with externalizeComponent: its provider
   // would also give the library's i18n to the parts of the app in the
   // header (appIcon, search, end), which would then show its keys.
   const { t, i18n } = useLibraryTranslation()
   const language = i18n.language
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
-  const isMenuOpen = menuAnchor !== null
-  const buttonId = useId()
-  const menuId = useId()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   const current = apps.find(({ key }) => key === currentApp)
   // Without an app of the list (the session still loads, or the user may not
@@ -97,109 +112,62 @@ export function NovaHeader({
   const icon =
     appIcon ??
     (current ? <AppIcon app={current} size={NAME_ICON_SIZE} /> : null)
-  const closeMenu = () => setMenuAnchor(null)
+  const closeMenu = () => setIsMenuOpen(false)
 
   return (
-    <>
-      <AppBar
-        position={position}
-        color="inherit"
-        elevation={0}
-        sx={[
-          {
-            bgcolor: "background.paper",
-            backgroundImage: "none",
-            borderBottom: 1,
-            borderColor: "divider",
-          },
-          ...(Array.isArray(sx) ? sx : [sx]),
-        ]}
-      >
-        <Toolbar
-          sx={{
-            minHeight: `${HEADER_HEIGHT}px !important`,
-            display: "grid",
-            // The search stays in the middle while the parts on the left and
-            // on the right fit
-            gridTemplateColumns: search
-              ? "minmax(max-content, 1fr) minmax(200px, 560px) minmax(max-content, 1fr)"
-              : "minmax(max-content, 1fr) minmax(max-content, 1fr)",
-            alignItems: "center",
-            columnGap: 2,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
-            <ButtonBase
-              id={buttonId}
-              aria-haspopup="menu"
-              aria-expanded={isMenuOpen}
-              aria-controls={isMenuOpen ? menuId : undefined}
-              onClick={(event) => setMenuAnchor(event.currentTarget)}
-              sx={{
-                gap: 1,
-                ml: -1,
-                px: 1,
-                py: 0.5,
-                borderRadius: 1,
-                "&:hover, &.Mui-focusVisible": { bgcolor: "action.hover" },
-              }}
-            >
-              {icon}
-              <Typography
-                component="span"
-                noWrap
-                sx={{ fontWeight: 600, fontSize: 16 }}
-              >
-                {name}
-              </Typography>
-              {isMenuOpen ? (
-                <ExpandLessFilled size={20} aria-hidden />
-              ) : (
-                <ExpandMoreFilled size={20} aria-hidden />
-              )}
-            </ButtonBase>
-          </Box>
-          {search && <Box sx={{ minWidth: 0 }}>{search}</Box>}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              gap: 2,
-              minWidth: 0,
-            }}
-          >
-            {end}
-          </Box>
-        </Toolbar>
-      </AppBar>
-      <Menu
-        id={menuId}
-        anchorEl={menuAnchor}
-        open={isMenuOpen}
-        onClose={closeMenu}
-        slotProps={{
-          list: { "aria-label": t("NovaHeader.AppMenu.lb"), dense: true },
-          paper: { sx: { minWidth: 240 } },
+    <header
+      className={cn(
+        "box-border flex w-full shrink-0 flex-col border-0 border-b border-solid border-border bg-background text-foreground",
+        POSITIONS[position],
+        className,
+      )}
+    >
+      <div
+        className="box-border grid items-center gap-x-4 px-4 sm:px-6"
+        style={{
+          minHeight: HEADER_HEIGHT,
+          // The search stays in the middle while the parts on the left and
+          // on the right fit
+          gridTemplateColumns: search
+            ? "minmax(max-content, 1fr) minmax(200px, 560px) minmax(max-content, 1fr)"
+            : "minmax(max-content, 1fr) minmax(max-content, 1fr)",
         }}
       >
-        {menuItems({
-          apps,
-          language,
-          currentApp,
-          homeHref,
-          homescreen: t("NovaHeader.Homescreen.lb"),
-          onNavigate,
-          closeMenu,
-        })}
-      </Menu>
-    </>
+        <div className="flex min-w-0 items-center">
+          <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+            <DropdownMenuTrigger className="-ml-2 box-border flex cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1 text-foreground [font-family:inherit] outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+              {icon}
+              <Text as="span" noWrap className="text-base font-semibold">
+                {name}
+              </Text>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              aria-label={t("NovaHeader.AppMenu.lb")}
+              className="min-w-[240px]"
+            >
+              {menuItems({
+                apps,
+                language,
+                currentApp,
+                homeHref,
+                homescreen: t("NovaHeader.Homescreen.lb"),
+                onNavigate,
+                closeMenu,
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {search && <div className="min-w-0">{search}</div>}
+        <div className="flex min-w-0 items-center justify-end gap-4">{end}</div>
+      </div>
+    </header>
   )
 }
 
 /**
- * The items of the menu, as a flat list: the menu of MUI moves the focus
- * only between its own children, and takes no fragments.
+ * The items of the menu: the homescreen, the system apps, and the apps of
+ * each cell, in a group with the name of the cell when there is more than
+ * one cell
  */
 function menuItems({
   apps,
@@ -221,17 +189,16 @@ function menuItems({
   const items: ReactNode[] = []
   if (homeHref !== null) {
     items.push(
-      <MenuItem
+      <DropdownMenuItem
         key="homescreen"
-        component="a"
-        href={homeHref}
+        // biome-ignore lint/a11y/useAnchorContent: the item puts its children into the link
+        render={<a href={homeHref} />}
         onClick={closeMenu}
+        className={MENU_ITEM_CLASS_NAME}
       >
-        <ListItemIcon>
-          <HomeFilled size={MENU_ICON_SIZE} aria-hidden />
-        </ListItemIcon>
-        <ListItemText>{homescreen}</ListItemText>
-      </MenuItem>,
+        <HomeFilled size={MENU_ICON_SIZE} aria-hidden className="size-5" />
+        {homescreen}
+      </DropdownMenuItem>,
     )
   }
   const sections = appMenuSections(apps)
@@ -239,30 +206,27 @@ function menuItems({
     sections.filter(({ cell }) => cell !== undefined).length > 1
   for (const section of sections) {
     const sectionKey = section.cell ?? "system"
-    if (items.length > 0) items.push(<Divider key={`${sectionKey}-divider`} />)
-    if (showsCells && section.cell !== undefined) {
-      items.push(
-        <ListSubheader
-          key={`${sectionKey}-heading`}
-          // The color of the menu, also on the lighter paper of a dark theme
-          disableSticky
-          sx={{ lineHeight: "32px", bgcolor: "transparent" }}
-        >
-          {section.cell}
-        </ListSubheader>,
-      )
+    if (items.length > 0) {
+      items.push(<DropdownMenuSeparator key={`${sectionKey}-divider`} />)
     }
-    for (const app of section.apps) {
+    const appItems = section.apps.map((app) => {
       const isCurrent = app.key === currentApp
-      items.push(
-        <MenuItem
+      return (
+        <DropdownMenuItem
           key={app.key}
-          component="a"
-          href={app.href}
-          target={app.openInNewTab ? "_blank" : undefined}
-          rel={app.openInNewTab ? "noopener noreferrer" : undefined}
-          selected={isCurrent}
-          aria-current={isCurrent ? "page" : undefined}
+          render={
+            // biome-ignore lint/a11y/useAnchorContent: the item puts its children into the link
+            <a
+              href={app.href}
+              target={app.openInNewTab ? "_blank" : undefined}
+              rel={app.openInNewTab ? "noopener noreferrer" : undefined}
+              aria-current={isCurrent ? "page" : undefined}
+            />
+          }
+          className={cn(
+            MENU_ITEM_CLASS_NAME,
+            isCurrent && "bg-menu-item-selected",
+          )}
           onClick={(event: MouseEvent) => {
             closeMenu()
             // The start page of the current app, with the navigation of the
@@ -277,16 +241,27 @@ function menuItems({
             }
           }}
         >
-          <ListItemIcon>
-            <AppIcon app={app} size={MENU_ICON_SIZE} />
-          </ListItemIcon>
-          <ListItemText>{textIn(app.name, language)}</ListItemText>
-        </MenuItem>,
+          <AppIcon app={app} size={MENU_ICON_SIZE} />
+          {textIn(app.name, language)}
+        </DropdownMenuItem>
       )
+    })
+    if (showsCells && section.cell !== undefined) {
+      items.push(
+        <DropdownMenuGroup key={`${sectionKey}-group`}>
+          <DropdownMenuLabel>{section.cell}</DropdownMenuLabel>
+          {appItems}
+        </DropdownMenuGroup>,
+      )
+    } else {
+      items.push(...appItems)
     }
   }
   return items
 }
+
+/** A link: no underline and the color of the menu (no preflight resets the `<a>`) */
+const MENU_ITEM_CLASS_NAME = "text-popover-foreground no-underline"
 
 function hasModifier(event: MouseEvent): boolean {
   return event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0
@@ -296,23 +271,23 @@ function hasModifier(event: MouseEvent): boolean {
 function AppIcon({ app, size }: { app: NovaApp; size: number }) {
   const [failedIcon, setFailedIcon] = useState<string>()
   if (!app.icon || failedIcon === app.icon) {
-    return <SpaceDashboardOutlined size={size} aria-hidden />
+    return (
+      <SpaceDashboardOutlined
+        size={size}
+        aria-hidden
+        className="shrink-0"
+        style={{ width: size, height: size }}
+      />
+    )
   }
   const icon = app.icon
   return (
-    <Box
-      component="img"
+    <img
       src={icon}
       alt=""
       onError={() => setFailedIcon(icon)}
-      sx={{
-        display: "block",
-        flexShrink: 0,
-        width: size,
-        height: size,
-        borderRadius: 1,
-        objectFit: "contain",
-      }}
+      className="block shrink-0 rounded-lg object-contain"
+      style={{ width: size, height: size }}
     />
   )
 }

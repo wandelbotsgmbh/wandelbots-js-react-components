@@ -1,4 +1,3 @@
-import { alpha, type Theme } from "@mui/material/styles"
 import type { PointerEvent } from "react"
 import { isSameJogHandle, type JogHandle } from "../jogHandle"
 import { gizmoAxisColors } from "../joggingColors"
@@ -18,8 +17,16 @@ export function highlightOf(
   { isPressed, hovered }: Pick<GizmoHandlesProps, "isPressed" | "hovered">,
 ) {
   const color = gizmoAxisColors[handle.axis]
-  if (isPressed(handle)) return alpha(color, 0.25)
-  return isSameJogHandle(hovered, handle) ? alpha(color, 0.12) : "transparent"
+  if (isPressed(handle)) return withAlpha(color, 0.25)
+  return isSameJogHandle(hovered, handle)
+    ? withAlpha(color, 0.12)
+    : "transparent"
+}
+
+/** A color of the design tokens (`#rrggbb`) with an opacity, as `rgba(…)` */
+export function withAlpha(hex: string, opacity: number) {
+  const value = Number.parseInt(hex.slice(1, 7), 16)
+  return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`
 }
 
 /**
@@ -69,14 +76,9 @@ export const buttonProps = (handle: JogHandle, props: GizmoHandlesProps) => ({
   ...gripProps(handle, props),
 })
 
-/** The style of a handle's button, placed by the scene */
-export const buttonStyle = (disabled: boolean) =>
-  ({
-    position: "absolute",
-    padding: 0,
-    border: "none",
-    "&:focus-visible": {
-      outline: (theme: Theme) => `2px solid ${theme.palette.primary.main}`,
-    },
-    ...gripStyle(disabled),
-  }) as const
+/**
+ * The classes of a handle's button, which the scene places (it sets the
+ * position, and for a translation handle the length and the turn, inline)
+ */
+export const BUTTON_CLASS_NAME =
+  "absolute m-0 box-border appearance-none border-0 p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary"

@@ -38,18 +38,27 @@ async function inGerman() {
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /Robot Pad|Setup/ }))
-  return screen.getByRole("menu", { name: "Apps" })
+  // Base UI shows the menu a moment after the click
+  return screen.findByRole("menu", { name: "Apps" })
 }
 
-/** The items of the menu and its cell headings, in their order */
-function menuContent(menu: HTMLElement) {
-  return Array.from(menu.children, (item) =>
-    item.getAttribute("role") === "menuitem"
-      ? item.textContent
-      : item.classList.contains("MuiListSubheader-root")
-        ? `# ${item.textContent}`
-        : "---",
-  )
+/**
+ * The items of the menu and its cell headings, in their order. The apps of
+ * a cell are in a group, with the name of the cell as its label.
+ */
+function menuContent(menu: HTMLElement): (string | null)[] {
+  return Array.from(menu.children).flatMap((item) => {
+    const role = item.getAttribute("role")
+    if (role === "menuitem") return [item.textContent]
+    if (role === "group") {
+      const [label, ...items] = Array.from(item.children)
+      return [
+        `# ${label?.textContent}`,
+        ...items.map((groupItem) => groupItem.textContent),
+      ]
+    }
+    return ["---"]
+  })
 }
 
 const INSTALLED_APPS = { cell: [{ name: "robot-wiki" }] }
@@ -198,7 +207,7 @@ describe("NovaHeader", () => {
     const { user } = renderHeader({ currentApp: "settings" })
     expect(screen.getByRole("button", { name: "Einrichtung" })).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Einrichtung" }))
-    const menu = screen.getByRole("menu", { name: "Apps" })
+    const menu = await screen.findByRole("menu", { name: "Apps" })
     expect(menuContent(menu).slice(0, 3)).toEqual([
       "Startseite",
       "---",
@@ -216,7 +225,7 @@ describe("NovaHeader", () => {
     })
 
     await user.click(screen.getByRole("button", { name: "Einrichtung" }))
-    const menu = screen.getByRole("menu", { name: "Apps" })
+    const menu = await screen.findByRole("menu", { name: "Apps" })
     expect(menuContent(menu).slice(0, 3)).toEqual([
       "Startseite",
       "---",
@@ -247,7 +256,7 @@ describe("NovaHeader", () => {
       expect(screen.getByTestId(testId).textContent).toBe(APP_TEXT)
     }
     await user.click(screen.getByRole("button", { name: /Robot Pad/ }))
-    const menu = screen.getByRole("menu", { name: "Apps" })
+    const menu = await screen.findByRole("menu", { name: "Apps" })
     expect(menuContent(menu)[0]).toBe("Homescreen")
   })
 })

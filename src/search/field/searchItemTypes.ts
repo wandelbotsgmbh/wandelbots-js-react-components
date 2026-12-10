@@ -9,8 +9,9 @@ import type { SearchItem } from "../results/searchTypes"
 export type SearchIconTone = "neutral" | "primary" | "error" | "warning"
 
 /**
- * The color of a status chip: a color of the palette of the MUI theme, such
- * as "success" or "error". A name that the palette does not have shows grey.
+ * The color of a status chip: a color of the status chips of HUI
+ * (`@wandelbots/hui`), such as "success" or "error". Another name, such as
+ * "default", shows the neutral chip.
  */
 export type SearchStatusColor =
   | "default"

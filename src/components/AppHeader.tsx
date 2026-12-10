@@ -1,17 +1,16 @@
-import type { SxProps } from "@mui/material/styles"
-import AppBar from "@mui/material/AppBar"
-import Backdrop from "@mui/material/Backdrop"
-import Box from "@mui/material/Box"
-import Menu from "@mui/material/Menu"
-import MenuItem from "@mui/material/MenuItem"
-import Toolbar from "@mui/material/Toolbar"
-import Typography from "@mui/material/Typography"
-import { ZeroGravityComponentsBackdropFill } from "@wandelbots/design-tokens"
+import {
+  Button,
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@wandelbots/hui"
 import { ExpandMoreFilled } from "@wandelbots/icons/ExpandMoreFilled"
-import { RoundedIconButton } from "@wandelbots/mui"
 import { observer } from "mobx-react-lite"
-import { type MouseEvent, type ReactNode, useState } from "react"
+import { type ReactNode, useState } from "react"
 import { externalizeComponent } from "../externalizeComponent"
+import { Text } from "../missing-in-hui/Text"
 
 export type AppItem = {
   /** Unique identifier for the app */
@@ -37,8 +36,8 @@ export type AppHeaderProps = {
   onAppSelect?: (app: AppItem) => void
   /** Disable the menu button */
   disabled?: boolean
-  /** Additional styling */
-  sx?: SxProps
+  /** Classes of the header, added to its own */
+  className?: string
 }
 
 /**
@@ -53,21 +52,12 @@ export const AppHeader = externalizeComponent(
       apps = [],
       onAppSelect,
       disabled = false,
-      sx,
+      className,
     } = props
-    const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
-    const isMenuOpen = Boolean(anchorEl)
-
-    const handleMenuOpen = (event: MouseEvent<HTMLElement>) => {
-      setAnchorEl(event.currentTarget)
-    }
-
-    const handleMenuClose = () => {
-      setAnchorEl(null)
-    }
+    const [isMenuOpen, setIsMenuOpen] = useState(false)
 
     const handleAppSelect = (app: AppItem) => {
-      handleMenuClose()
+      setIsMenuOpen(false)
 
       if (app.onClick) {
         app.onClick()
@@ -80,90 +70,66 @@ export const AppHeader = externalizeComponent(
 
     return (
       <>
-        <AppBar
-          position="static"
-          sx={{
-            boxShadow: "none",
-            backgroundImage: "none",
-            "& .MuiAppBar-root": {
-              backgroundImage: "none",
-              backgroundColor: "transparent",
-            },
-            ...sx,
-          }}
+        <header
+          className={cn(
+            "box-border flex min-h-[62px] items-center bg-background px-6 text-foreground",
+            className,
+          )}
         >
-          <Toolbar sx={{ minHeight: "62px !important" }}>
-            {/* App Icon */}
-            <Box sx={{ mr: 1, display: "flex", alignItems: "center" }}>
-              {appIcon}
-            </Box>
+          {/* App Icon */}
+          <div className="mr-2 flex items-center">{appIcon}</div>
 
-            {/* App Name and Dropdown */}
-            <Box sx={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
-              <Typography component="h1" variant="subtitle1">
-                {appName}
-              </Typography>
+          {/* App Name and Dropdown */}
+          <div className="flex grow items-center">
+            <Text as="h1" variant="subtitle1">
+              {appName}
+            </Text>
 
-              {/* Dropdown Button */}
-              {apps.length > 0 && (
-                <RoundedIconButton
-                  icon={<ExpandMoreFilled size={20} />}
-                  ariaLabel="switch app"
-                  aria-controls="app-menu"
-                  aria-haspopup="true"
-                  onClick={handleMenuOpen}
+            {/* Dropdown Button */}
+            {apps.length > 0 && (
+              <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+                <DropdownMenuTrigger
+                  chevron={false}
                   disabled={disabled}
-                  sx={{ ml: 1 }}
-                />
-              )}
-            </Box>
-          </Toolbar>
-        </AppBar>
+                  render={
+                    <Button
+                      variant="secondary"
+                      size="icon-sm"
+                      aria-label="switch app"
+                      className="ml-2"
+                    />
+                  }
+                >
+                  <ExpandMoreFilled size={20} className="size-5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  sideOffset={8}
+                  // Over the backdrop below
+                  positionerClassName="z-[1300]"
+                  className="min-w-[200px]"
+                >
+                  {apps.map((app) => (
+                    <DropdownMenuItem
+                      key={app.id}
+                      onClick={() => handleAppSelect(app)}
+                    >
+                      <span className="flex items-center">{app.icon}</span>
+                      {app.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </header>
 
         {/* Backdrop for blur effect */}
-        <Backdrop
-          open={isMenuOpen}
-          onClick={handleMenuClose}
-          sx={{
-            backdropFilter: "blur(4px)",
-            backgroundColor: ZeroGravityComponentsBackdropFill,
-            zIndex: (theme) => theme.zIndex.modal - 1,
-          }}
-        />
-
-        {/* Dropdown Menu */}
-        <Menu
-          id="app-menu"
-          anchorEl={anchorEl}
-          open={isMenuOpen}
-          onClose={handleMenuClose}
-          anchorOrigin={{
-            vertical: "bottom",
-            horizontal: "left",
-          }}
-          transformOrigin={{
-            vertical: "top",
-            horizontal: "left",
-          }}
-          sx={{
-            zIndex: (theme) => theme.zIndex.modal,
-            "& .MuiPaper-root": {
-              minWidth: 200,
-              mt: 1,
-            },
-          }}
-        >
-          {apps.map((app) => (
-            <MenuItem key={app.id} onClick={() => handleAppSelect(app)}>
-              <Box sx={{ display: "flex", alignItems: "center" }}>
-                {app.icon}
-              </Box>
-              <Typography variant="body1" sx={{ ml: 2 }}>
-                {app.name}
-              </Typography>
-            </MenuItem>
-          ))}
-        </Menu>
+        {isMenuOpen && (
+          <div
+            aria-hidden
+            className="fixed inset-0 z-[1299] bg-dialog-backdrop backdrop-blur-[4px]"
+          />
+        )}
       </>
     )
   }),

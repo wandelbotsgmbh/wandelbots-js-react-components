@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react"
-import Dialog from "@mui/material/Dialog"
-import TextField from "@mui/material/TextField"
 import userEvent from "@testing-library/user-event"
+import { Dialog, DialogContent } from "@wandelbots/hui"
 import { createRef, type ReactNode } from "react"
 import { I18nextProvider } from "react-i18next"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
@@ -293,12 +292,12 @@ describe("NovaSearchField", () => {
     }
 
     it.each([
-      ["the search icon", ".MuiInputAdornment-positionStart"],
-      ["the key hint", ".MuiInputAdornment-positionEnd"],
+      ["the search icon", '[data-slot="start-adornment"]'],
+      ["the key hint", '[data-slot="end-adornment"]'],
     ])("a click on %s puts the focus into the field, and a click outside closes the list", async (_, selector) => {
       const { user, field } = renderField()
       const part = field
-        .closest(".MuiInputBase-root")
+        .closest('[data-slot="text-field"]')
         ?.querySelector<HTMLElement>(selector)
       if (!part) throw new Error(`No ${selector} in the field`)
 
@@ -362,25 +361,25 @@ describe("NovaSearchField", () => {
             fetch={fakeFetch()}
           />
           <Dialog open>
-            <TextField label="Name" autoFocus />
+            <DialogContent>
+              <input aria-label="Name" />
+            </DialogContent>
           </Dialog>
         </>,
       )
-      const name = screen.getByRole("textbox", { name: "Name" })
-      await waitFor(() => expect(document.activeElement).toBe(name))
+      // HUI's dialog puts the focus on itself when it opens
+      const dialog = await screen.findByRole("dialog")
+      await waitFor(() =>
+        expect(dialog.contains(document.activeElement)).toBe(true),
+      )
 
       await user.keyboard("{Control>}k{/Control}")
       // The dialog hides the rest of the page from the accessibility tree
       const field = screen.getByRole("combobox", { hidden: true })
       expect(field.getAttribute("aria-expanded")).toBe("false")
-      // The focus trap of the dialog keeps the focus: on its container
+      // The focus trap of the dialog keeps the focus
       expect(document.activeElement).not.toBe(field)
-      expect(
-        screen
-          .getByRole("dialog")
-          .closest(".MuiDialog-root")
-          ?.contains(document.activeElement),
-      ).toBe(true)
+      expect(dialog.contains(document.activeElement)).toBe(true)
     })
   })
 

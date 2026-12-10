@@ -1,14 +1,14 @@
-import CssBaseline from "@mui/material/CssBaseline"
-import { ThemeProvider } from "@mui/material/styles"
-// The font of the theme (Inter), as the apps load it
+// The base style and the order of the CSS layers: first
+import "./base.css"
+// The font of the design system (Inter), as the apps load it
 import "@wandelbots/fonts/css"
-import { createNovaMuiTheme } from "@wandelbots/mui"
+// The variables of the design system and the CSS of HUI's parts
+import "@wandelbots/hui/styles.css"
+// The classes of the library (from src/) and of the playground
+import "./playground.css"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
-
-// The theme of the Nova design system, as an app uses it with the library
-const theme = createNovaMuiTheme()
 
 const root = document.getElementById("root")
 if (!root) throw new Error("The element #root is missing")
@@ -17,9 +17,6 @@ if (!root) throw new Error("The element #root is missing")
 // connection open shows up
 createRoot(root).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <App />
-    </ThemeProvider>
+    <App />
   </StrictMode>,
 )

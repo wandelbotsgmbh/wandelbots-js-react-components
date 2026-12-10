@@ -2,7 +2,7 @@
 
 The search and the header are experimental: their API and their look can still change.
 
-The system-wide search and the header of the NOVA apps, for apps with React and MUI. Every NOVA app can offer its pages, actions and searches to the search with one file, `search-index.json`. The search reads these files, makes the results and shows them in a search field. The header shows the app menu with the apps that the user may open, and the search field.
+The system-wide search and the header of the NOVA apps, for apps with React and HUI (`@wandelbots/hui`). Every NOVA app can offer its pages, actions and searches to the search with one file, `search-index.json`. The search reads these files, makes the results and shows them in a search field. The header shows the app menu with the apps that the user may open, and the search field.
 
 ```ts
 import {
@@ -12,7 +12,7 @@ import {
 ```
 
 - **Dependencies:** the peer dependencies of the library, see [Install](../../README.md#install). The icons come from `@wandelbots/icons`. It is not in `.` and not in `/core`.
-- **Plain style:** MUI with the theme of the app, light and dark.
+- **Plain style:** HUI's parts and Tailwind classes with the variables of HUI's CSS (dark only, as HUI). The app imports the CSS files, see [Install](../../README.md#install).
 - **Texts** in English and German, in the translations of the library: see [The language](#the-language).
 - Nothing in the search starts an action: a result is only a link.
 
@@ -203,7 +203,7 @@ const robot: NovaSearchItem = {
 />
 ```
 
-- An item of the app is a `SearchItem` with `ui`: a React icon, the tone of its icon tile, a status chip in a color of the theme, a short text on the right, and `onOpen`. Without an `appKey`, it is an item of the current app: it comes first among equal scores, and its row shows no app name.
+- An item of the app is a `SearchItem` with `ui`: a React icon, the tone of its icon tile, a status chip in a color of HUI's status chips (`Chip` of `@wandelbots/hui`), a short text on the right, and `onOpen`. Without an `appKey`, it is an item of the current app: it comes first among equal scores, and its row shows no app name.
 - `groups`: the groups in their order, with the app's own kinds. A core kind takes what its definition leaves out (label, icon, tone) from the library.
 - The rows of other apps show the name of their app.
 

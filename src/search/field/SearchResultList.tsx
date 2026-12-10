@@ -1,8 +1,6 @@
-import Box from "@mui/material/Box"
-import LinearProgress from "@mui/material/LinearProgress"
-import Stack from "@mui/material/Stack"
-import Typography from "@mui/material/Typography"
 import { type ReactNode, useEffect, useState } from "react"
+import { LinearProgress } from "../../missing-in-hui/Progress"
+import { Text } from "../../missing-in-hui/Text"
 import { RECENT_SEARCH_ICON } from "../icons"
 import type { SearchGroup } from "../results/searchTypes"
 import { useLibraryTranslation } from "../useLibraryTranslation"
@@ -71,14 +69,12 @@ export function SearchResultList({
   const hasRecent = options.some((option) => option.kind === "recent")
 
   return (
-    <Stack sx={{ position: "relative", minHeight: 0 }}>
+    <div className="relative flex min-h-0 flex-col">
       {isLoading && hasQuery && (
-        <LinearProgress
-          sx={{ position: "absolute", top: 0, left: 0, right: 0, height: 2 }}
-        />
+        <LinearProgress className="absolute inset-x-0 top-0 h-0.5" />
       )}
-      <Box sx={{ overflow: "auto", p: "8px", minHeight: 0 }}>
-        <Box role="listbox" id={listboxId} aria-label={t("Search.Field.lb")}>
+      <div className="box-border min-h-0 overflow-auto p-2">
+        <div role="listbox" id={listboxId} aria-label={t("Search.Field.lb")}>
           {hasRecent && (
             <OptionGroup label={t("Search.Group.Recent.lb")}>
               {indexed.map(
@@ -119,12 +115,13 @@ export function SearchResultList({
                         isDense
                       >
                         {/* As wide as an icon, so that it starts with the titles */}
-                        <Box sx={{ width: ICON_TILE_SIZE, flexShrink: 0 }} />
-                        <Typography
-                          sx={{ fontSize: 14, color: "primary.main" }}
-                        >
+                        <div
+                          className="shrink-0"
+                          style={{ width: ICON_TILE_SIZE }}
+                        />
+                        <Text className="text-sm text-primary">
                           {t("Search.ShowAll.bt", { count: option.count })}
-                        </Typography>
+                        </Text>
                       </SearchOptionBox>
                     )
                   }
@@ -147,7 +144,7 @@ export function SearchResultList({
               </OptionGroup>
             )
           })}
-        </Box>
+        </div>
         {hasQuery && groups.length === 0 && (
           <Message
             title={
@@ -165,9 +162,9 @@ export function SearchResultList({
         {!hasQuery && options.length === 0 && (
           <Message hint={t("Search.Hint.lb")} />
         )}
-      </Box>
+      </div>
       <KeyHints hasQuery={hasQuery} />
-    </Stack>
+    </div>
   )
 }
 
@@ -181,31 +178,20 @@ function OptionGroup({
   children: ReactNode
 }) {
   return (
-    <Box role="group" aria-label={label} sx={{ "& + &": { mt: "8px" } }}>
+    // biome-ignore lint/a11y/useSemanticElements: a group of options of a listbox, not of a form
+    <div role="group" aria-label={label} className="[&+&]:mt-2">
       {/* The group has its name already; the count is for the eye. */}
-      <Typography
+      <Text
         aria-hidden
-        sx={{
-          display: "block",
-          px: "12px",
-          py: "6px",
-          color: "text.secondary",
-          fontWeight: 600,
-          fontSize: 10,
-          lineHeight: "160%",
-          letterSpacing: "0.15px",
-          textTransform: "uppercase",
-        }}
+        className="block px-3 py-1.5 text-[10px] leading-[160%] font-semibold tracking-[0.15px] text-muted-foreground uppercase"
       >
         {label}
         {count !== undefined && (
-          <Box component="span" sx={{ ml: "8px", color: "text.disabled" }}>
-            {count}
-          </Box>
+          <span className="ml-2 text-text-disabled">{count}</span>
         )}
-      </Typography>
+      </Text>
       {children}
-    </Box>
+    </div>
   )
 }
 
@@ -215,17 +201,17 @@ function OptionGroup({
  */
 function Message({ title, hint }: { title?: string; hint?: string }) {
   return (
-    <Stack
+    <div
       role={title ? "status" : undefined}
-      sx={{ gap: "4px", px: "12px", py: "12px" }}
+      className="flex flex-col gap-1 p-3"
     >
-      {title && <Typography variant="body2">{title}</Typography>}
+      {title && <Text variant="body2">{title}</Text>}
       {hint && (
-        <Typography variant="body2" color="text.secondary">
+        <Text variant="body2" tone="secondary">
           {hint}
-        </Typography>
+        </Text>
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -234,19 +220,9 @@ function KeyHints({ hasQuery }: { hasQuery: boolean }) {
   const { t } = useLibraryTranslation()
   const modifier = useModifierKey(t("Search.Footer.Ctrl.lb"))
   return (
-    <Stack
-      direction="row"
+    <div
       aria-hidden
-      sx={{
-        flexWrap: "wrap",
-        alignItems: "center",
-        columnGap: "12px",
-        rowGap: "4px",
-        px: "16px",
-        py: "10px",
-        borderTop: 1,
-        borderColor: "divider",
-      }}
+      className="box-border flex flex-row flex-wrap items-center gap-x-3 gap-y-1 border-0 border-t border-solid border-border px-4 py-2.5"
     >
       {/* The names of the keys as the keys show them */}
       <KeyHint keys={["↑", "↓"]} text={t("Search.Footer.Move.lb")} />
@@ -257,10 +233,10 @@ function KeyHints({ hasQuery }: { hasQuery: boolean }) {
           hasQuery ? t("Search.Footer.Clear.lb") : t("Search.Footer.Close.lb")
         }
       />
-      <Box sx={{ ml: "auto" }}>
+      <div className="ml-auto">
         <KeyHint keys={[modifier, "K"]} text={t("Search.Footer.Shortcut.lb")} />
-      </Box>
-    </Stack>
+      </div>
+    </div>
   )
 }
 
@@ -277,38 +253,21 @@ export function useModifierKey(ctrl: string): string {
 
 export function KeyHint({ keys, text }: { keys: string[]; text?: string }) {
   return (
-    <Stack direction="row" sx={{ alignItems: "center", gap: "4px" }}>
+    <div className="flex flex-row items-center gap-1">
       {keys.map((key) => (
-        <Box
+        <kbd
           key={key}
-          component="kbd"
-          sx={{
-            px: "4px",
-            minWidth: 18,
-            textAlign: "center",
-            fontFamily: "inherit",
-            fontSize: 11,
-            lineHeight: "16px",
-            letterSpacing: 0,
-            color: "text.secondary",
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 0.5,
-          }}
+          className="box-border min-w-[18px] rounded-[5px] border border-solid border-border px-1 text-center [font-family:inherit] text-[11px] leading-4 tracking-normal text-muted-foreground"
         >
           {key}
-        </Box>
+        </kbd>
       ))}
       {/* Without the letter spacing of the caption, the hints fit in one line. */}
       {text && (
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ letterSpacing: 0 }}
-        >
+        <Text variant="caption" tone="secondary" className="tracking-normal">
           {text}
-        </Typography>
+        </Text>
       )}
-    </Stack>
+    </div>
   )
 }

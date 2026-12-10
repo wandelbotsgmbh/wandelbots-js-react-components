@@ -1,13 +1,11 @@
-import MenuItem from "@mui/material/MenuItem"
-import Stack from "@mui/material/Stack"
-import Typography from "@mui/material/Typography"
-import { AdornedSelect } from "@wandelbots/mui"
 import {
   AppHeader,
   type ConnectedMotionGroup,
   SafetyBar,
 } from "@wandelbots/wandelbots-js-react-components"
 import { observer } from "mobx-react-lite"
+import { AdornedSelect } from "../../src/missing-in-hui/AdornedSelect"
+import { Text } from "../../src/missing-in-hui/Text"
 import type { PlaygroundInstance } from "./instance"
 import { isPageId, PAGES, type PageId, pageById } from "./pages"
 
@@ -45,17 +43,7 @@ export const TopBar = observer(function TopBar({
       : motionGroupIds
 
   return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      gap={2}
-      sx={{
-        pr: 2,
-        bgcolor: "background.paper",
-        borderBottom: 1,
-        borderColor: "divider",
-      }}
-    >
+    <div className="flex flex-row items-center gap-4 border-0 border-b border-solid border-border bg-background pr-4">
       <AppHeader
         appIcon={current.icon}
         appName={current.name}
@@ -63,28 +51,24 @@ export const TopBar = observer(function TopBar({
         onAppSelect={(app) => {
           if (isPageId(app.id)) onPageChange(app.id)
         }}
-        sx={{ flex: 1, minWidth: 0 }}
+        className="min-w-0 flex-1"
       />
 
-      <Typography variant="body2" color="text.secondary" noWrap>
+      <Text variant="body2" tone="secondary" noWrap>
         {instance.url}, cell "{instance.cellId}"
-      </Typography>
+      </Text>
 
       <AdornedSelect
-        adornedSize="small"
-        fullWidth={false}
         placeholder="Motion group"
         value={motionGroupId ?? ""}
-        onChange={(event) => onMotionGroupChange(String(event.target.value))}
+        onValueChange={onMotionGroupChange}
         disabled={options.length === 0}
-        sx={{ minWidth: 220 }}
-      >
-        {options.map((id) => (
-          <MenuItem key={id} value={id}>
-            {motionGroupIds.includes(id) ? id : `${id} (not in the cell)`}
-          </MenuItem>
-        ))}
-      </AdornedSelect>
+        items={options.map((id) => ({
+          value: id,
+          label: motionGroupIds.includes(id) ? id : `${id} (not in the cell)`,
+        }))}
+        className="w-auto min-w-[220px]"
+      />
 
       {motionGroup && (
         <SafetyBar
@@ -94,6 +78,6 @@ export const TopBar = observer(function TopBar({
           safetyState={motionGroup.controllerState.safety_state}
         />
       )}
-    </Stack>
+    </div>
   )
 })

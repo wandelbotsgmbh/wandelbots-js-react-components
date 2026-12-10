@@ -1,9 +1,14 @@
-import { useTheme } from "@mui/material/styles"
-import IconButton from "@mui/material/IconButton"
-import Typography from "@mui/material/Typography"
-import Stack from "@mui/material/Stack"
+import { cn } from "@wandelbots/hui"
 import { observer } from "mobx-react-lite"
-import React, { useEffect, useRef, useState, type ReactNode } from "react"
+import {
+  type ComponentProps,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import { externalizeComponent } from "../../externalizeComponent"
 import JogMinus from "../../icons/jog-minus.svg"
 import JogPlus from "../../icons/jog-plus.svg"
@@ -20,7 +25,7 @@ type JoggingCartesianAxisControlProps = {
   disabled?: boolean
   /** If set, the corresponding button will be rendered in the pressed state */
   activeJoggingDirection?: JoggingDirection
-} & React.ComponentProps<typeof Stack>
+} & Omit<ComponentProps<"div">, "children">
 
 /** A input widget to control an individual cartesian axis */
 export const JoggingCartesianAxisControl = externalizeComponent(
@@ -42,7 +47,6 @@ export const JoggingCartesianAxisControl = externalizeComponent(
 
         element.textContent = displayValue
       })
-      const theme = useTheme()
 
       const [localActiveJoggingDirection, setLocalActiveJoggingDirection] =
         useState<JoggingDirection | null>(null)
@@ -81,49 +85,27 @@ export const JoggingCartesianAxisControl = externalizeComponent(
         ? colors.buttonBackgroundColor?.pressed
         : colors.borderColor
 
-      const sxAxisControlButtonBase = {
-        width: "55px",
-        color: colors.color,
-        path: { fill: colors.color },
-        alignContent: "center",
-        fontSize: "37px",
-        svg: {
-          pointerEvents: "none",
-        },
+      // The colors of the axis, for the classes below
+      const colorVariables = {
+        "--jog-color": colors.color,
+        "--jog-background": colors.backgroundColor,
+        "--jog-border": borderColor ?? "#fff",
+        "--jog-button": colors.buttonBackgroundColor?.default,
+        "--jog-button-hovered": colors.buttonBackgroundColor?.hovered,
+        "--jog-button-pressed": colors.buttonBackgroundColor?.pressed,
+        "--jog-button-disabled": colors.buttonBackgroundColor?.disabled,
+      } as CSSProperties
+
+      function buttonClassName(direction: JoggingDirection) {
+        return cn(
+          "box-border flex w-[55px] shrink-0 cursor-pointer appearance-none items-center justify-center border-0 border-solid border-(--jog-border) p-3 text-(--jog-color) outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:[&_path]:fill-disabled [&_path]:fill-(--jog-color) [&_svg]:pointer-events-none",
+          showJoggingDirection === direction
+            ? "bg-(--jog-button-pressed) [&_path]:fill-(--jog-background)"
+            : "bg-(--jog-button) hover:bg-(--jog-button-hovered) active:bg-(--jog-button-pressed) disabled:bg-(--jog-button-disabled) active:[&_path]:fill-(--jog-background)",
+        )
       }
 
-      const sxAxisControlButtonDefault = {
-        ...sxAxisControlButtonBase,
-        backgroundColor: colors.buttonBackgroundColor?.default,
-        ":hover": {
-          backgroundColor: colors.buttonBackgroundColor?.hovered,
-        },
-        ":active": {
-          backgroundColor: colors.buttonBackgroundColor?.pressed,
-          color: colors.backgroundColor,
-          path: { fill: colors.backgroundColor },
-        },
-        ":disabled": {
-          backgroundColor: colors.buttonBackgroundColor?.disabled,
-          "svg path": { fill: theme.palette.action.disabled },
-        },
-      }
-
-      const sxAxisControlButtonPressed = {
-        ...sxAxisControlButtonBase,
-        backgroundColor: colors.buttonBackgroundColor?.pressed,
-        color: colors.backgroundColor,
-        path: { fill: colors.backgroundColor },
-        ":disabled": {
-          backgroundColor: colors.buttonBackgroundColor?.pressed,
-          "svg path": { fill: theme.palette.action.disabled },
-        },
-      }
-
-      function onPointerDown(
-        ev: React.PointerEvent,
-        direction: JoggingDirection,
-      ) {
+      function onPointerDown(ev: PointerEvent, direction: JoggingDirection) {
         if (disabled) {
           return
         }
@@ -140,95 +122,59 @@ export const JoggingCartesianAxisControl = externalizeComponent(
       }
 
       return (
-        <Stack height="64px" direction="row" justifyContent="center" {...rest}>
-          <IconButton
+        <div
+          {...rest}
+          className={cn("flex h-16 flex-row justify-center", rest.className)}
+          style={{ ...colorVariables, ...rest.style }}
+        >
+          <button
+            type="button"
             disabled={disabled}
-            disableRipple
-            onPointerDown={(ev: React.PointerEvent) => onPointerDown(ev, "-")}
+            onPointerDown={(ev) => onPointerDown(ev, "-")}
             onPointerUp={onPointerUpOrOut}
             onPointerOut={onPointerUpOrOut}
-            size="large"
-            sx={{
-              ...(showJoggingDirection === "-"
-                ? sxAxisControlButtonPressed
-                : sxAxisControlButtonDefault),
-              borderRadius: "16px 0px 0px 16px",
-              borderLeft: `2px solid ${borderColor ?? "#fff"}`,
-              borderBottom: `2px solid ${borderColor ?? "#fff"}`,
-              borderTop: `2px solid ${borderColor ?? "#fff"}`,
-            }}
+            className={cn(
+              buttonClassName("-"),
+              "rounded-l-2xl border-y-2 border-l-2",
+            )}
           >
             <JogMinus />
-          </IconButton>
+          </button>
 
-          <Stack
-            spacing="6px"
-            sx={{
-              width: "150px",
-              backgroundColor: colors.backgroundColor,
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: "0.9",
-              borderBottom: `2px solid ${borderColor ?? "#fff"}`,
-              borderTop: `2px solid ${borderColor ?? "#fff"}`,
-            }}
-          >
-            <Stack
-              height="22px"
-              direction="row"
-              alignItems="center"
-              justifyItems="center"
-              spacing={1}
-              sx={{
-                userSelect: "none",
-                color: colors.color,
-                ".MuiTypography-root": {
-                  fontWeight: 700,
-                  ...(disabled ? { color: theme.palette.action.disabled } : {}),
-                },
-                ...(disabled
-                  ? { "svg path": { fill: theme.palette.action.disabled } }
-                  : {}),
-              }}
+          <div className="box-border flex w-[150px] flex-col items-center justify-center gap-1.5 border-x-0 border-y-2 border-solid border-(--jog-border) bg-(--jog-background) opacity-90">
+            <div
+              className={cn(
+                "flex h-[22px] flex-row items-center justify-center gap-2 font-bold text-(--jog-color) select-none [&_*]:font-bold",
+                disabled && "[&_*]:text-disabled! [&_path]:fill-disabled!",
+              )}
             >
               {label}
-            </Stack>
-            <Typography
-              height="22px"
-              sx={{
-                fontSize: "15px",
-                color: disabled ? theme.palette.action.disabled : colors.color,
-                fontWeight: 700,
-                fontVariantNumeric: "tabular-nums",
-                minWidth: "80px",
-                textAlign: "center",
-              }}
+            </div>
+            <p
+              className={cn(
+                "m-0 h-[22px] min-w-20 text-center text-[15px] leading-normal font-bold tabular-nums",
+                disabled ? "text-disabled" : "text-(--jog-color)",
+              )}
               ref={valueContainerRef}
             >
               {getDisplayedValue()}
-            </Typography>
-          </Stack>
+            </p>
+          </div>
 
-          <IconButton
-            disableRipple
+          <button
+            type="button"
             disabled={disabled}
-            onPointerDown={(ev: React.PointerEvent) => onPointerDown(ev, "+")}
+            onPointerDown={(ev) => onPointerDown(ev, "+")}
             onPointerUp={onPointerUpOrOut}
             onPointerOut={onPointerUpOrOut}
-            size="large"
-            sx={{
-              ...(showJoggingDirection === "+"
-                ? sxAxisControlButtonPressed
-                : sxAxisControlButtonDefault),
-              borderRadius: "0px 16px 16px 0px",
-              borderRight: `2px solid ${borderColor ?? "#fff"}`,
-              borderBottom: `2px solid ${borderColor ?? "#fff"}`,
-              borderTop: `2px solid ${borderColor ?? "#fff"}`,
-            }}
+            className={cn(
+              buttonClassName("+"),
+              "rounded-r-2xl border-y-2 border-r-2",
+            )}
           >
             <JogPlus />
-          </IconButton>
-        </Stack>
+          </button>
+        </div>
       )
     },
   ),

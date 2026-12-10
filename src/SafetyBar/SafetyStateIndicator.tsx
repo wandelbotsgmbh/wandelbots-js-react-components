@@ -1,5 +1,3 @@
-import type { PopoverOrigin } from "@mui/material/Popover"
-import { useTheme } from "@mui/material/styles"
 import type { SafetyStateType } from "@wandelbots/nova-js/v2"
 import { observer } from "mobx-react-lite"
 import { useId } from "react"
@@ -11,6 +9,7 @@ import SafetyStateManualActionRequiredIcon from "./icons/safety-state-manual-act
 import SafetyStateNormalIcon from "./icons/safety-state-normal.svg"
 import SafetyStateStopIcon from "./icons/safety-state-stop.svg"
 import { IndicatorWithExplanation } from "./IndicatorWithExplanation"
+import type { PopoverOrigin } from "./popoverOrigin"
 
 interface SafetyStateIndicatorProps {
   safetyState: SafetyStateType
@@ -27,7 +26,6 @@ export const SafetyStateIndicator = observer(
     compact,
   }: SafetyStateIndicatorProps) => {
     const { t } = useTranslation()
-    const theme = useTheme()
     const componentId = useId()
 
     switch (safetyState) {
@@ -40,7 +38,7 @@ export const SafetyStateIndicator = observer(
             name={t("SafetyBar.SafetyState.Normal.lb")}
             label={compact ? null : t("SafetyBar.SafetyState.Normal.lb")}
             icon={SafetyStateNormalIcon}
-            color={theme.palette.text.secondary}
+            colorClassName="text-muted-foreground"
             explanation={
               <Trans i18nKey="SafetyBar.SafetyState.Normal.Explanation.lb">
                 The robot controller is in a normal safety state. Movement is
@@ -62,7 +60,7 @@ export const SafetyStateIndicator = observer(
             name={t("SafetyBar.SafetyState.Estop.lb")}
             label={compact ? null : t("SafetyBar.SafetyState.Estop.lb")}
             icon={SafetyStateEstopIcon}
-            color={theme.palette.error.main}
+            colorClassName="text-destructive"
             explanation={
               <Trans i18nKey="SafetyBar.StopState.Estop.Explanation.lb">
                 An emergency stop of the robot controller has been triggered.
@@ -89,7 +87,7 @@ export const SafetyStateIndicator = observer(
             title={t("SafetyBar.SafetyState.ti")}
             name={t("SafetyBar.SafetyState.Stop.lb")}
             label={compact ? null : t("SafetyBar.SafetyState.Stop.lb")}
-            color={theme.palette.warning.main}
+            colorClassName="text-warning"
             explanation={
               <Trans i18nKey="SafetyBar.SafetyState.Stop.Explanation.lb">
                 The robot controller has entered a stop state. Movement is no
@@ -113,7 +111,7 @@ export const SafetyStateIndicator = observer(
           <IndicatorWithExplanation
             id={`safety-state-manual-action-required-${componentId}`}
             icon={SafetyStateManualActionRequiredIcon}
-            color={theme.palette.warning.main}
+            colorClassName="text-warning"
             title={t("SafetyBar.SafetyState.ti")}
             name={t("SafetyBar.SafetyState.ManualActionRequired.lb")}
             label={
@@ -140,7 +138,7 @@ export const SafetyStateIndicator = observer(
           <IndicatorWithExplanation
             id={`safety-state-error-${componentId}`}
             icon={SafetyStateErrorIcon}
-            color={theme.palette.error.main}
+            colorClassName="text-destructive"
             title={t("SafetyBar.SafetyState.ti")}
             name={t("SafetyBar.SafetyState.Error.lb")}
             label={compact ? null : t("SafetyBar.SafetyState.Error.lb")}

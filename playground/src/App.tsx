@@ -1,5 +1,3 @@
-import Box from "@mui/material/Box"
-import Stack from "@mui/material/Stack"
 import {
   LoadingCover,
   NoMotionGroupModal,
@@ -72,7 +70,7 @@ function Playground({ instance }: { instance: PlaygroundInstance }) {
   }
 
   return (
-    <Stack sx={{ height: "100%" }}>
+    <div className="flex h-full flex-col">
       <TopBar
         instance={instance}
         page={location.page}
@@ -84,9 +82,7 @@ function Playground({ instance }: { instance: PlaygroundInstance }) {
         }
         motionGroup={motionGroup.value}
       />
-      <Box sx={{ position: "relative", flex: 1, minHeight: 0 }}>
-        {renderContent()}
-      </Box>
-    </Stack>
+      <div className="relative min-h-0 flex-1">{renderContent()}</div>
+    </div>
   )
 }

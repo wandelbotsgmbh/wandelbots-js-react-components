@@ -1,4 +1,4 @@
-import Box from "@mui/material/Box"
+import { cn } from "@wandelbots/hui"
 import { JOG_AXES, JOG_DIRECTIONS } from "../jogHandle"
 import { gizmoAxisColors } from "../joggingColors"
 import {
@@ -7,7 +7,12 @@ import {
   overlayKey,
   overlayRef,
 } from "./gizmoShared"
-import { buttonProps, buttonStyle, highlightOf } from "./handleGrip"
+import {
+  BUTTON_CLASS_NAME,
+  buttonProps,
+  gripStyle,
+  highlightOf,
+} from "./handleGrip"
 
 /**
  * The translation handles: a button per direction, which is the bar along
@@ -21,37 +26,33 @@ export function TranslationHandles(props: GizmoHandlesProps) {
   return (
     <>
       {JOG_AXES.map((axis) => (
-        <Box
+        <span
           key={axis}
-          component="span"
           aria-hidden
           ref={overlayRef(
             overlay,
             overlayKey({ axis, direction: "+" }, "label"),
           )}
-          sx={{
-            position: "absolute",
-            transform: "translate(-50%, -50%)",
-            pointerEvents: "none",
-            fontSize: labelFontPx,
-            color: gizmoAxisColors[axis],
-            opacity: disabled ? 0.4 : 1,
-          }}
+          className={cn(
+            "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2",
+            disabled && "opacity-40",
+          )}
+          style={{ fontSize: labelFontPx, color: gizmoAxisColors[axis] }}
         >
           {axis.toUpperCase()}
-        </Box>
+        </span>
       ))}
 
       {JOG_AXES.flatMap((axis) =>
         JOG_DIRECTIONS.map((direction) => {
           const handle = { axis, direction }
           return (
-            <Box
+            <button
               key={overlayKey(handle)}
-              component="button"
               {...buttonProps(handle, props)}
-              sx={{
-                ...buttonStyle(disabled),
+              className={BUTTON_CLASS_NAME}
+              style={{
+                ...gripStyle(disabled),
                 height: gripPx,
                 transformOrigin: "0 50%",
                 borderRadius: `${gripPx / 2}px`,
