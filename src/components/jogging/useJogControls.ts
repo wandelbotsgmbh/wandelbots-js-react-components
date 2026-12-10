@@ -10,8 +10,8 @@ import {
 import { useHold } from "./useHold"
 
 /**
- * The props of a set of jog controls with one control per jog handle (e.g.
- * X+), such as `JoggingGizmo`'s: the controls report, the app jogs
+ * The props that every set of jog controls takes (JoggingGizmo,
+ * JoggingButtons), so an app wires them the same way and can show both
  */
 export type JogControlsProps = {
   /**
@@ -33,7 +33,8 @@ export type JogControlsProps = {
 
 /**
  * Hold-to-jog for a set of jog controls, one per jog handle (e.g. X+): see
- * {@link useHold} for how a hold starts and ends
+ * {@link useHold} for how a hold starts and ends. A change of the motion also
+ * ends it: a translation must not go on as a rotation.
  */
 export function useJogControls({
   motion = "translate",
