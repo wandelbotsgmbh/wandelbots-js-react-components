@@ -15,6 +15,7 @@ import { makeAutoObservable, runInAction } from "mobx"
 import * as THREE from "three"
 import type { Vector3Simple } from "./JoggerConnection"
 import { jointValuesEqual, tcpMotionEqual } from "./motionStateUpdate"
+import { ConnectionAttempt } from "./ConnectionAttempt"
 import {
   cellIdOf,
   createNovaClient,
@@ -45,6 +46,11 @@ const EMPTY_DH_PARAMETER: DHParameter = {
 export type ConnectedMotionGroupOptions = {
   /** Cell id on the Nova instance. Defaults to "cell". */
   cellId?: string
+  /**
+   * Cancels the connection: it then rejects with the signal's reason and
+   * closes the websockets it opened.
+   */
+  signal?: AbortSignal
 }
 
 /**
@@ -52,6 +58,10 @@ export type ConnectedMotionGroupOptions = {
  * API v2 version, not used yet in the components.
  */
 export class ConnectedMotionGroup {
+  /**
+   * Connects all motion groups or none: when one fails, it cancels the
+   * others, disposes the ones that connected and rejects with that error.
+   */
   static async connectMultiple(
     connection: NovaConnection,
     motionGroupIds: string[],
@@ -60,16 +70,42 @@ export class ConnectedMotionGroup {
     // One client of the library for all motion groups
     const nova = createNovaClient(connection)
     const cellId = options.cellId ?? cellIdOf(connection)
-    return Promise.all(
+    const cancel = new AbortController()
+    const { signal } = options
+    signal?.addEventListener("abort", () => cancel.abort(signal.reason), {
+      once: true,
+    })
+    if (signal?.aborted) cancel.abort(signal.reason)
+
+    const results = await Promise.allSettled(
       motionGroupIds.map((motionGroupId) =>
         ConnectedMotionGroup.connect(nova, motionGroupId, {
           ...options,
           cellId,
+          signal: cancel.signal,
+        }).catch((error: unknown) => {
+          cancel.abort(error)
+          throw error
         }),
       ),
     )
+    const connected = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    )
+    const failure = results.find(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    )
+    if (failure) {
+      for (const motionGroup of connected) motionGroup.dispose()
+      throw failure.reason
+    }
+    return connected
   }
 
+  /**
+   * Connects to a motion group. If a step fails or `options.signal` cancels
+   * it, it closes the websockets it opened and rejects.
+   */
   static async connect(
     connection: NovaConnection,
     motionGroupId: string,
@@ -77,14 +113,33 @@ export class ConnectedMotionGroup {
   ) {
     const nova = createNovaClient(connection)
     const cellId = options.cellId ?? cellIdOf(connection) ?? "cell"
+    const attempt = new ConnectionAttempt(nova, options.signal)
+    try {
+      return await ConnectedMotionGroup.connectWith(
+        nova,
+        attempt,
+        cellId,
+        motionGroupId,
+      )
+    } catch (error) {
+      attempt.close()
+      throw error
+    }
+  }
+
+  private static async connectWith(
+    nova: Nova,
+    attempt: ConnectionAttempt,
+    cellId: string,
+    motionGroupId: string,
+  ) {
     const [_motionGroupIndex, controllerId] = motionGroupId.split("@") as [
       string,
       string,
     ]
 
-    const controller = await nova.api.controller.getCurrentRobotControllerState(
-      cellId,
-      controllerId,
+    const controller = await attempt.step(
+      nova.api.controller.getCurrentRobotControllerState(cellId, controllerId),
     )
     const motionGroup = controller?.motion_groups.find(
       (mg) => mg.motion_group === motionGroupId,
@@ -95,12 +150,12 @@ export class ConnectedMotionGroup {
       )
     }
 
-    const motionStateSocket = nova.openReconnectingWebsocket(
+    const motionStateSocket = attempt.openWebsocket(
       `/cells/${cellId}/controllers/${controllerId}/motion-groups/${motionGroupId}/state-stream`,
     )
 
     // Wait for the first message to get the initial state
-    const firstMessage = await motionStateSocket.firstMessage()
+    const firstMessage = await attempt.step(motionStateSocket.firstMessage())
     const initialMotionState = tryParseJson(firstMessage.data)
       ?.result as MotionGroupState
 
@@ -116,18 +171,19 @@ export class ConnectedMotionGroup {
     )
 
     // Check if robot is virtual or physical
-    const config = await nova.api.controller.getRobotController(
-      cellId,
-      controller.controller,
+    const config = await attempt.step(
+      nova.api.controller.getRobotController(cellId, controller.controller),
     )
     const isVirtual = config.configuration.kind === "VirtualController"
 
     // If there's a configured mounting, we need it to show the right
     // position of the robot model
-    const description = await nova.api.motionGroup.getMotionGroupDescription(
-      cellId,
-      controllerId,
-      motionGroup.motion_group,
+    const description = await attempt.step(
+      nova.api.motionGroup.getMotionGroupDescription(
+        cellId,
+        controllerId,
+        motionGroup.motion_group,
+      ),
     )
 
     // Find out what TCPs this motion group has (we need it for jogging)
@@ -142,12 +198,14 @@ export class ConnectedMotionGroup {
     )
 
     // Open the websocket to monitor controller state for e.g. e-stop
-    const controllerStateSocket = nova.openReconnectingWebsocket(
+    const controllerStateSocket = attempt.openWebsocket(
       `/cells/${cellId}/controllers/${controller.controller}/state-stream?response_rate=1000`,
     )
 
     // Wait for the first message to get the initial state
-    const firstControllerMessage = await controllerStateSocket.firstMessage()
+    const firstControllerMessage = await attempt.step(
+      controllerStateSocket.firstMessage(),
+    )
     const initialControllerState = tryParseJson(firstControllerMessage.data)
       ?.result as RobotControllerState
 

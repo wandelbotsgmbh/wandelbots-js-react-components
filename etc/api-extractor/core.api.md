@@ -78,11 +78,9 @@ export class ConnectedMotionGroup {
     get canBeMoved(): boolean;
     // (undocumented)
     readonly cellId: string;
-    // (undocumented)
     static connect(connection: NovaConnection, motionGroupId: string, options?: ConnectedMotionGroupOptions): Promise<ConnectedMotionGroup>;
     // (undocumented)
     connectedJoggingSocket: WebSocket | null;
-    // (undocumented)
     static connectMultiple(connection: NovaConnection, motionGroupIds: string[], options?: ConnectedMotionGroupOptions): Promise<ConnectedMotionGroup[]>;
     // (undocumented)
     readonly controller: RobotControllerState;
@@ -152,6 +150,7 @@ export class ConnectedMotionGroup {
 // @public (undocumented)
 export type ConnectedMotionGroupOptions = {
     cellId?: string;
+    signal?: AbortSignal;
 };
 
 // @public (undocumented)
@@ -487,7 +486,6 @@ export class MotionStreamConnection {
     get motionGroupId(): string;
     // (undocumented)
     readonly motionStateSocket: AutoReconnectingWebsocket;
-    // (undocumented)
     static open(connection: NovaConnection, motionGroupId: string, options?: MotionStreamConnectionOptions): Promise<MotionStreamConnection>;
     // (undocumented)
     rapidlyChangingMotionState: MotionGroupState;
@@ -496,6 +494,7 @@ export class MotionStreamConnection {
 // @public
 export type MotionStreamConnectionOptions = {
     cellId?: string;
+    signal?: AbortSignal;
 };
 
 // @public (undocumented)
