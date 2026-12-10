@@ -1,10 +1,13 @@
-import Button from "@mui/material/Button"
-import Dialog from "@mui/material/Dialog"
-import DialogActions from "@mui/material/DialogActions"
-import DialogContent from "@mui/material/DialogContent"
-import DialogTitle from "@mui/material/DialogTitle"
-import Stack from "@mui/material/Stack"
-import Typography from "@mui/material/Typography"
+import {
+  buttonVariants,
+  cn,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+} from "@wandelbots/hui"
+import { Text } from "../../missing-in-hui/Text"
+
 function getBaseUrl(): string {
   const currentUrl = window.location.href
   return currentUrl.substring(
@@ -22,67 +25,36 @@ export function NoMotionGroupModal({
   ...props
 }: NoMotionGroupModalProps) {
   return (
-    <Dialog
-      aria-labelledby="no-motion-group-modal-title"
-      open={true}
-      fullWidth
-      sx={{
-        "& .MuiModal-backdrop": {
-          backdropFilter: "blur(10px)",
-        },
-        "& .MuiDialog-paper": {
-          "::before": {
-            content: '""',
-            height: "8px",
-            width: "100%",
-            background: "linear-gradient(90deg, #FF0E65 0%, #47D3FF 100%)",
-          },
-          background: "#101629",
-        },
-      }}
-    >
-      <DialogTitle id="no-motion-group-modal-title">
-        No motion group found
-      </DialogTitle>
+    // No onClose: the modal stays until the cell has a motion group. HUI's
+    // default width (xs, 444 px) is the width of the old MUI dialog.
+    <Dialog open={true}>
+      <DialogTitle>No motion group found</DialogTitle>
 
-      <DialogContent
-        sx={{
-          marginTop: "3rem",
-          marginBottom: "1.5rem",
-          textAlign: "center",
-        }}
-      >
-        <Typography color="#fff">Found no devices to connect to.</Typography>
-        <Typography color="#fff">
+      <DialogContent className="mt-12 mb-6 text-center">
+        <Text className="text-white">Found no devices to connect to.</Text>
+        <Text className="text-white">
           Please ensure a motion group has been created.
-        </Typography>
+        </Text>
       </DialogContent>
 
       <DialogActions>
-        <Stack width="100%" maxWidth="300px" margin="auto" marginBottom="2rem">
-          <Button
+        <div className="mx-auto mb-8 flex w-full max-w-[300px] flex-col items-center gap-4">
+          <a
             href={`${baseUrl}/settings`}
-            variant="contained"
-            sx={{
-              borderRadius: "8px",
-              width: "100%",
-            }}
+            className={cn(
+              buttonVariants({ variant: "primary" }),
+              "w-full no-underline",
+            )}
           >
             Go to settings app
-          </Button>
-          <Button
+          </a>
+          <a
             href={`${baseUrl}`}
-            variant="text"
-            sx={{
-              marginTop: "1rem",
-              color: "#fff",
-              textDecoration: "underline",
-              fontSize: "0.75rem",
-            }}
+            className={cn(buttonVariants({ variant: "link" }), "text-xs")}
           >
             Back to Homescreen
-          </Button>
-        </Stack>
+          </a>
+        </div>
       </DialogActions>
     </Dialog>
   )

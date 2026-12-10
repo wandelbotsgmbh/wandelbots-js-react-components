@@ -4,15 +4,12 @@
 
 ```ts
 
-import { AppBarProps } from '@mui/material/AppBar';
 import type { ComponentType } from 'react';
 import type { i18n as i18n_2 } from 'i18next';
 import { JSX } from 'react/jsx-runtime';
 import { ReactNode } from 'react';
 import { Ref } from 'react';
 import type { SVGProps } from 'react';
-import type { SxProps } from '@mui/material/styles';
-import type { Theme } from '@mui/material/styles';
 
 // @public
 export function addRecentSearch(storage: RecentSearchesStorage, query: string, options?: RecentSearchesOptions): string[];
@@ -308,17 +305,20 @@ export interface NovaController {
 export function NovaHeader(input: NovaHeaderProps): JSX.Element;
 
 // @public
+export type NovaHeaderPosition = "static" | "relative" | "fixed" | "absolute" | "sticky";
+
+// @public
 export interface NovaHeaderProps {
     readonly appIcon?: ReactNode;
     readonly appName?: string;
     readonly apps: readonly NovaApp[];
+    readonly className?: string;
     readonly currentApp?: string;
     readonly end?: ReactNode;
     readonly homeHref?: string | null;
     readonly onNavigate?: NavigateFunction;
-    readonly position?: AppBarProps["position"];
+    readonly position?: NovaHeaderPosition;
     readonly search?: ReactNode;
-    readonly sx?: SxProps<Theme>;
 }
 
 // @public
@@ -344,6 +344,7 @@ export interface NovaSearchFieldHandle {
 
 // @public
 export interface NovaSearchFieldProps extends NovaSearchOptions {
+    readonly className?: string;
     readonly listWidth?: number;
     readonly onNavigate?: NavigateFunction;
     readonly onOpenChange?: (open: boolean) => void;
@@ -352,7 +353,6 @@ export interface NovaSearchFieldProps extends NovaSearchOptions {
     readonly placement?: "bottom-start" | "bottom" | "right-start";
     readonly ref?: Ref<NovaSearchFieldHandle>;
     readonly shortcut?: boolean;
-    readonly sx?: SxProps<Theme>;
 }
 
 // @public

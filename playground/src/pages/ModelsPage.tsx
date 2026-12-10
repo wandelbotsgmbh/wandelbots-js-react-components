@@ -1,12 +1,4 @@
-import Box from "@mui/material/Box"
-import FormControlLabel from "@mui/material/FormControlLabel"
-import List from "@mui/material/List"
-import ListItemButton from "@mui/material/ListItemButton"
-import ListItemText from "@mui/material/ListItemText"
-import Stack from "@mui/material/Stack"
-import Switch from "@mui/material/Switch"
-import Typography from "@mui/material/Typography"
-import { AdornedTextField } from "@wandelbots/mui"
+import { cn, Switch } from "@wandelbots/hui"
 import {
   type DHParameter,
   JointTypeEnum,
@@ -20,6 +12,8 @@ import {
   SupportedRobotExact,
 } from "@wandelbots/wandelbots-js-react-components"
 import { useEffect, useRef, useState } from "react"
+import { Text } from "../../../src/missing-in-hui/Text"
+import { TextField } from "../../../src/missing-in-hui/TextField"
 import { useAsync } from "../connections"
 import type { PlaygroundInstance } from "../instance"
 import { FitCamera, ViewPanel, Viewport } from "../scene"
@@ -47,7 +41,7 @@ export function ModelsPage({ instance, motionGroup }: PageProps) {
   )
 
   // Shows the selected model in the list: in the center at the start
-  const selectedItem = useRef<HTMLDivElement>(null)
+  const selectedItem = useRef<HTMLButtonElement>(null)
   const scrolledOnce = useRef(false)
   useEffect(() => {
     if (!model || !selectedItem.current) return
@@ -58,51 +52,46 @@ export function ModelsPage({ instance, motionGroup }: PageProps) {
   }, [model])
 
   return (
-    <Stack direction="row" sx={{ position: "absolute", inset: 0 }}>
-      <Stack
-        sx={{
-          width: 320,
-          flexShrink: 0,
-          borderRight: 1,
-          borderColor: "divider",
-          bgcolor: "background.paper",
-        }}
-      >
-        <Stack gap={1} sx={{ p: 2 }}>
-          <AdornedTextField
-            adornedSize="small"
+    <div className="absolute inset-0 flex flex-row">
+      <div className="flex w-[320px] shrink-0 flex-col border-0 border-r border-solid border-border bg-background">
+        <div className="box-border flex flex-col gap-2 p-4">
+          <TextField
             label="Filter"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            fullWidth
           />
-          <Typography variant="body2" color="text.secondary">
+          <Text variant="body2" tone="secondary">
             {models.value
               ? `${shownNames.length} of ${modelNames.length} models`
               : "Loading the models..."}
-          </Typography>
-        </Stack>
-        <List dense sx={{ flex: 1, overflowY: "auto" }}>
+          </Text>
+        </div>
+        <div className="box-border flex flex-1 flex-col overflow-y-auto py-1">
           {shownNames.map((name) => (
-            <ListItemButton
+            <button
+              type="button"
               key={name}
               ref={name === model ? selectedItem : undefined}
-              selected={name === model}
               onClick={() => setSelectedModel(name)}
+              className={cn(
+                "box-border w-full shrink-0 cursor-pointer appearance-none border-0 bg-transparent px-4 py-2 text-left text-sm leading-[1.43] text-foreground [font-family:inherit] outline-none hover:bg-accent focus-visible:bg-accent",
+                name === model &&
+                  "bg-menu-item-selected hover:bg-menu-item-selected",
+              )}
             >
-              <ListItemText primary={name} />
-            </ListItemButton>
+              {name}
+            </button>
           ))}
-        </List>
-      </Stack>
-      <Box sx={{ position: "relative", flex: 1, minWidth: 0 }}>
+        </div>
+      </div>
+      <div className="relative min-w-0 flex-1">
         {model ? (
           <ModelView key={model} instance={instance} model={model} />
         ) : (
           <LoadingCover message="Loading the models" error={models.error} />
         )}
-      </Box>
-    </Stack>
+      </div>
+    </div>
   )
 }
 
@@ -153,25 +142,22 @@ function ModelView({
         </FitCamera>
       </Viewport>
       <ViewPanel>
-        <Typography variant="subtitle2">{model}</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Text variant="subtitle2">{model}</Text>
+        <Text variant="body2" tone="secondary">
           {KIND_TEXTS[shown.kind]}, {shown.dhParameters.length} joints, in its{" "}
           {shown.homeJoints
             ? "home joints"
             : "zero joints (the instance has no home joints)"}
-        </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={exact}
-              onChange={(event) => setExact(event.target.checked)}
-            />
-          }
+        </Text>
+        <Switch
+          checked={exact}
+          onCheckedChange={setExact}
           label={
             shown.kind === "linear axis"
               ? "Exact (SupportedLinearAxisExact)"
               : "Exact (SupportedRobotExact)"
           }
+          labelPlacement="end"
         />
       </ViewPanel>
     </>

@@ -1,10 +1,9 @@
-import Box from "@mui/material/Box"
-import Typography from "@mui/material/Typography"
 import { Canvas } from "@react-three/fiber"
 import { type RefObject, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Quaternion } from "three"
 import { externalizeComponent } from "../../../externalizeComponent"
+import { Text } from "../../../missing-in-hui/Text"
 import {
   useWebGLRenderer,
   type WebGLUnavailableContext,
@@ -156,40 +155,29 @@ export const JoggingGizmo = externalizeComponent(
     const radius = gizmoRadiusPx(size, motion)
 
     return (
-      <Box
+      <div
         ref={box}
-        sx={{
-          width: "100%",
-          height: "100%",
-          minWidth: 0,
-          minHeight: 0,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
+        className="flex size-full min-h-0 min-w-0 items-center justify-center"
       >
         {unavailable ? (
-          <Typography
+          <Text
             data-testid="jogging-gizmo-unavailable"
             variant="body2"
-            color="text.secondary"
-            textAlign="center"
+            tone="secondary"
+            className="text-center"
           >
             {t("JoggingGizmo.WebGLUnavailable.lb")}
-          </Typography>
+          </Text>
         ) : (
-          <Box
+          <div
             data-testid="jogging-gizmo"
-            // Inline: the size changes with every step of a resize
+            // Inline: the size changes with every step of a resize.
+            // `isolate` keeps the z-indexes of the handles inside the gizmo:
+            // without it, they would lie over the app's own elements that
+            // cover the gizmo (e.g. a sticky header), and a press there would
+            // jog
             style={{ width: size, height: size }}
-            sx={{
-              position: "relative",
-              flexShrink: 0,
-              // Keeps the z-indexes of the handles inside the gizmo: without
-              // it, they would lie over the app's own elements that cover the
-              // gizmo (e.g. a sticky header), and a press there would jog
-              isolation: "isolate",
-            }}
+            className="relative isolate shrink-0"
           >
             <Canvas
               orthographic
@@ -230,9 +218,9 @@ export const JoggingGizmo = externalizeComponent(
               label={label}
               overlay={overlay}
             />
-          </Box>
+          </div>
         )}
-      </Box>
+      </div>
     )
   },
 )

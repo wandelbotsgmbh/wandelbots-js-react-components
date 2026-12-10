@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { resolve } from "node:path"
 import { defineConfig, type Plugin, type ProxyOptions } from "vite"
@@ -60,6 +61,10 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    // The Tailwind classes of the library (src/) and of the playground, from
+    // src/styles.css and playground/src/playground.css: a new class in src/
+    // works at once
+    tailwindcss(),
     // The same SVG imports as the library build (vite.config.ts)
     svgr({
       svgrOptions: {

@@ -1,4 +1,4 @@
-import Box from "@mui/material/Box"
+import { cn } from "@wandelbots/hui"
 import { Fragment } from "react"
 import { JOG_AXES, JOG_DIRECTIONS } from "../jogHandle"
 import {
@@ -10,8 +10,8 @@ import {
   overlayRef,
 } from "./gizmoShared"
 import {
+  BUTTON_CLASS_NAME,
   buttonProps,
-  buttonStyle,
   gripProps,
   gripStyle,
   highlightOf,
@@ -34,58 +34,34 @@ export function RotationHandles(props: GizmoHandlesProps) {
       return (
         <Fragment key={overlayKey(handle)}>
           {/* The highlight of the whole band, drawn once */}
-          <Box
-            component="span"
+          <span
             aria-hidden
             ref={overlayRef(overlay, overlayKey(handle, "halo"))}
-            sx={{
-              ...band,
-              pointerEvents: "none",
-              background: highlightOf(handle, props),
-            }}
+            className="pointer-events-none"
+            style={{ ...band, background: highlightOf(handle, props) }}
           />
           {HALVES.map((half) => (
-            <Box
+            <span
               key={half}
-              component="span"
               aria-hidden
               ref={overlayRef(overlay, overlayKey(handle, half))}
               {...grip}
-              sx={{ ...band, ...gripStyle(disabled) }}
+              style={{ ...band, ...gripStyle(disabled) }}
             />
           ))}
-          <Box
-            component="button"
+          <button
             {...buttonProps(handle, props)}
-            sx={{
-              ...buttonStyle(disabled),
-              width: gripPx,
-              height: gripPx,
-              transform: "translate(-50%, -50%)",
-              borderRadius: "50%",
-              background: "transparent",
-              // Where the arc has a band, the ring below goes around it
-              "&[data-band='shown']:focus-visible": { outline: "none" },
-            }}
+            // Where the arc has a band, the ring below goes around it
+            className={cn(
+              BUTTON_CLASS_NAME,
+              "-translate-1/2 rounded-full bg-transparent data-[band=shown]:focus-visible:outline-none",
+            )}
+            style={{ ...gripStyle(disabled), width: gripPx, height: gripPx }}
           />
           {/* The keyboard's focus ring around the band: right after the button */}
-          <Box
-            component="svg"
-            aria-hidden
-            sx={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              overflow: "visible",
-              pointerEvents: "none",
-              display: "none",
-              zIndex: 100,
-              color: "primary.main",
-              "button[data-band='shown']:focus-visible + &": {
-                display: "block",
-              },
-            }}
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[100] hidden size-full overflow-visible text-primary [button[data-band=shown]:focus-visible+&]:block"
           >
             <path
               ref={overlayRef(overlay, overlayKey(handle, "focus"))}
@@ -94,7 +70,7 @@ export function RotationHandles(props: GizmoHandlesProps) {
               strokeWidth={2}
               strokeLinejoin="round"
             />
-          </Box>
+          </svg>
         </Fragment>
       )
     }),

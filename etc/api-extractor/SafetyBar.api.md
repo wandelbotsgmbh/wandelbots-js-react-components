@@ -6,8 +6,15 @@
 
 import { JSX } from 'react/jsx-runtime';
 import type { OperationMode } from '@wandelbots/nova-js/v2';
-import type { PopoverOrigin } from '@mui/material/Popover';
 import type { SafetyStateType } from '@wandelbots/nova-js/v2';
+
+// @public
+export interface PopoverOrigin {
+    // (undocumented)
+    horizontal: "left" | "center" | "right" | number;
+    // (undocumented)
+    vertical: "top" | "center" | "bottom" | number;
+}
 
 // @public (undocumented)
 const SafetyBar: ((input: SafetyBarProps) => JSX.Element) & {
@@ -18,7 +25,6 @@ export default SafetyBar;
 
 // @public (undocumented)
 export interface SafetyBarProps {
-    // (undocumented)
     anchorOrigin?: PopoverOrigin;
     // (undocumented)
     compact?: boolean;
@@ -30,7 +36,6 @@ export interface SafetyBarProps {
     operationMode: OperationMode;
     // (undocumented)
     safetyState: SafetyStateType;
-    // (undocumented)
     transformOrigin?: PopoverOrigin;
 }
 

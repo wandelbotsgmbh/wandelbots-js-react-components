@@ -1,8 +1,3 @@
-import { useTheme } from "@mui/material/styles"
-import Divider from "@mui/material/Divider"
-import Stack from "@mui/material/Stack"
-import ToggleButton from "@mui/material/ToggleButton"
-import Typography from "@mui/material/Typography"
 import {
   degreesToRadians,
   radiansToDegrees,
@@ -16,6 +11,9 @@ import YAxisIcon from "../../icons/axis-y.svg"
 import ZAxisIcon from "../../icons/axis-z.svg"
 import RotationIcon from "../../icons/rotation.svg"
 import type { Vector3Simple } from "../../lib/JoggerConnection"
+import { Divider } from "../../missing-in-hui/Divider"
+import { Text } from "../../missing-in-hui/Text"
+import { ToggleGroup, ToggleGroupItem } from "../../missing-in-hui/ToggleGroup"
 import { JoggingCartesianAxisControl } from "./JoggingCartesianAxisControl"
 import { cartesianAxisColors } from "./joggingColors"
 import { JoggingJointLimitDetector } from "./JoggingJointLimitDetector"
@@ -26,7 +24,6 @@ import type {
   JoggingDirection,
   JoggingStore,
 } from "./JoggingStore"
-import { JoggingToggleButtonGroup } from "./JoggingToggleButtonGroup"
 import { JoggingVelocitySlider } from "./JoggingVelocitySlider"
 import { StreamStateSection } from "./StreamStateSection"
 
@@ -45,14 +42,10 @@ export const JoggingCartesianTab = observer(
     children?: React.ReactNode
   }) => {
     const { t } = useTranslation()
-    const theme = useTheme()
     // Counts the presses of continuous jogging (see startCartesianJogging)
     const jogPress = useRef(0)
 
-    function onMotionTypeChange(
-      _event: React.MouseEvent<HTMLElement>,
-      newMotionType: string,
-    ) {
+    function onMotionTypeChange(newMotionType: string) {
       if (newMotionType === "translate" || newMotionType === "rotate")
         store.setSelectedCartesianMotionType(newMotionType)
     }
@@ -178,14 +171,13 @@ export const JoggingCartesianTab = observer(
     }
 
     return (
-      <Stack
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+      <div
         data-testid="jogging-cartesian-tab"
         aria-label="jogging-cartesian-tab"
-        flexGrow={1}
-        gap={2}
-        sx={{ padding: "18px 24px" }}
+        className="box-border flex grow flex-col gap-4 px-6 py-[18px]"
       >
-        <Stack gap={2}>
+        <div className="flex flex-col gap-4">
           <JoggingOptions
             store={store}
             useDegree={store.selectedCartesianMotionType === "rotate"}
@@ -197,37 +189,25 @@ export const JoggingCartesianTab = observer(
           />
 
           <Divider />
-        </Stack>
+        </div>
 
-        <Stack
-          //maxWidth="296px"
-          marginLeft="auto"
-          marginRight="auto"
-          gap="24px"
-          justifyContent="center"
-          sx={{ flexGrow: "1" }}
-        >
-          <Stack
-            alignItems="center"
-            justifyContent="center"
-            gap="24px"
-            sx={{ flexGrow: 1 }}
-          >
+        <div className="mx-auto flex grow flex-col justify-center gap-6">
+          <div className="flex grow flex-col items-center justify-center gap-6">
             {/* Translate or rotate toggle */}
-            <JoggingToggleButtonGroup
+            <ToggleGroup
+              variant="segmented"
               value={store.selectedCartesianMotionType}
-              onChange={onMotionTypeChange}
-              exclusive
+              onValueChange={onMotionTypeChange}
               aria-label={t("Jogging.Cartesian.MotionType.lb")}
-              sx={{ justifyContent: "center" }}
+              className="justify-center"
             >
-              <ToggleButton value="translate">
+              <ToggleGroupItem value="translate">
                 {t("Jogging.Cartesian.Translation.bt")}
-              </ToggleButton>
-              <ToggleButton value="rotate">
+              </ToggleGroupItem>
+              <ToggleGroupItem value="rotate">
                 {t("Jogging.Cartesian.Rotation.bt")}
-              </ToggleButton>
-            </JoggingToggleButtonGroup>
+              </ToggleGroupItem>
+            </ToggleGroup>
 
             {/* Cartesian translate jogging */}
             {store.selectedCartesianMotionType === "translate" &&
@@ -246,16 +226,13 @@ export const JoggingCartesianTab = observer(
                   label={
                     <>
                       {axis.icon}
-                      <Typography
-                        sx={{
-                          fontSize: "24px",
-                          color:
-                            axis.colors?.labelColor ??
-                            theme.palette.text.primary,
-                        }}
+                      <Text
+                        as="span"
+                        className="text-2xl text-foreground"
+                        style={{ color: axis.colors?.labelColor }}
                       >
                         {axis.id.toUpperCase()}
-                      </Typography>
+                      </Text>
                     </>
                   }
                   getDisplayedValue={() =>
@@ -292,16 +269,13 @@ export const JoggingCartesianTab = observer(
                   label={
                     <>
                       <RotationIcon />
-                      <Typography
-                        sx={{
-                          fontSize: "24px",
-                          color:
-                            axis.colors?.labelColor ??
-                            theme.palette.text.primary,
-                        }}
+                      <Text
+                        as="span"
+                        className="text-2xl text-foreground"
+                        style={{ color: axis.colors?.labelColor }}
                       >
                         {axis.id.toUpperCase()}
-                      </Typography>
+                      </Text>
                     </>
                   }
                   getDisplayedValue={() =>
@@ -320,8 +294,8 @@ export const JoggingCartesianTab = observer(
                   stopJogging={stopJogging}
                 />
               ))}
-          </Stack>
-        </Stack>
+          </div>
+        </div>
 
         {/* Show message if joint limits reached */}
         <JoggingJointLimitDetector store={store} />
@@ -334,7 +308,7 @@ export const JoggingCartesianTab = observer(
         {/* Custom content */}
 
         {children}
-      </Stack>
+      </div>
     )
   },
 )

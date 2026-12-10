@@ -7,6 +7,7 @@
 import { AutoReconnectingWebsocket } from '@wandelbots/nova-js';
 import { Collider } from '@wandelbots/nova-js/v2';
 import type { CollisionSetup } from '@wandelbots/nova-js/v2';
+import { ComponentProps } from 'react';
 import { CoordinateSystem } from '@wandelbots/nova-js/v2';
 import type { DHParameter } from '@wandelbots/nova-js/v2';
 import { Dictionary } from 'lodash';
@@ -19,17 +20,14 @@ import type { LimitRange } from '@wandelbots/nova-js/v2';
 import { MotionGroupDescription } from '@wandelbots/nova-js/v2';
 import type { MotionGroupState } from '@wandelbots/nova-js/v2';
 import type { OperationMode } from '@wandelbots/nova-js/v2';
-import type { PopoverOrigin } from '@mui/material/Popover';
 import { Pose } from '@wandelbots/nova-js/v2';
 import { Quaternion } from 'three';
-import { default as React_2 } from 'react';
+import type { default as React_2 } from 'react';
 import { ReactNode } from 'react';
 import { RefObject } from 'react';
 import type { RobotControllerState } from '@wandelbots/nova-js/v2';
 import { RobotTcp } from '@wandelbots/nova-js/v2';
 import type { SafetyStateType } from '@wandelbots/nova-js/v2';
-import Stack from '@mui/material/Stack';
-import { SxProps } from '@mui/material/styles';
 import * as THREE from 'three';
 import type { ThreeElements } from '@react-three/fiber';
 
@@ -45,7 +43,7 @@ export type AppHeaderProps = {
     apps?: AppItem[];
     onAppSelect?: (app: AppItem) => void;
     disabled?: boolean;
-    sx?: SxProps;
+    className?: string;
 };
 
 // @public (undocumented)
@@ -357,7 +355,7 @@ export type JoggingPanelProps = {
     onSetup?: (store: JoggingStore) => void;
     children?: React.ReactNode;
     locked?: boolean;
-    sx?: SxProps;
+    className?: string;
     store?: JoggingStore;
 };
 
@@ -628,6 +626,14 @@ export type NovaConnection = string | {
     readonly accessToken?: string | null;
 };
 
+// @public
+export interface PopoverOrigin {
+    // (undocumented)
+    horizontal: "left" | "center" | "right" | number;
+    // (undocumented)
+    vertical: "top" | "center" | "bottom" | number;
+}
+
 // @public (undocumented)
 export function poseEqual(oldTcp: Pose | undefined, newTcp: Pose | undefined, changeDeltaThreshold: number): boolean;
 
@@ -661,7 +667,6 @@ export const SafetyBar: ((input: SafetyBarProps) => JSX.Element) & {
 
 // @public (undocumented)
 export interface SafetyBarProps {
-    // (undocumented)
     anchorOrigin?: PopoverOrigin;
     // (undocumented)
     compact?: boolean;
@@ -673,7 +678,6 @@ export interface SafetyBarProps {
     operationMode: OperationMode;
     // (undocumented)
     safetyState: SafetyStateType;
-    // (undocumented)
     transformOrigin?: PopoverOrigin;
 }
 

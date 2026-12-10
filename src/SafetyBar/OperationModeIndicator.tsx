@@ -1,5 +1,3 @@
-import { useTheme } from "@mui/material/styles"
-import type { PopoverOrigin } from "@mui/material/Popover"
 import type { OperationMode } from "@wandelbots/nova-js/v2"
 import { observer } from "mobx-react-lite"
 import { useId } from "react"
@@ -8,6 +6,7 @@ import OperationModeAutomaticIcon from "./icons/operation-mode-automatic.svg"
 import OperationModeErrorIcon from "./icons/operation-mode-error.svg"
 import OperationModeManualIcon from "./icons/operation-mode-manual.svg"
 import { IndicatorWithExplanation } from "./IndicatorWithExplanation"
+import type { PopoverOrigin } from "./popoverOrigin"
 
 interface OperationModeIndicatorProps {
   operationMode: OperationMode
@@ -24,7 +23,6 @@ export const OperationModeIndicator = observer(
     compact,
   }: OperationModeIndicatorProps) => {
     const { t } = useTranslation()
-    const theme = useTheme()
     const componentId = useId()
 
     switch (operationMode) {
@@ -36,7 +34,7 @@ export const OperationModeIndicator = observer(
             title={t("SafetyBar.OperationMode.ti")}
             name={t("SafetyBar.OperationMode.Automatic.ti")}
             label={compact ? null : t("SafetyBar.OperationMode.Automatic.ti")}
-            color={theme.palette.text.secondary}
+            colorClassName="text-muted-foreground"
             explanation={
               <Trans i18nKey="SafetyBar.OperationMode.Auto.Explanation.lb">
                 The robot controller is in automatic operation mode. Automated
@@ -54,7 +52,7 @@ export const OperationModeIndicator = observer(
           <IndicatorWithExplanation
             id={`operation-mode-manual-${componentId}`}
             icon={OperationModeManualIcon}
-            color={theme.palette.warning.main}
+            colorClassName="text-warning"
             title={t("SafetyBar.OperationMode.ti")}
             name={t("SafetyBar.OperationMode.Manual.lb")}
             label={compact ? null : t("SafetyBar.OperationMode.Manual.lb")}
@@ -76,7 +74,7 @@ export const OperationModeIndicator = observer(
           <IndicatorWithExplanation
             id={`operation-mode-error-${componentId}`}
             icon={OperationModeErrorIcon}
-            color={theme.palette.warning.main}
+            colorClassName="text-warning"
             title={t("SafetyBar.OperationMode.ti")}
             name={t("SafetyBar.OperationMode.Error.lb")}
             label={compact ? null : t("SafetyBar.OperationMode.Error.lb")}

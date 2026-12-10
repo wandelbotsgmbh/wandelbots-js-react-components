@@ -1,10 +1,8 @@
-import Box from "@mui/material/Box"
-import CircularProgress from "@mui/material/CircularProgress"
-import Stack from "@mui/material/Stack"
-import Typography from "@mui/material/Typography"
-import { capitalize } from "@mui/material/utils"
+import { cn } from "@wandelbots/hui"
 import { lowerFirst } from "lodash-es"
 import { useEffect, useState } from "react"
+import { CircularProgress } from "../missing-in-hui/Progress"
+import { Text, textVariants } from "../missing-in-hui/Text"
 import { makeErrorMessage } from "./utils/errorHandling"
 
 export const LoadingCover = (props: {
@@ -25,13 +23,7 @@ export const LoadingCover = (props: {
   })
 
   return (
-    <Stack
-      width="100%"
-      height="100%"
-      alignItems="center"
-      justifyContent="center"
-      sx={{ color: "text.primary" }}
-    >
+    <div className="flex size-full flex-col items-center justify-center text-foreground">
       {props.error ? (
         <LoadingErrorMessage
           loadingMessage={props.message}
@@ -39,23 +31,21 @@ export const LoadingCover = (props: {
         />
       ) : (
         <>
-          <CircularProgress sx={{ mb: 3 }} />
-          {!!props.message && (
-            <Typography variant="body1">{props.message}</Typography>
-          )}
-          <Typography
+          <CircularProgress className="mb-6" />
+          {!!props.message && <Text variant="body1">{props.message}</Text>}
+          <Text
             variant="body2"
-            sx={{
-              visibility: showSlowLoadingMessage ? "visible" : "hidden",
-              mt: 2,
-              color: "text.secondary",
-            }}
+            tone="secondary"
+            className={cn(
+              "mt-4",
+              showSlowLoadingMessage ? "visible" : "invisible",
+            )}
           >
             {"This is taking longer than expected..."}
-          </Typography>
+          </Text>
         </>
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -67,36 +57,23 @@ export const LoadingErrorMessage = (props: {
   const stack = props.error instanceof Error ? props.error.stack : null
 
   return (
-    <Stack
-      sx={{
-        maxHeight: "100%",
-        maxWidth: "min(100%, 800px)",
-        p: 2,
-        overflow: "auto",
-        color: "error.main",
-      }}
-    >
-      <Typography variant="body1">
+    <div className="box-border flex max-h-full max-w-[min(100%,800px)] flex-col overflow-auto p-4 text-destructive">
+      <Text variant="body1">
         {(props.loadingMessage
-          ? `Error while ${lowerFirst(capitalize(props.loadingMessage))} - `
+          ? `Error while ${lowerFirst(props.loadingMessage)} - `
           : "") + errorMessage}
-      </Typography>
+      </Text>
       {stack && (
-        <Box
-          component="pre"
-          sx={{
-            typography: "body2",
-            fontFamily: "monospace",
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-            mt: 2,
-            pb: 6,
-          }}
+        <pre
+          className={cn(
+            textVariants({ variant: "body2" }),
+            "mt-4 pb-12 [font-family:var(--wb-font-family-mono)] break-words whitespace-pre-wrap",
+          )}
         >
           {stack}
-        </Box>
+        </pre>
       )}
-    </Stack>
+    </div>
   )
 }
 

@@ -1,0 +1,30 @@
+/*
+ * The base style of the playground, instead of MUI's CssBaseline: the
+ * background, the text color and the font of the design system. The first
+ * CSS file of main.tsx, so that it also sets the order of the CSS layers:
+ * HUI's CSS has no layer `base`, and a layer `base` that comes after it would
+ * win over the utilities.
+ */
+@layer properties, theme, base, components, utilities;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--wb-font-family-body);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The popups of Base UI (in portals of the body) stay above the page */
+  #root {
+    isolation: isolate;
+  }
+}

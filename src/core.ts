@@ -1,9 +1,4 @@
-// Core components without heavy dependencies (Three.js, Monaco, MUI X)
-
-// Side-effect import: loads the MUI theme augmentation of the Nova design
-// system (`palette.tertiary`, `palette.backgroundPaperElevation` and
-// `paletteExt`), which the components read from the theme.
-import "@wandelbots/mui"
+// Core components without heavy dependencies (Three.js)
 
 export * from "./components/AppHeader"
 export * from "./components/jogging/JoggingCartesianAxisControl"

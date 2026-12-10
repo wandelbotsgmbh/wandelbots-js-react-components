@@ -1,11 +1,10 @@
-import { useTheme } from "@mui/material/styles"
-import type { PopoverOrigin } from "@mui/material/Popover"
 import { observer } from "mobx-react-lite"
 import { useId } from "react"
 import { Trans, useTranslation } from "react-i18next"
 import ControllerTypePhysicalIcon from "./icons/controller-type-physical.svg"
 import ControllerTypeVirtualIcon from "./icons/controller-type-virtual.svg"
 import { IndicatorWithExplanation } from "./IndicatorWithExplanation"
+import type { PopoverOrigin } from "./popoverOrigin"
 
 interface ControllerTypeIndicatorProps {
   isVirtual: boolean
@@ -23,7 +22,6 @@ export const ControllerTypeIndicator = observer(
     transformOrigin,
     compact,
   }: ControllerTypeIndicatorProps) => {
-    const theme = useTheme()
     const componentId = useId()
     const { t } = useTranslation()
 
@@ -32,7 +30,7 @@ export const ControllerTypeIndicator = observer(
         <IndicatorWithExplanation
           id={`motion-group-virtual-${componentId}`}
           icon={ControllerTypeVirtualIcon}
-          color={theme.palette.tertiary.main}
+          colorClassName="text-tertiary"
           name={t("SafetyBar.ControllerType.Virtual.lb")}
           label={compact ? null : t("SafetyBar.ControllerType.Virtual.lb")}
           explanation={
@@ -57,7 +55,7 @@ export const ControllerTypeIndicator = observer(
       <IndicatorWithExplanation
         id={`motion-group-physical-${componentId}`}
         icon={ControllerTypePhysicalIcon}
-        color={theme.palette.primary.main}
+        colorClassName="text-primary"
         name={t("SafetyBar.ControllerType.Physical.lb")}
         label={compact ? null : t("SafetyBar.ControllerType.Physical.lb")}
         explanation={

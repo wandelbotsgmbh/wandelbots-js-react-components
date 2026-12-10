@@ -1,9 +1,10 @@
-import Box from "@mui/material/Box"
-import Stack from "@mui/material/Stack"
-import { useTheme } from "@mui/material/styles"
 import { Bounds, OrbitControls, useBounds } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { ElevationCard } from "@wandelbots/mui"
+import {
+  ZeroGravityBackgroundPaperElevation1,
+  ZeroGravityBackgroundPaperElevation11,
+  ZeroGravityBackgroundPaperElevation16,
+} from "@wandelbots/design-tokens"
 import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import {
   type ConnectedMotionGroup,
@@ -18,17 +19,21 @@ import {
   useContext,
   useState,
 } from "react"
+import { Card } from "../../src/missing-in-hui/Card"
+
+/**
+ * The colors of the 3D view, from the design tokens: the background of the
+ * page (HUI's --background) and the paper elevations of the grid
+ */
+const VIEW_BACKGROUND = ZeroGravityBackgroundPaperElevation1
+const GRID_COLOR = ZeroGravityBackgroundPaperElevation11
+const GRID_CENTER_COLOR = ZeroGravityBackgroundPaperElevation16
 
 /** FitCamera calls it when a model is drawn (see Viewport) */
 const ModelDrawnContext = createContext(() => {})
 
 /** A 3D view that fills its parent, with the light of PresetEnvironment */
 export function Viewport({ children }: { children: ReactNode }) {
-  const theme = useTheme()
-  const gridColor =
-    theme.palette.backgroundPaperElevation?.[11] ?? theme.palette.grey[700]
-  const gridCenterColor =
-    theme.palette.backgroundPaperElevation?.[16] ?? theme.palette.grey[500]
   const [modelDrawn, setModelDrawn] = useState(false)
   const onModelDrawn = useCallback(() => setModelDrawn(true), [])
 
@@ -43,9 +48,9 @@ export function Viewport({ children }: { children: ReactNode }) {
       camera={{ position: [2, 1.5, 2], fov: 35 }}
     >
       <ModelDrawnContext.Provider value={onModelDrawn}>
-        <color attach="background" args={[theme.palette.background.default]} />
+        <color attach="background" args={[VIEW_BACKGROUND]} />
         <PresetEnvironment />
-        <gridHelper args={[10, 20, gridCenterColor, gridColor]} />
+        <gridHelper args={[10, 20, GRID_CENTER_COLOR, GRID_COLOR]} />
         <OrbitControls makeDefault />
         {children}
       </ModelDrawnContext.Provider>
@@ -128,39 +133,20 @@ export function ViewWithSidePanel({
   panel: ReactNode
 }) {
   return (
-    <Stack direction="row" sx={{ position: "absolute", inset: 0 }}>
-      <Box sx={{ position: "relative", flex: 1, minWidth: 0 }}>{view}</Box>
-      <Box
-        sx={{
-          position: "relative",
-          width: 420,
-          flexShrink: 0,
-          overflowY: "auto",
-          borderLeft: 1,
-          borderColor: "divider",
-          bgcolor: "background.paper",
-        }}
-      >
+    <div className="absolute inset-0 flex flex-row">
+      <div className="relative min-w-0 flex-1">{view}</div>
+      <div className="relative w-[420px] shrink-0 overflow-y-auto border-0 border-l border-solid border-border bg-background">
         {panel}
-      </Box>
-    </Stack>
+      </div>
+    </div>
   )
 }
 
 /** A small panel over the 3D view, for its switches and notes */
 export function ViewPanel({ children }: { children: ReactNode }) {
   return (
-    <ElevationCard
-      sx={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        m: 2,
-        p: 2,
-        maxWidth: 380,
-      }}
-    >
-      <Stack gap={1}>{children}</Stack>
-    </ElevationCard>
+    <Card className="absolute top-0 left-0 m-4 max-w-[380px] p-4">
+      <div className="flex flex-col gap-2">{children}</div>
+    </Card>
   )
 }

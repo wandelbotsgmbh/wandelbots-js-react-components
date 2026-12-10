@@ -1,43 +1,27 @@
-import Alert from "@mui/material/Alert"
-import AlertTitle from "@mui/material/AlertTitle"
-import Backdrop from "@mui/material/Backdrop"
-import Button from "@mui/material/Button"
-import Stack from "@mui/material/Stack"
+import { Button } from "@wandelbots/hui"
 import { observer } from "mobx-react-lite"
 import { useTranslation } from "react-i18next"
+import { Alert } from "../../missing-in-hui/Alert"
 import type { JoggingStore } from "./JoggingStore"
 
 export const JoggingBlocked = observer(({ store }: { store: JoggingStore }) => {
   const { t } = useTranslation()
 
   return (
-    <Backdrop
+    // Over the whole panel (the panel is `relative`)
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+    <div
       data-testid="jogging-blocked"
       aria-label="jogging-blocked"
-      open={true}
-      sx={{
-        position: "absolute",
-        zIndex: (theme) => theme.zIndex.drawer + 1,
-        color: "#fff",
-        background: "rgba(15, 15, 15, 0.88)",
-        justifyContent: "flex-start",
-        alignItems: "flex-start",
-      }}
+      className="absolute inset-0 z-[1201] flex items-start justify-start bg-[rgba(15,15,15,0.88)] text-white"
     >
-      <Stack sx={{ m: 2, width: "100%" }}>
-        <Alert severity="error" sx={{ mb: 2 }}>
-          <AlertTitle>{t("Jogging.Blocked.ti")}</AlertTitle>
-          {t("Jogging.Blocked.lb")}
-        </Alert>
+      <div className="m-4 flex w-full flex-col gap-4">
+        <Alert title={t("Jogging.Blocked.ti")}>{t("Jogging.Blocked.lb")}</Alert>
 
-        <Button
-          variant="contained"
-          color="secondary"
-          onClick={() => store.unblock()}
-        >
+        <Button variant="secondary" onClick={() => store.unblock()}>
           {t("Jogging.Blocked.Reenable.bt")}
         </Button>
-      </Stack>
-    </Backdrop>
+      </div>
+    </div>
   )
 })

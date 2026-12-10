@@ -13,6 +13,8 @@
  *      also available and identical to the named one for primary components.
  *   4. The system search `/search` and the JSON schema of its search index
  *      (an explicit export of package.json).
+ *   5. The CSS of the parts, `./styles.css` (an explicit export of
+ *      package.json).
  *
  * Run via `pnpm test:consumer` (which builds first) or as part of
  * `pnpm test:unit:run` once dist/ exists.
@@ -34,7 +36,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 const distDir = resolve(repoRoot, "dist")
 const pkgName = "@wandelbots/wandelbots-js-react-components"
-const tscPath = createRequire(import.meta.url).resolve("typescript/bin/tsc")
 
 // Create a scratch directory outside the repo with a node_modules symlink
 // pointing at the repo, so the Node resolver treats us as if we were
@@ -107,49 +108,32 @@ describe("package exports — aggregate entries", () => {
   })
 })
 
-describe("theme augmentation declarations", () => {
-  it.each([
-    pkgName,
-    `${pkgName}/core`,
-  ])("%s exposes the upstream MUI extensions", (spec) => {
-    const fixture = resolve(sandbox, "theme-consumer.ts")
-    writeFileSync(
-      fixture,
-      'import type { Theme } from "@mui/material/styles"\n' +
-        `import { JoggingPanel } from ${JSON.stringify(spec)}\n` +
-        "const panel: unknown = JoggingPanel\n" +
-        "declare const theme: Theme\n" +
-        "const elevation: string | undefined = theme.palette.backgroundPaperElevation?.[2]\n" +
-        "const tonal: string | undefined = theme.paletteExt?.secondary?.tonal\n" +
-        "const tertiary: string = theme.palette.tertiary.main\n",
-    )
-    execFileSync(
-      process.execPath,
-      [
-        tscPath,
-        fixture,
-        "--target",
-        "es2020",
-        "--module",
-        "preserve",
-        "--moduleResolution",
-        "bundler",
-        "--jsx",
-        "react-jsx",
-        "--strict",
-        "--skipLibCheck",
-        "--noEmit",
-      ],
-      { cwd: sandbox, encoding: "utf8", stdio: "pipe" },
-    )
-  }, 120_000)
+describe("package exports — the CSS", () => {
+  // An app imports @wandelbots/hui/styles.css and this file
+  it("./styles.css resolves to dist/styles.css", () => {
+    const spec = `${pkgName}/styles.css`
+    const cssPath = resolve(repoRoot, "dist/styles.css")
+    expect(resolveEsm(spec)).toBe(cssPath)
+    expect(resolveCjs(spec)).toBe(cssPath)
+    expect(existsSync(cssPath)).toBe(true)
+  })
+
+  it("dist/styles.css has the classes of the parts, and no reset of the app", () => {
+    const css = readFileSync(resolve(repoRoot, "dist/styles.css"), "utf8")
+    // A class with a name of HUI's theme and one with an own name of
+    // src/styles.css, both used by the parts
+    expect(css).toContain(".text-muted-foreground{")
+    expect(css).toContain(".bg-paper-elevation-8{")
+    // No preflight: importing the file must not restyle the app
+    expect(css).not.toContain("@layer base")
+  })
 })
 
 describe("package exports — deep component imports", () => {
   // Explicit MUI-style entries. Each public component lives in its own
   // directory under `src/` with an `index.ts` barrel and is exposed at
-  // `@wandelbots/.../<Name>` (matching `@mui/material/Button`). The set
-  // is deliberately small — see scripts/entry-points.ts.
+  // `@wandelbots/.../<Name>` (as MUI's packages have their components). The
+  // set is deliberately small — see scripts/entry-points.ts.
   const specs = ["SafetyBar", "JoggingGizmo"]
 
   it.each(specs)("%s resolves ESM, CJS, and types", (sub) => {

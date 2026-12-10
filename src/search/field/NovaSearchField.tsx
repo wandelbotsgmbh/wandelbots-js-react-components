@@ -1,11 +1,4 @@
-import Box from "@mui/material/Box"
-import ClickAwayListener from "@mui/material/ClickAwayListener"
-import IconButton from "@mui/material/IconButton"
-import InputAdornment from "@mui/material/InputAdornment"
-import Paper from "@mui/material/Paper"
-import Popper from "@mui/material/Popper"
-import type { SxProps, Theme } from "@mui/material/styles"
-import TextField from "@mui/material/TextField"
+import { Button, cn } from "@wandelbots/hui"
 import { CloseFilled } from "@wandelbots/icons/CloseFilled"
 import { SearchFilled } from "@wandelbots/icons/SearchFilled"
 import {
@@ -18,6 +11,8 @@ import {
   useRef,
   useState,
 } from "react"
+import { AnchoredPopup } from "../../missing-in-hui/Popover"
+import { TextField } from "../../missing-in-hui/TextField"
 import { type NavigateFunction, openLink } from "../openLink"
 import { useLibraryTranslation } from "../useLibraryTranslation"
 import {
@@ -72,8 +67,8 @@ export interface NovaSearchFieldProps extends NovaSearchOptions {
   readonly shortcut?: boolean
   /** What an app does with the field (`NovaSearchFieldHandle`) */
   readonly ref?: Ref<NovaSearchFieldHandle>
-  /** The styles of the field */
-  readonly sx?: SxProps<Theme>
+  /** Classes of the field, added to its own */
+  readonly className?: string
 }
 
 /** The smallest width of the list below a narrow field */
@@ -97,7 +92,7 @@ export function NovaSearchField({
   listWidth,
   shortcut = true,
   ref,
-  sx,
+  className,
   ...searchOptions
 }: NovaSearchFieldProps) {
   const { apps, currentApp, groups = DEFAULT_SEARCH_GROUPS } = searchOptions
@@ -115,6 +110,7 @@ export function NovaSearchField({
   )
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
   const listboxId = useId()
   const modifier = useModifierKey(t("Search.Footer.Ctrl.lb"))
 
@@ -160,11 +156,32 @@ export function NovaSearchField({
   // list again.
   const focusAndOpen = useCallback(() => {
     const input = inputRef.current
-    input?.focus()
-    if (input && document.activeElement === input) openList()
+    // A modal dialog of the app hides the rest of the page (MUI and Base UI
+    // set aria-hidden): the field stays closed. The focus trap of Base UI
+    // (HUI's Dialog) lets a focus() through for a moment.
+    if (!input || input.closest('[aria-hidden="true"], [inert]')) return
+    input.focus()
+    if (document.activeElement === input) openList()
   }, [openList])
   useImperativeHandle(ref, () => ({ focusAndOpen }), [focusAndOpen])
   useSearchShortcut(focusAndOpen, shortcut)
+
+  // A pointer press outside the field and the list closes the list: a
+  // second protection, besides the end of the focus
+  useEffect(() => {
+    if (!isOpen) return
+    function closeOnPressOutside(event: PointerEvent) {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (anchor?.contains(target) || popupRef.current?.contains(target)) {
+        return
+      }
+      setIsOpen(false)
+    }
+    document.addEventListener("pointerdown", closeOnPressOutside)
+    return () =>
+      document.removeEventListener("pointerdown", closeOnPressOutside)
+  }, [isOpen, anchor, setIsOpen])
 
   function changeQuery(text: string) {
     setQuery(text)
@@ -225,125 +242,91 @@ export function NovaSearchField({
   }
 
   return (
-    // A pointer press outside the field and the list closes the list: a
-    // second protection, besides the end of the focus
-    <ClickAwayListener
-      mouseEvent="onPointerDown"
-      touchEvent={false}
-      onClickAway={() => {
-        if (isOpen) setIsOpen(false)
-      }}
-    >
-      <Box sx={{ display: "contents" }}>
-        <TextField
-          ref={setAnchor}
-          inputRef={inputRef}
-          size="small"
-          placeholder={placeholder ?? t("Search.Field.lb")}
-          value={query}
-          onChange={(event) => {
-            changeQuery(event.target.value)
-            // The field has the focus while the user types, also after Esc
-            if (!isOpen) openList()
-          }}
-          onFocus={openList}
-          // Also a click on an icon of the field: the focus goes into it
-          onClick={focusAndOpen}
-          // A click into the list keeps the focus in the field.
-          onBlur={() => setIsOpen(false)}
-          onKeyDown={onKeyDown}
-          fullWidth
-          slotProps={{
-            htmlInput: {
-              role: "combobox",
-              "aria-label": placeholder ?? t("Search.Field.lb"),
-              "aria-expanded": isOpen,
-              "aria-controls": isOpen ? listboxId : undefined,
-              "aria-autocomplete": "list",
-              "aria-activedescendant": selectedId,
-              autoComplete: "off",
-            },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchFilled size={20} aria-hidden />
-                </InputAdornment>
-              ),
-              endAdornment: (
-                <InputAdornment position="end">
-                  {query ? (
-                    <IconButton
-                      size="small"
-                      aria-label={t("Search.Clear.bt")}
-                      // The field keeps the focus, and the list stays open.
-                      onMouseDown={(event) => event.preventDefault()}
-                      // Also from the keyboard: the focus goes into the field
-                      onClick={() => {
-                        changeQuery("")
-                        focusAndOpen()
-                      }}
-                      sx={{ mr: -0.5 }}
-                    >
-                      <CloseFilled size={18} aria-hidden />
-                    </IconButton>
-                  ) : (
-                    <Box aria-hidden sx={{ display: "flex" }}>
-                      <KeyHint keys={[modifier, "K"]} />
-                    </Box>
-                  )}
-                </InputAdornment>
-              ),
-              sx: { fontSize: 14 },
-            },
-          }}
-          sx={sx}
+    <>
+      <TextField
+        // As on the root of MUI's TextField: a click on an icon of the field
+        // puts the focus into it, and the keys also work on the clear button
+        fieldProps={{
+          ref: setAnchor,
+          onClick: focusAndOpen,
+          onKeyDown,
+        }}
+        ref={inputRef}
+        placeholder={placeholder ?? t("Search.Field.lb")}
+        value={query}
+        onChange={(event) => {
+          changeQuery(event.target.value)
+          // The field has the focus while the user types, also after Esc
+          if (!isOpen) openList()
+        }}
+        onFocus={openList}
+        // A click into the list keeps the focus in the field.
+        onBlur={() => setIsOpen(false)}
+        role="combobox"
+        aria-label={placeholder ?? t("Search.Field.lb")}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? listboxId : undefined}
+        aria-autocomplete="list"
+        aria-activedescendant={selectedId}
+        autoComplete="off"
+        className={cn("w-full", className)}
+        startAdornment={<SearchFilled size={20} aria-hidden />}
+        endAdornment={
+          query ? (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t("Search.Clear.bt")}
+              // The field keeps the focus, and the list stays open.
+              onMouseDown={(event) => event.preventDefault()}
+              // Also from the keyboard: the focus goes into the field
+              onClick={() => {
+                changeQuery("")
+                focusAndOpen()
+              }}
+              className="-mr-1"
+            >
+              <CloseFilled size={18} aria-hidden className="size-[18px]" />
+            </Button>
+          ) : (
+            <span aria-hidden className="flex">
+              <KeyHint keys={[modifier, "K"]} />
+            </span>
+          )
+        }
+      />
+      <AnchoredPopup
+        ref={popupRef}
+        // A listbox, not a dialog (the role that Base UI gives a popover)
+        role="presentation"
+        open={isOpen && anchor !== null}
+        anchor={anchor}
+        side={placement === "right-start" ? "right" : "bottom"}
+        align={placement === "bottom" ? "center" : "start"}
+        sideOffset={placement === "right-start" ? 16 : 4}
+        // Over the dialogs of an app, as MUI's modal z-index
+        positionerClassName="z-[1300]"
+        style={{
+          width:
+            listWidth ?? Math.max(anchor?.offsetWidth ?? 0, MIN_LIST_WIDTH),
+        }}
+        // A click anywhere in the list keeps the focus in the field.
+        onMouseDown={(event) => event.preventDefault()}
+        className="flex max-h-[calc(100vh-120px)] flex-col overflow-hidden"
+      >
+        <SearchResultList
+          listboxId={listboxId}
+          query={query}
+          groups={search.groups}
+          options={options}
+          selectedKey={selected?.key}
+          isLoading={search.isLoading}
+          currentApp={currentApp}
+          groupDefinitions={groups}
+          onChoose={choose}
+          onPoint={setSelectedKey}
         />
-        <Popper
-          // A listbox, not a tooltip (the role that Popper gives by default)
-          role="presentation"
-          open={isOpen && anchor !== null}
-          anchorEl={anchor}
-          placement={placement}
-          modifiers={[
-            {
-              name: "offset",
-              options: {
-                offset: placement === "right-start" ? [0, 16] : [0, 4],
-              },
-            },
-          ]}
-          sx={(theme) => ({
-            zIndex: theme.zIndex.modal,
-            width:
-              listWidth ?? Math.max(anchor?.offsetWidth ?? 0, MIN_LIST_WIDTH),
-          })}
-        >
-          {/* A click anywhere in the list keeps the focus in the field. */}
-          <Paper
-            elevation={8}
-            onMouseDown={(event) => event.preventDefault()}
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              overflow: "hidden",
-              maxHeight: "calc(100vh - 120px)",
-            }}
-          >
-            <SearchResultList
-              listboxId={listboxId}
-              query={query}
-              groups={search.groups}
-              options={options}
-              selectedKey={selected?.key}
-              isLoading={search.isLoading}
-              currentApp={currentApp}
-              groupDefinitions={groups}
-              onChoose={choose}
-              onPoint={setSelectedKey}
-            />
-          </Paper>
-        </Popper>
-      </Box>
-    </ClickAwayListener>
+      </AnchoredPopup>
+    </>
   )
 }

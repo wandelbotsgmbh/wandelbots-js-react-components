@@ -1,5 +1,3 @@
-import Stack from "@mui/material/Stack"
-import Typography from "@mui/material/Typography"
 import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import {
   type ConnectedMotionGroup,
@@ -13,6 +11,7 @@ import {
 } from "@wandelbots/wandelbots-js-react-components"
 import { observer } from "mobx-react-lite"
 import { useMemo } from "react"
+import { Text } from "../../../src/missing-in-hui/Text"
 import { startJogging, stopJogging, useJoggingStore } from "../connections"
 import {
   FitCamera,
@@ -107,12 +106,12 @@ const JointControls = observer(({ store }: { store: JoggingStore }) => {
   const revolute = store.jointType === JointTypeEnum.RevoluteJoint
 
   return (
-    <Stack gap={3} sx={{ p: 3 }}>
-      <Typography variant="body2" color="text.secondary">
+    <div className="box-border flex flex-col gap-6 p-6">
+      <Text variant="body2" tone="secondary">
         A JoggingJointValueControl per joint and the VelocitySlider, with a
         JoggingStore of {store.jogger.motionGroupId}. The limits are the auto
         limits of the motion group.
-      </Typography>
+      </Text>
       <VelocitySlider
         store={store}
         useDegree={revolute}
@@ -133,10 +132,10 @@ const JointControls = observer(({ store }: { store: JoggingStore }) => {
             index
           ]?.position
         return (
-          <Stack key={index} direction="row" alignItems="center" gap={2}>
-            <Typography sx={{ width: 24 }} color="text.secondary">
+          <div key={index} className="flex flex-row items-center gap-4">
+            <Text tone="secondary" className="w-6 shrink-0">
               J{index + 1}
-            </Typography>
+            </Text>
             <JoggingJointValueControl
               useDegree={revolute}
               lowerLimit={limits?.lower_limit}
@@ -151,9 +150,9 @@ const JointControls = observer(({ store }: { store: JoggingStore }) => {
               }
               stopJogging={() => stopJogging(store)}
             />
-          </Stack>
+          </div>
         )
       })}
-    </Stack>
+    </div>
   )
 })

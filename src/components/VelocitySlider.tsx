@@ -1,12 +1,10 @@
-import Slider from "@mui/material/Slider"
-import Stack from "@mui/material/Stack"
-import { useTheme, type SxProps } from "@mui/material/styles"
-import Typography from "@mui/material/Typography"
+import { cn, Slider } from "@wandelbots/hui"
 import isNumber from "lodash-es/isNumber.js"
 import { observer } from "mobx-react-lite"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { externalizeComponent } from "../externalizeComponent"
+import { Text } from "../missing-in-hui/Text"
 import { velocitySliderLegendColor } from "./jogging/joggingColors"
 import type { JoggingStore } from "./jogging/JoggingStore"
 
@@ -27,45 +25,35 @@ export const VelocitySlider = externalizeComponent(
     const { store } = props
     const { t } = useTranslation()
 
-    function onSliderChange(_event: Event, newVelocity: number | number[]) {
+    function onSliderChange(newVelocity: number | readonly number[]) {
       if (newVelocity === props.velocity || !isNumber(newVelocity)) return
 
       props.onVelocityChange(newVelocity, props.useDegree)
     }
 
     return (
-      <Stack
-        direction="row"
-        gap={2}
-        alignItems="center"
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+      <div
+        className="flex flex-row items-center gap-4"
         data-testid="velocity-slider"
         aria-label="velocity-slider"
       >
         {store.showVelocityLegend && (
-          <Typography
-            sx={{
-              color: velocitySliderLegendColor,
-              fontSize: "14px",
-            }}
+          <Text
+            className="text-sm"
+            style={{ color: velocitySliderLegendColor }}
           >
             {t("Jogging.Velocity.bt")}
-          </Typography>
+          </Text>
         )}
         <Slider
           value={props.velocity}
-          color="secondary"
-          onChange={onSliderChange}
+          variant="secondary"
+          onValueChange={onSliderChange}
           min={props.min}
           max={props.max}
-          aria-labelledby="input-slider"
           disabled={props.disabled}
-          sx={{
-            "& .MuiSlider-valueLabelOpen": {
-              zIndex: 100,
-              backgroundColor: "transparent",
-              top: "0px",
-            },
-          }}
+          className="min-w-0 flex-1"
         />
         {store.showVelocitySliderLabel &&
           (props.renderValue ? (
@@ -73,45 +61,35 @@ export const VelocitySlider = externalizeComponent(
           ) : (
             <VelocitySliderLabel value={props.velocity.toString()} />
           ))}
-      </Stack>
+      </div>
     )
   }),
 )
 
 type VelocitySliderLabelProps = {
   value: string
-  sx?: SxProps
+  /** Classes of the label, added to its own */
+  className?: string
 }
 
-export function VelocitySliderLabel({ value, sx }: VelocitySliderLabelProps) {
-  const theme = useTheme()
+export function VelocitySliderLabel({
+  value,
+  className,
+}: VelocitySliderLabelProps) {
   return (
-    <Stack
-      direction={"row"}
-      justifyContent={"center"}
-      alignItems={"center"}
-      gap={"5px"}
-      sx={{
-        padding: "6px 12px",
-        background: theme.palette.backgroundPaperElevation?.[8],
-        borderRadius: "10px",
-        minWidth: "111px",
-        ...sx,
-      }}
+    <div
+      className={cn(
+        "box-border flex min-w-[111px] flex-row items-center justify-center gap-[5px] rounded-lg bg-paper-elevation-8 px-3 py-1.5",
+        className,
+      )}
     >
-      <Typography
-        component="span"
-        sx={{
-          textAlign: "right",
-          fontSize: "14px",
-          opacity: 0.8,
-          color: theme.palette.text.primary,
-          whiteSpace: "nowrap",
-        }}
+      <Text
+        as="span"
+        className="text-right text-sm whitespace-nowrap text-foreground opacity-80"
       >
         {value}
-      </Typography>
-    </Stack>
+      </Text>
+    </div>
   )
 }
 

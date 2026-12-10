@@ -1,16 +1,12 @@
-import MoveIcon from "@mui/icons-material/OpenWith"
-import ShareIcon from "@mui/icons-material/Share"
-import Stack from "@mui/material/Stack"
-import type { SxProps } from "@mui/material/styles"
-import Tab from "@mui/material/Tab"
-import Tabs from "@mui/material/Tabs"
+import { cn } from "@wandelbots/hui"
 import { runInAction } from "mobx"
 import { observer, useLocalObservable } from "mobx-react-lite"
-import { useEffect } from "react"
+import { type SyntheticEvent, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { externalizeComponent } from "../../externalizeComponent"
 import { JoggerConnection } from "../../lib/JoggerConnection"
 import type { NovaConnection } from "../../lib/novaConnection"
+import { Tab, Tabs, TabsList } from "../../missing-in-hui/Tabs"
 import { LoadingCover } from "../LoadingCover"
 import { JoggingBlocked } from "./JoggingBlocked"
 import { JoggingCartesianTab } from "./JoggingCartesianTab"
@@ -35,7 +31,8 @@ export type JoggingPanelProps = {
   children?: React.ReactNode
   /** Set this to true to disable jogging UI temporarily e.g. when a program is executing */
   locked?: boolean
-  sx?: SxProps
+  /** Classes of the panel, added to its own */
+  className?: string
 
   /**
    * To preserve state while the jogging panel is hidden, you can create and pass a
@@ -127,15 +124,14 @@ export const JoggingPanel = externalizeComponent(
     }, [state.joggingStore, props.locked])
 
     return (
-      <Stack
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+      <div
         data-testid="jogging-panel"
         aria-label="jogging-panel"
-        sx={{
-          maxWidth: "460px",
-          minWidth: "320px",
-          position: "relative",
-          ...props.sx,
-        }}
+        className={cn(
+          "relative flex max-w-[460px] min-w-[320px] flex-col",
+          props.className,
+        )}
       >
         {state.joggingStore ? (
           <JoggingPanelInner store={state.joggingStore}>
@@ -144,7 +140,7 @@ export const JoggingPanel = externalizeComponent(
         ) : (
           <LoadingCover message="Loading jogging" error={state.loadingError} />
         )}
-      </Stack>
+      </div>
     )
   }),
 )
@@ -171,62 +167,84 @@ const JoggingPanelInner = observer(
     }
 
     return (
-      <Stack flexGrow={1} sx={{ overflow: "hidden" }}>
+      <div className="flex grow flex-col overflow-hidden">
         {/* Tab selection */}
         <Tabs
           data-testid="jogging-tabs"
           aria-label="jogging-tabs"
           value={store.tabIndex}
-          onChange={store.onTabChange}
-          variant="fullWidth"
-        >
-          {store.tabs.map((tab) => {
-            const label =
-              tab.label === "Cartesian"
-                ? t("Jogging.Cartesian.bt")
-                : t("Jogging.Joints.bt")
-
-            const icon =
-              tab.label === "cartesian" ? (
-                <MoveIcon fontSize="small" sx={{ mr: 1 }} />
-              ) : (
-                <ShareIcon fontSize="small" sx={{ mr: 1 }} />
-              )
-
-            return (
-              <Tab
-                key={tab.id}
-                data-testid={`jogging-tab-${tab.id}`}
-                aria-label={`jogging-tab-${tab.id}`}
-                label={
-                  store.showTabIcons ? (
-                    <Stack direction="row" alignItems="center">
-                      {icon}
-                      {label}
-                    </Stack>
-                  ) : (
-                    label
-                  )
-                }
-                id={`jogging-tab-${tab.id}`}
-                aria-controls={`jogging-tab-${tab.id}`}
-              />
+          onValueChange={(index, details) =>
+            // The store takes the event and the index, as MUI's Tabs gave
+            // them; it does not read the event
+            store.onTabChange(
+              details.event as unknown as SyntheticEvent,
+              Number(index),
             )
-          })}
+          }
+        >
+          <TabsList>
+            {store.tabs.map((tab, index) => {
+              const label =
+                tab.label === "Cartesian"
+                  ? t("Jogging.Cartesian.bt")
+                  : t("Jogging.Joints.bt")
+
+              const icon =
+                tab.label === "cartesian" ? <MoveIcon /> : <ShareIcon />
+
+              return (
+                <Tab
+                  key={tab.id}
+                  value={index}
+                  data-testid={`jogging-tab-${tab.id}`}
+                  aria-label={`jogging-tab-${tab.id}`}
+                  id={`jogging-tab-${tab.id}`}
+                  aria-controls={`jogging-tab-${tab.id}`}
+                >
+                  {store.showTabIcons && icon}
+                  {label}
+                </Tab>
+              )
+            })}
+          </TabsList>
         </Tabs>
         {/* Current tab content */}
-        <Stack
-          flexGrow={1}
-          position="relative"
-          sx={{ overflowY: "auto", overflowX: "hidden" }}
-        >
+        <div className="relative flex grow flex-col overflow-x-hidden overflow-y-auto">
           {renderTabContent()}
-        </Stack>
+        </div>
         {/* Overlay when jogging connection is blocked */}
         {store.blocked && <JoggingBlocked store={store} />}
-      </Stack>
+      </div>
     )
   },
 )
+
+/** The icon of MUI's OpenWith, which @wandelbots/icons does not have */
+function MoveIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="size-5"
+      aria-hidden="true"
+    >
+      <path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z" />
+    </svg>
+  )
+}
+
+/** The icon of MUI's Share, which @wandelbots/icons does not have */
+function ShareIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="size-5"
+      aria-hidden="true"
+    >
+      <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z" />
+    </svg>
+  )
+}
 
 export default JoggingPanel

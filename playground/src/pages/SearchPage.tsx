@@ -1,9 +1,3 @@
-import Box from "@mui/material/Box"
-import Stack from "@mui/material/Stack"
-import ToggleButton from "@mui/material/ToggleButton"
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup"
-import Tooltip from "@mui/material/Tooltip"
-import Typography from "@mui/material/Typography"
 import { InfoOutlined } from "@wandelbots/icons/InfoOutlined"
 import {
   type ConnectedMotionGroup,
@@ -23,6 +17,12 @@ import {
 } from "@wandelbots/wandelbots-js-react-components/search"
 import { observer } from "mobx-react-lite"
 import { useCallback, useState } from "react"
+import { Text } from "../../../src/missing-in-hui/Text"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "../../../src/missing-in-hui/ToggleGroup"
+import { Tooltip } from "../../../src/missing-in-hui/Tooltip"
 import { useAsync } from "../connections"
 import type { PageProps } from "."
 
@@ -86,7 +86,7 @@ function Search({
   const { fetch, requests } = useRecordedFetch()
 
   return (
-    <Stack sx={{ height: "100%", overflow: "auto" }}>
+    <div className="flex h-full flex-col overflow-auto">
       <NovaHeader
         apps={apps}
         currentApp={PLAYGROUND}
@@ -102,41 +102,41 @@ function Search({
         }
         end={<MotionGroupSafetyBar motionGroup={motionGroup} />}
       />
-      <Stack sx={{ p: 2, gap: 2, alignItems: "flex-start" }}>
-        <Stack direction="row" sx={{ gap: 3, alignItems: "center" }}>
+      <div className="box-border flex flex-col items-start gap-4 p-4">
+        <div className="flex flex-row items-center gap-6">
           <LanguageToggle />
           <Value label="Session" value={session.session_id} />
           <Value label="Apps" value={String(apps.length)} />
-        </Stack>
-        <Stack sx={{ gap: 0.5 }}>
-          <Stack direction="row" sx={{ gap: 1, alignItems: "center" }}>
-            <Typography variant="body2" color="text.secondary">
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-row items-center gap-2">
+            <Text variant="body2" tone="secondary">
               Search indexes
-            </Typography>
+            </Text>
             <Tooltip title="Read when the search opens. A file is kept until the page loads again; 404 (no file) for 60 s; a failure is asked again.">
-              <Box component="span" sx={{ display: "flex" }}>
+              <span className="flex text-muted-foreground">
                 <InfoOutlined size={16} aria-hidden />
-              </Box>
+              </span>
             </Tooltip>
-          </Stack>
+          </div>
           {requests.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
+            <Text variant="body2" tone="secondary">
               None read yet
-            </Typography>
+            </Text>
           ) : (
             requests.map(({ url, status }) => (
-              <Typography
+              <Text
                 key={url}
                 variant="body2"
-                sx={{ fontFamily: "monospace" }}
+                className="[font-family:var(--wb-font-family-mono)]"
               >
                 {status} {url}
-              </Typography>
+              </Text>
             ))
           )}
-        </Stack>
-      </Stack>
-    </Stack>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -186,31 +186,29 @@ function useRecordedFetch() {
 function LanguageToggle() {
   const [language, setLanguage] = useState(i18n.language)
   return (
-    <ToggleButtonGroup
-      exclusive
+    <ToggleGroup
       size="small"
       value={language}
-      onChange={(_, value: string | null) => {
-        if (!value) return
+      onValueChange={(value) => {
         setLanguage(value)
         void i18n.changeLanguage(value)
       }}
       aria-label="Language"
     >
-      <ToggleButton value="en">EN</ToggleButton>
-      <ToggleButton value="de">DE</ToggleButton>
-    </ToggleButtonGroup>
+      <ToggleGroupItem value="en">EN</ToggleGroupItem>
+      <ToggleGroupItem value="de">DE</ToggleGroupItem>
+    </ToggleGroup>
   )
 }
 
 function Value({ label, value }: { label: string; value: string }) {
   return (
-    <Typography variant="body2">
-      <Typography component="span" variant="body2" color="text.secondary">
+    <Text variant="body2">
+      <Text as="span" variant="body2" tone="secondary">
         {label}
-      </Typography>{" "}
+      </Text>{" "}
       {value}
-    </Typography>
+    </Text>
   )
 }
 

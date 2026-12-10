@@ -1,11 +1,8 @@
-import Box from "@mui/material/Box"
-import CircularProgress from "@mui/material/CircularProgress"
-import InputAdornment from "@mui/material/InputAdornment"
-import MenuItem from "@mui/material/MenuItem"
+import { cn } from "@wandelbots/hui"
 import { observer } from "mobx-react-lite"
-import { useId } from "react"
 import { useTranslation } from "react-i18next"
-import AdornedSelect from "../experimental/utils/AdornedSelect"
+import { AdornedSelect } from "../../missing-in-hui/AdornedSelect"
+import { CircularProgress } from "../../missing-in-hui/Progress"
 import {
   ORIENTATION_IDS,
   type IncrementOptionId,
@@ -16,7 +13,6 @@ import {
 export const JoggingOptions = observer(
   ({ store, useDegree }: { store: JoggingStore; useDegree: boolean }) => {
     const { t } = useTranslation()
-    const componentId = useId()
     const joggingOptions: React.ReactElement[] = []
 
     function translateOrientation(orientation: OrientationId): string {
@@ -34,24 +30,17 @@ export const JoggingOptions = observer(
       joggingOptions.push(
         <AdornedSelect
           key="coord"
-          labelId={`jogging-coord-select-${componentId}`}
-          labelValue={t("Jogging.CoordinateSystem.hlb")}
+          label={t("Jogging.CoordinateSystem.hlb")}
           value={store.selectedCoordSystemId}
-          size="small"
-          variant="filled"
-          displayEmpty={true}
-          onChange={(event) =>
-            store.setSelectedCoordSystemId(event.target.value as string)
-          }
-        >
-          {store.coordSystems.map((cs) => (
-            <MenuItem key={cs.coordinate_system} value={cs.coordinate_system}>
-              {cs.name && store.coordSystemCountByName[cs.name] > 1
+          onValueChange={(value) => store.setSelectedCoordSystemId(value)}
+          items={store.coordSystems.map((cs) => ({
+            value: cs.coordinate_system,
+            label:
+              cs.name && store.coordSystemCountByName[cs.name] > 1
                 ? `${cs.name} / ${cs.coordinate_system}`
-                : cs.name || cs.coordinate_system}
-            </MenuItem>
-          ))}
-        </AdornedSelect>,
+                : cs.name || cs.coordinate_system,
+          }))}
+        />,
       )
     }
 
@@ -59,34 +48,21 @@ export const JoggingOptions = observer(
       joggingOptions.push(
         <AdornedSelect
           key="tcp"
-          labelId={`jogging-tcp-select-${componentId}`}
-          labelValue="TCP"
+          label="TCP"
           value={store.selectedTcpId}
-          size="small"
-          variant="filled"
-          displayEmpty={store.tcpChangeInProgress}
-          onChange={(event) => {
-            store
-              .requestTcpChange(event.target.value as string)
-              .catch((err) => {
-                console.error("Failed to change TCP:", err)
-              })
+          onValueChange={(value) => {
+            store.requestTcpChange(value).catch((err) => {
+              console.error("Failed to change TCP:", err)
+            })
           }}
           disabled={store.tcpChangeInProgress}
           endAdornment={
             store.tcpChangeInProgress ? (
-              <InputAdornment position="end">
-                <CircularProgress size={16} />
-              </InputAdornment>
+              <CircularProgress size={16} />
             ) : undefined
           }
-        >
-          {store.tcps.map((tcp) => (
-            <MenuItem key={tcp.id} value={tcp.id}>
-              {tcp.id}
-            </MenuItem>
-          ))}
-        </AdornedSelect>,
+          items={store.tcps.map((tcp) => ({ value: tcp.id, label: tcp.id }))}
+        />,
       )
     }
 
@@ -94,19 +70,16 @@ export const JoggingOptions = observer(
       joggingOptions.push(
         <AdornedSelect
           key="orientation"
-          labelValue={t("Jogging.Cartesian.Orientation.lb")}
-          labelId={`orientation-select-${componentId}`}
+          label={t("Jogging.Cartesian.Orientation.lb")}
           value={store.selectedOrientation}
-          onChange={(event) =>
-            store.setSelectedOrientation(event.target.value as OrientationId)
+          onValueChange={(value) =>
+            store.setSelectedOrientation(value as OrientationId)
           }
-        >
-          {ORIENTATION_IDS.map((orientationId) => (
-            <MenuItem key={orientationId} value={orientationId}>
-              {translateOrientation(orientationId)}
-            </MenuItem>
-          ))}
-        </AdornedSelect>,
+          items={ORIENTATION_IDS.map((orientationId) => ({
+            value: orientationId,
+            label: translateOrientation(orientationId),
+          }))}
+        />,
       )
     }
 
@@ -114,61 +87,49 @@ export const JoggingOptions = observer(
       joggingOptions.push(
         <AdornedSelect
           key="increment"
-          labelValue={t("Jogging.Increment.hlb")}
-          labelId={`jogging-increment-select-${componentId}`}
-          size="small"
-          variant="filled"
+          label={t("Jogging.Increment.hlb")}
           value={store.activeDiscreteIncrement?.id || "continuous"}
-          onChange={(event) =>
-            store.setSelectedIncrementId(
-              event.target.value as IncrementOptionId,
-            )
+          onValueChange={(value) =>
+            store.setSelectedIncrementId(value as IncrementOptionId)
           }
-        >
-          <MenuItem key="continuous" value="continuous">
-            {t("Jogging.Increment.Continuous.dd")}
-          </MenuItem>
-
-          {store.selectedOrientation === "tool"
-            ? null
-            : store.discreteIncrementOptions.map((inc) => (
-                <MenuItem key={inc.id} value={inc.id}>
-                  {useDegree ? `${inc.degrees}°` : `${inc.mm}mm`}
-                </MenuItem>
-              ))}
-        </AdornedSelect>,
+          items={[
+            {
+              value: "continuous",
+              label: t("Jogging.Increment.Continuous.dd"),
+            },
+            ...(store.selectedOrientation === "tool"
+              ? []
+              : store.discreteIncrementOptions.map((inc) => ({
+                  value: inc.id,
+                  label: useDegree ? `${inc.degrees}°` : `${inc.mm}mm`,
+                }))),
+          ]}
+        />,
       )
     }
 
     return (
-      <Box
-        component="div"
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aria-label of the old MUI element, kept for the selectors of apps
+      <div
         data-testid="jogging-options"
         aria-label="jogging-options"
-        sx={{
-          display: "grid",
-          gap: "16px",
-          gridTemplateColumns: "1fr 1fr",
-          gridAutoRows: "min-content",
-          "& label": { opacity: 0.7, fontSize: "12px", marginBottom: "4px" },
-        }}
+        className="grid auto-rows-min grid-cols-2 gap-4"
       >
         {joggingOptions.map((select, idx) => (
-          <Box
+          <div
             // biome-ignore lint/suspicious/noArrayIndexKey: pre-biome code
             key={idx}
-            sx={{
-              gridColumn:
-                joggingOptions.length % 2 === 1 &&
-                idx === joggingOptions.length - 1
-                  ? "span 2"
-                  : "auto",
-            }}
+            className={cn(
+              "min-w-0",
+              joggingOptions.length % 2 === 1 &&
+                idx === joggingOptions.length - 1 &&
+                "col-span-2",
+            )}
           >
             {select}
-          </Box>
+          </div>
         ))}
-      </Box>
+      </div>
     )
   },
 )

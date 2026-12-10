@@ -15,13 +15,25 @@ NOVA apps (jogging, the 3D view of a robot, the safety state) and the logic
 that connects them to a NOVA instance. What it contains, its entry points and
 the migration from 6.x are in [README.md](README.md).
 
-- React, MUI, Emotion, the design system (`@wandelbots/mui`) and MobX stay peer
-  dependencies; three.js, React Three Fiber and drei stay optional peers. Never
-  make one of them a normal dependency: the app and the library must use the
-  same copy.
-- No own theme and no own low-level parts (buttons, text fields, cards). Use
-  the theme of the app, the parts of `@wandelbots/mui`, the tokens of
-  `@wandelbots/design-tokens` and the icons of `@wandelbots/icons`.
+- React, the design system's parts (`@wandelbots/hui`), Base UI
+  (`@base-ui/react`) and MobX stay peer dependencies; three.js, React Three
+  Fiber and drei stay optional peers. Never make one of them a normal
+  dependency: the app and the library must use the same copy. No MUI, Emotion
+  or `@wandelbots/mui` (a lint rule forbids their imports).
+- No own theme. Use the parts of HUI, the tokens of the design system and the
+  icons of `@wandelbots/icons`. A low-level part that HUI does not have (tabs,
+  text field, popover, …) goes into `src/missing-in-hui/`, one file per part,
+  built from Base UI and Tailwind classes the way HUI builds its parts (`cva`,
+  `cn`, HUI's focus ring). It is not exported.
+- Styles are Tailwind classes with the names of HUI's theme
+  (`text-muted-foreground`, `bg-popover`), merged with `cn` of
+  `@wandelbots/hui`. Write each class as a complete string, never built from
+  parts. A color that changes at run time goes into `style`. Colors for
+  three.js are the JS values of `@wandelbots/design-tokens`.
+- `src/styles.css` is the CSS of the parts (`build:css` writes
+  `dist/styles.css`, exported as `./styles.css`): HUI's theme names, copied
+  from HUI, and the library's own names. No preflight: add `m-0` to `<p>` and
+  headings, `box-border` where a size and a padding meet.
 - `@wandelbots/nova-js` stays a normal dependency with an exact version. The
   library connects with its own client: a public function takes a
   `NovaConnection` (`src/lib/novaConnection.ts`), never the `Nova` class, and
@@ -30,8 +42,8 @@ the migration from 6.x are in [README.md](README.md).
   `/JoggingGizmo` and `/search` (`scripts/entry-points.ts`), recorded in
   `etc/api-extractor/*.api.md`.
 - `/search` has a plain style with a few small parts of its own (key hints,
-  status chips, icon tiles) until its design exists. Then its look moves into
-  `@wandelbots/mui`.
+  icon tiles) until its design exists. Then its look moves into
+  `@wandelbots/hui`.
 - The format of the search index, `src/search/search-index.v1.schema.json`,
   is public. A change that makes a valid search index invalid needs a new
   version of the format (v2), not a change of v1.

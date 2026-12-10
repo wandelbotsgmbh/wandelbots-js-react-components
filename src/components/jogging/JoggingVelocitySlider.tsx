@@ -25,12 +25,7 @@ export const JoggingVelocitySlider = observer(
         renderValue={(value) => (
           <VelocitySliderLabel
             value={valueLabelFormat(value, useDegree)}
-            sx={{
-              minWidth: "111px",
-              span: {
-                transform: "translateY(-1.5px)",
-              },
-            }}
+            className="min-w-[111px] [&_span]:-translate-y-[1.5px]"
           />
         )}
       />

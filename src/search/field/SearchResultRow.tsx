@@ -1,7 +1,6 @@
-import Box from "@mui/material/Box"
-import { alpha, useTheme } from "@mui/material/styles"
-import Typography from "@mui/material/Typography"
+import { Chip, type ChipProps, cn } from "@wandelbots/hui"
 import type { ReactNode } from "react"
+import { Text } from "../../missing-in-hui/Text"
 import { hasOwn } from "../hasOwn"
 import type { LabelledTerm, TextRange } from "../results/matchSearch"
 import type {
@@ -60,34 +59,32 @@ export function SearchResultRow({
       onPoint={onPoint}
     >
       <IconTile tone={iconTone}>{icon}</IconTile>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography data-title noWrap sx={{ fontSize: 14 }}>
+      <div className="min-w-0 flex-1">
+        <Text data-title noWrap className="text-sm">
           <MarkedText text={item.title} ranges={titleRanges} />
-        </Typography>
+        </Text>
         {pathLine && (
-          <Typography
+          <Text
             data-path
             variant="body2"
-            color="text.secondary"
+            tone="secondary"
             noWrap
-            sx={{ fontSize: 12 }}
+            className="text-xs"
           >
             {pathLine}
-          </Typography>
+          </Text>
         )}
-      </Box>
+      </div>
       {matchedTerm && (
-        <Typography
+        <Text
           variant="body2"
-          color="text.secondary"
+          tone="secondary"
           noWrap
-          sx={{ flexShrink: 0, maxWidth: "40%" }}
+          className="max-w-[40%] shrink-0"
         >
           {matchedTerm.label}{" "}
-          <Box component="span" sx={{ color: "text.primary" }}>
-            {matchedTerm.value}
-          </Box>
-        </Typography>
+          <span className="text-foreground">{matchedTerm.value}</span>
+        </Text>
       )}
       {item.ui?.status ? (
         <StatusChip status={item.ui.status} />
@@ -121,7 +118,9 @@ export function SearchOptionBox({
   children: ReactNode
 }) {
   return (
-    <Box
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the field has the keyboard (arrow keys and Enter)
+    // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the field, which points to the option with aria-activedescendant
+    <div
       id={id}
       role="option"
       aria-selected={isSelected}
@@ -130,20 +129,14 @@ export function SearchOptionBox({
       // Not on enter: a list that scrolls under a resting pointer would
       // move the selection that the arrow keys moved.
       onMouseMove={isSelected ? undefined : onPoint}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        minHeight: isDense ? DENSE_ROW_MIN_HEIGHT : ROW_MIN_HEIGHT,
-        px: "12px",
-        py: "8px",
-        borderRadius: 1,
-        cursor: "pointer",
-        backgroundColor: isSelected ? "action.selected" : "transparent",
-      }}
+      className={cn(
+        "box-border flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2",
+        isSelected ? "bg-action-selected" : "bg-transparent",
+      )}
+      style={{ minHeight: isDense ? DENSE_ROW_MIN_HEIGHT : ROW_MIN_HEIGHT }}
     >
       {children}
-    </Box>
+    </div>
   )
 }
 
@@ -159,58 +152,54 @@ function IconTile({
   tone: SearchIconTone
   children: ReactNode
 }) {
-  const theme = useTheme()
-  const color = tone === "neutral" ? undefined : theme.palette[tone].main
   return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-        width: ICON_TILE_SIZE,
-        height: ICON_TILE_SIZE,
-        borderRadius: 1,
-        color: color ?? "text.secondary",
-        backgroundColor: color ? alpha(color, 0.16) : "action.hover",
-      }}
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-lg",
+        ICON_TILE_TONES[tone],
+      )}
+      style={{ width: ICON_TILE_SIZE, height: ICON_TILE_SIZE }}
     >
       {children}
-    </Box>
+    </div>
   )
 }
 
-/** A chip in a color of the theme: the text in the color, on a tinted fill */
+/** The colors of the icon tile: the icon in the color, on a tint of it */
+const ICON_TILE_TONES: Record<SearchIconTone, string> = {
+  neutral: "bg-accent text-muted-foreground",
+  primary: "bg-primary/16 text-primary",
+  error: "bg-destructive/16 text-destructive",
+  warning: "bg-warning/16 text-warning",
+}
+
+/** The colors of HUI's status chips, for the colors of a status */
+const CHIP_COLORS: Record<string, ChipProps["color"]> = {
+  primary: "primary",
+  secondary: "secondary",
+  info: "info",
+  success: "success",
+  warning: "warning",
+  error: "error",
+}
+
+/**
+ * HUI's status chip: the text in the color, on a tinted fill. A color that
+ * HUI's chip does not have shows the neutral chip ("secondary").
+ */
 function StatusChip({ status }: { status: SearchItemStatus }) {
-  const theme = useTheme()
-  const palette = theme.palette as unknown as Record<
-    string,
-    { main?: unknown } | undefined
-  >
-  const main = hasOwn(palette, status.color)
-    ? palette[status.color]?.main
-    : undefined
-  const color = typeof main === "string" ? main : theme.palette.text.secondary
+  const color = hasOwn(CHIP_COLORS, status.color)
+    ? CHIP_COLORS[status.color]
+    : "secondary"
   return (
-    <Box
-      component="span"
-      sx={{
-        flexShrink: 0,
-        maxWidth: "40%",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        px: 1,
-        py: "2px",
-        borderRadius: 4,
-        fontSize: 12,
-        lineHeight: "18px",
-        color,
-        backgroundColor: alpha(color, 0.16),
-      }}
+    <Chip
+      variant="status"
+      color={color}
+      size="small"
+      className="min-w-0 max-w-[40%] shrink-0"
     >
-      {status.text}
-    </Box>
+      <span className="truncate">{status.text}</span>
+    </Chip>
   )
 }
 
@@ -222,15 +211,15 @@ function EndText({
   "data-app"?: boolean
 }) {
   return (
-    <Typography
+    <Text
       variant="body2"
-      color="text.secondary"
+      tone="secondary"
       noWrap
-      sx={{ flexShrink: 0, maxWidth: "40%", fontSize: 12 }}
+      className="max-w-[40%] shrink-0 text-xs"
       {...props}
     >
       {children}
-    </Typography>
+    </Text>
   )
 }
 
@@ -247,17 +236,9 @@ function MarkedText({
   for (const [start, stop] of ranges) {
     if (start > end) parts.push(text.slice(end, start))
     parts.push(
-      <Box
-        key={start}
-        component="mark"
-        sx={(theme) => ({
-          color: "inherit",
-          borderRadius: 0.5,
-          backgroundColor: alpha(theme.palette.primary.main, 0.4),
-        })}
-      >
+      <mark key={start} className="rounded-[5px] bg-primary/40 text-inherit">
         {text.slice(start, stop)}
-      </Box>,
+      </mark>,
     )
     end = stop
   }
