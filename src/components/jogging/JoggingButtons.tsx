@@ -70,6 +70,8 @@ export const JoggingButtons = externalizeComponent(
                   {...handlersFor(handle)}
                   sx={(theme) => ({
                     flex: 1,
+                    // A finger needs 44 px; a large button is 42 px tall
+                    "@media (pointer: coarse)": { minHeight: 44 },
                     // A held button must not scroll the page or select text
                     touchAction: "none",
                     userSelect: "none",
