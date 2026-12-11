@@ -16,7 +16,11 @@ const aggregateEntries: Record<string, string> = {
 // (matching e.g. `@mui/material/Button`). New components should migrate
 // into this list one at a time rather than being auto-globbed, so the
 // public API surface stays deliberate.
-export const componentNames = ["SafetyBar", "JoggingGizmo"] as const
+export const componentNames = [
+  "SafetyBar",
+  "JoggingGizmo",
+  "JoggingButtons",
+] as const
 
 // Entries of a feature with many exports and no default export, such as the
 // system search. Each lives in its own directory under `src/` with an

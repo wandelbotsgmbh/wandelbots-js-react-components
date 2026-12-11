@@ -33,6 +33,7 @@ test("shows the sections and the states of LoadingCover", async ({ page }) => {
   for (const title of [
     "JoggingCartesianAxisControl",
     GIZMO,
+    "JoggingButtons",
     "JoggingJointValueControl",
     "VelocitySlider and VelocitySliderLabel",
     "LoadingCover and LoadingErrorMessage",
@@ -112,6 +113,30 @@ test("jogs the TCP up along Z with JoggingGizmo", async ({ page }) => {
     async () => millimeters(await z.innerText()) > before + 3,
   )
   await screenshot(page, "building-blocks-gizmo-z")
+})
+
+test("jogs the TCP up along Z with JoggingButtons", async ({ page }) => {
+  await openPage(page, "building-blocks")
+  // The first buttons jog; the others show the disabled and the active state
+  const zPlus = section(page, "JoggingButtons")
+    .getByRole("button", { name: "Jog Z+" })
+    .first()
+  await expect(zPlus).toBeEnabled()
+  // The TCP position in the control of Z (buttons X-, X+, Y-, Y+, Z-, Z+),
+  // which uses the same JoggingStore
+  const z = section(page, "JoggingCartesianAxisControl")
+    .getByRole("button")
+    .nth(5)
+    .locator("..")
+  await expect(z).toContainText(/\d mm/)
+  const before = millimeters(await z.innerText())
+
+  await jogPress(
+    page,
+    zPlus,
+    async () => millimeters(await z.innerText()) > before + 3,
+  )
+  await screenshot(page, "building-blocks-buttons-z")
 })
 
 test("turns JoggingGizmo with the camera of the 3D view", async ({ page }) => {

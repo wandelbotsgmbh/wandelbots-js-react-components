@@ -57,7 +57,7 @@ export type AppItem = {
     onClick?: () => void;
 };
 
-// @public (undocumented)
+// @public @deprecated
 export interface AxisControlComponentColors {
     // (undocumented)
     backgroundColor?: string;
@@ -317,6 +317,12 @@ export type JoggerMode = "jogging" | "trajectory" | "off";
 export type JoggerOrientation = "coordsys" | "tool";
 
 // @public
+export const JoggingButtons: (props: JoggingButtonsProps) => JSX.Element;
+
+// @public
+export type JoggingButtonsProps = JogControlsProps;
+
+// @public @deprecated
 export const JoggingCartesianAxisControl: ((input: JoggingCartesianAxisControlProps) => JSX.Element) & {
     displayName: string;
 };
