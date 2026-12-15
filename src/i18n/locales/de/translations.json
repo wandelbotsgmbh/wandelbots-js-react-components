@@ -100,7 +100,7 @@
   "RobotControl.Tab.MoveTo.bt": "Bewegen zu",
   "RobotControl.MoveTo.TargetPose.lb": "Zielpose",
   "RobotControl.MoveTo.UseCurrentPose.bt": "Aktuelle Pose verwenden",
-  "RobotControl.MoveTo.RelativeTo.lb": "Relativ zu",
+  "RobotControl.MoveTo.Frame.lb": "Frame",
   "RobotControl.MoveTo.Coordinates.lb": "Koordinaten XYZ (mm) · Rotationsvektor (rad)",
   "RobotControl.MoveTo.JointPositions.lb": "Gelenkpositionen ({{unit}})",
   "RobotControl.MoveTo.InvalidPose.lb": "Bitte gültige Posen-Koordinaten eingeben.",

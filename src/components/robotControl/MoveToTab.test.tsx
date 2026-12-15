@@ -697,9 +697,9 @@ describe("RobotControlPanel's Move to tab", () => {
     expect(screen.getByRole("combobox", { name: "TCP" })).toHaveTextContent(
       "Flange",
     )
-    expect(
-      screen.getByRole("combobox", { name: "Relative to" }),
-    ).toHaveTextContent("World")
+    expect(screen.getByRole("combobox", { name: "Frame" })).toHaveTextContent(
+      "World",
+    )
   })
 
   it("takes no typing and moves nothing while disabled", () => {

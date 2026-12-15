@@ -154,7 +154,7 @@ export type RobotControlMoveTo = {
    * values as a target, as many as it returns. Without it, TCP poses only.
    */
   getCurrentJoints?: () => number[] | null
-  /** The frame the typed pose is relative to ("Relative to"). Without it, no select. */
+  /** The frame the typed pose is relative to (the "Frame" select). Without it, no select. */
   frame?: RobotControlSelect
   /**
    * What was typed became the target: plan the move to it and load it, so

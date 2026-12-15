@@ -313,7 +313,7 @@ export function MoveToTab({
       <Stack sx={{ gap: "8px" }}>
         {moveTo.frame && (
           <PanelSelect
-            label={t("RobotControl.MoveTo.RelativeTo.lb")}
+            label={t("RobotControl.MoveTo.Frame.lb")}
             {...moveTo.frame}
             disabled={disabled}
           />

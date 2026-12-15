@@ -183,7 +183,7 @@ describe("RobotControl", () => {
     const field = screen.getByRole("textbox", { name: "Joint positions (rad)" })
     expect(field).toHaveValue("[0, 0, 0, 0, 0, 0]")
     // Joint values are relative to nothing
-    expect(screen.queryByRole("combobox", { name: "Relative to" })).toBeNull()
+    expect(screen.queryByRole("combobox", { name: "Frame" })).toBeNull()
 
     fireEvent.change(field, { target: { value: "0.5, 0, 0, 0, 0, 0" } })
     fireEvent.keyDown(field, { key: "Enter" })

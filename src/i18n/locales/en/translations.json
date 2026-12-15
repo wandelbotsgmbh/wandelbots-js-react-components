@@ -101,7 +101,7 @@
   "RobotControl.Tab.MoveTo.bt": "Move to",
   "RobotControl.MoveTo.TargetPose.lb": "Target pose",
   "RobotControl.MoveTo.UseCurrentPose.bt": "Use current pose",
-  "RobotControl.MoveTo.RelativeTo.lb": "Relative to",
+  "RobotControl.MoveTo.Frame.lb": "Frame",
   "RobotControl.MoveTo.Coordinates.lb": "Coordinates XYZ (mm) · Rotation vector (rad)",
   "RobotControl.MoveTo.JointPositions.lb": "Joint positions ({{unit}})",
   "RobotControl.MoveTo.InvalidPose.lb": "Please enter valid pose coordinates.",
