@@ -183,6 +183,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `RobotCanvas` | `.`, `/3d`, `/RobotView` | A part |
 | `RobotCanvasProps` | `.`, `/3d`, `/RobotView` | The props of a part |
 | `RobotControl` | `.`, `/3d`, `/RobotControl` | A part |
+| `RobotControlAngleUnit` | `.`, `/3d`, `/RobotControlPanel` | A type that a public member needs |
 | `RobotControlIncrements` | `.`, `/3d`, `/RobotControlPanel` | A type that a public member needs |
 | `RobotControlJogMode` | `.`, `/3d`, `/RobotControlPanel` | A type that a public member needs |
 | `RobotControlJoint` | `.`, `/3d`, `/RobotControlPanel` | A type that a public member needs |

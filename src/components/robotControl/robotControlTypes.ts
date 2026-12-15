@@ -6,6 +6,9 @@
 /** Whether a jog moves the TCP along the axes or turns it about them */
 export type JogMotion = "translate" | "rotate"
 
+/** How the panel shows angles of revolute joints: in degrees or radians */
+export type RobotControlAngleUnit = "deg" | "rad"
+
 /** A choice of one of the panel's selects */
 export type RobotControlOption = {
   id: string

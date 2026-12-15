@@ -16,6 +16,7 @@ import { JointJogTab } from "./JointJogTab"
 import { MoveToTab } from "./MoveToTab"
 import type {
   JogMotion,
+  RobotControlAngleUnit,
   RobotControlPose,
   RobotControlSelect,
   RobotControlTarget,
@@ -25,6 +26,7 @@ import type {
 // need only them (the pose bar) do not load the panel
 export type {
   JogMotion,
+  RobotControlAngleUnit,
   RobotControlJointTarget,
   RobotControlOption,
   RobotControlPose,
@@ -236,6 +238,13 @@ export type RobotControlPanelProps = {
   jogMode?: RobotControlJogMode
   /** A jog mode was chosen in the panel */
   onJogModeChange?: (mode: RobotControlJogMode) => void
+  /**
+   * The unit the Joint tab shows revolute joints and their velocity in.
+   * Without it, the panel keeps its own (deg).
+   */
+  angleUnit?: RobotControlAngleUnit
+  /** An angle unit was chosen in the Joint tab */
+  onAngleUnitChange?: (unit: RobotControlAngleUnit) => void
   /** The TCP to jog. Without it, the panel has no TCP select. */
   tcp?: RobotControlSelect
   /**
@@ -315,12 +324,17 @@ export const RobotControlPanel = externalizeComponent(
     onTabChange,
     jogMode,
     onJogModeChange,
+    angleUnit: appAngleUnit,
+    onAngleUnitChange,
     ...props
   }: RobotControlPanelProps) => {
     const { t } = useTranslation()
     const disabled = props.disabled ?? false
     // The panel's own tab, mode and step size: those the app does not give
     const [ownTab, setOwnTab] = useState<RobotControlTab>("translate")
+    const [ownAngleUnit, setOwnAngleUnit] =
+      useState<RobotControlAngleUnit>("deg")
+    const angleUnit = appAngleUnit ?? ownAngleUnit
     const [ownSettings, setOwnSettings] = useState<CartesianJogSettings>({
       mode: "continuous",
       view: "gizmo",
@@ -469,6 +483,11 @@ export const RobotControlPanel = externalizeComponent(
           {tab === "joint" && joints ? (
             <JointJogTab
               joints={joints}
+              angleUnit={angleUnit}
+              onAngleUnitChange={(unit) => {
+                setOwnAngleUnit(unit)
+                onAngleUnitChange?.(unit)
+              }}
               disabled={disabled}
               // One step runs at a time, also when the tab changes: a joint
               // jog waits for it, as the jog controls of the other tabs do

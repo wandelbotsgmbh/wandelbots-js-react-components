@@ -1,4 +1,4 @@
-import type { JogMotion } from "./robotControlTypes"
+import type { JogMotion, RobotControlAngleUnit } from "./robotControlTypes"
 
 /** Radians as degrees */
 export function toDegrees(radians: number): number {
@@ -30,20 +30,43 @@ export function formatStep(motion: JogMotion, distance: number): string {
 }
 
 /**
- * A velocity as the panel shows it, in mm/s or °/s, to two decimals. That
- * also takes away what rad/s in °/s is off by: 60 °/s as rad/s and back is
- * 59.99999999999999.
+ * A velocity as the panel shows it, in mm/s, °/s or (with `angleUnit`
+ * "rad") rad/s, to two decimals. That also takes away what rad/s in °/s is
+ * off by: 60 °/s as rad/s and back is 59.99999999999999.
  */
-export function shownVelocity(motion: JogMotion, velocity: number): number {
-  return Number(shownValue(motion, velocity).toFixed(2))
+export function shownVelocity(
+  motion: JogMotion,
+  velocity: number,
+  angleUnit: RobotControlAngleUnit = "deg",
+): number {
+  const shown = angleUnit === "rad" ? velocity : shownValue(motion, velocity)
+  return Number(shown.toFixed(2))
+}
+
+/** The inverse of {@link shownVelocity}: a shown velocity in NOVA's units */
+export function novaVelocity(
+  motion: JogMotion,
+  shown: number,
+  angleUnit: RobotControlAngleUnit = "deg",
+): number {
+  return angleUnit === "rad" ? shown : novaValue(motion, shown)
 }
 
 /** The unit of a shown velocity */
-export function velocityUnit(motion: JogMotion): string {
-  return motion === "rotate" ? "°/s" : "mm/s"
+export function velocityUnit(
+  motion: JogMotion,
+  angleUnit: RobotControlAngleUnit = "deg",
+): string {
+  if (motion === "translate") return "mm/s"
+  return angleUnit === "rad" ? "rad/s" : "°/s"
 }
 
-/** A shown velocity with its unit, e.g. "125 mm/s" or "10°/s" */
-export function formatVelocity(motion: JogMotion, shown: number): string {
-  return motion === "rotate" ? `${shown}°/s` : `${shown} mm/s`
+/** A shown velocity with its unit, e.g. "125 mm/s", "10°/s" or "0.17 rad/s" */
+export function formatVelocity(
+  motion: JogMotion,
+  shown: number,
+  angleUnit: RobotControlAngleUnit = "deg",
+): string {
+  const unit = velocityUnit(motion, angleUnit)
+  return unit === "°/s" ? `${shown}°/s` : `${shown} ${unit}`
 }

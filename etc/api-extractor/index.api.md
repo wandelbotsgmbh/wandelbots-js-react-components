@@ -606,6 +606,7 @@ export class JoggingStore {
     jogCoordSystemId: string;
     // (undocumented)
     readonly jogger: JoggerConnection;
+    jointAngleUnit: "deg" | "rad";
     jointType: JointTypeEnum;
     lastJogError: string | null;
     get lastJogErrorTranslationKey(): string | null;
@@ -619,6 +620,7 @@ export class JoggingStore {
         selectedOrientation: string;
         selectedIncrementId: string;
         selectedCartesianMotionType: CartesianMotionType;
+        jointAngleUnit: "deg" | "rad";
     };
     // (undocumented)
     lock(id: string): void;
@@ -648,6 +650,7 @@ export class JoggingStore {
     selectedTcpId: string;
     // @deprecated (undocumented)
     setCurrentIncrementJog(incrementJog: IncrementJogInProgress | null): void;
+    setJointAngleUnit(unit: "deg" | "rad"): void;
     // (undocumented)
     setLastJogError(message: string | null): void;
     setMoveRelativeToCoordSystem(coordSystemId: string): void;
@@ -969,6 +972,9 @@ export type RobotCanvasProps = {
 export const RobotControl: FunctionComponent<RobotControlProps>;
 
 // @public
+export type RobotControlAngleUnit = "deg" | "rad";
+
+// @public
 export type RobotControlIncrements = {
     steps: Record<JogMotion, number[]>;
     onStep: (motion: JogMotion, axis: JogAxis, direction: JogDirection, distance: number) => void;
@@ -1047,6 +1053,8 @@ export type RobotControlPanelProps = {
     onTabChange?: (tab: RobotControlTab) => void;
     jogMode?: RobotControlJogMode;
     onJogModeChange?: (mode: RobotControlJogMode) => void;
+    angleUnit?: RobotControlAngleUnit;
+    onAngleUnitChange?: (unit: RobotControlAngleUnit) => void;
     tcp?: RobotControlSelect;
     jogFrame?: RobotControlSelect;
     velocity: Record<JogMotion, RobotControlVelocity>;

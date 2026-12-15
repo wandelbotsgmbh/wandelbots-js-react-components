@@ -3,7 +3,11 @@ import { useState } from "react"
 import { I18nextProvider } from "react-i18next"
 import { describe, expect, it, vi } from "vitest"
 import { i18n } from "../../i18n/config"
-import type { JogMotion, RobotControlVelocity } from "./RobotControlPanel"
+import type {
+  JogMotion,
+  RobotControlAngleUnit,
+  RobotControlVelocity,
+} from "./RobotControlPanel"
 import { VelocityRow } from "./VelocityRow"
 
 const MM_PER_S: RobotControlVelocity = { value: 125, min: 1, max: 250 }
@@ -17,6 +21,7 @@ const RAD_PER_S: RobotControlVelocity = {
 type RowProps = {
   motion?: JogMotion
   velocity?: RobotControlVelocity
+  angleUnit?: RobotControlAngleUnit
   disabled?: boolean
 }
 
@@ -26,6 +31,7 @@ function setup(props: RowProps = {}) {
   function App({
     motion = "translate",
     velocity = motion === "rotate" ? RAD_PER_S : MM_PER_S,
+    angleUnit,
     disabled = false,
   }: RowProps) {
     const [values, setValues] = useState<Partial<Record<JogMotion, number>>>({})
@@ -33,6 +39,7 @@ function setup(props: RowProps = {}) {
       <I18nextProvider i18n={i18n}>
         <VelocityRow
           motion={motion}
+          angleUnit={angleUnit}
           velocity={{ ...velocity, value: values[motion] ?? velocity.value }}
           onChange={(value) => {
             onChange(value)
@@ -224,6 +231,72 @@ describe("VelocityRow", () => {
     rerender({ motion: "rotate" })
     expect(field()).toHaveValue("10")
     expect(field()).toHaveAttribute("aria-invalid", "false")
+  })
+
+  // 0.1 to 60 °/s, as a joint's limits in rad/s: the minimum is below a
+  // hundredth
+  const JOINT_RAD_PER_S: RobotControlVelocity = {
+    value: 0.5,
+    min: 0.0017,
+    max: 1.0472,
+  }
+
+  it("shows a rotation in rad/s with two decimals and reports what is typed in rad/s", () => {
+    const { onChange } = setup({
+      motion: "rotate",
+      angleUnit: "rad",
+      velocity: JOINT_RAD_PER_S,
+    })
+
+    expect(field()).toHaveValue("0.5")
+    expect(screen.getByText("rad/s")).toBeVisible()
+    type("0.25")
+    pressKey("Enter")
+    expect(onChange).toHaveBeenLastCalledWith(expect.closeTo(0.25, 10))
+  })
+
+  it("moves the rad/s slider in hundredths and never below the app's minimum", () => {
+    const { onChange } = setup({
+      motion: "rotate",
+      angleUnit: "rad",
+      velocity: JOINT_RAD_PER_S,
+    })
+
+    expect(slider()).toHaveAttribute("step", "0.01")
+    fireEvent.change(slider(), { target: { value: 0.3 } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.closeTo(0.3, 10))
+    fireEvent.change(slider(), { target: { value: 0 } })
+    expect(onChange.mock.lastCall?.[0]).toBeGreaterThanOrEqual(0.0017)
+  })
+
+  it("drops a typed velocity when the angle unit changes", () => {
+    const { onChange, rerender } = setup({
+      motion: "rotate",
+      angleUnit: "rad",
+      velocity: JOINT_RAD_PER_S,
+    })
+
+    type("30")
+    rerender({ angleUnit: "deg" })
+    expect(field()).toHaveValue("28.65")
+    fireEvent.blur(field())
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("forgets a typed velocity once the angle unit changed, also when it changes back", () => {
+    const { onChange, rerender } = setup({
+      motion: "rotate",
+      angleUnit: "rad",
+      velocity: JOINT_RAD_PER_S,
+    })
+
+    type("30")
+    rerender({ angleUnit: "deg" })
+    rerender({ angleUnit: "rad" })
+
+    expect(field()).toHaveValue("0.5")
+    fireEvent.blur(field())
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it("takes no typing while disabled", () => {

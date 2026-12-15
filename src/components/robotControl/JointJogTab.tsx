@@ -2,27 +2,37 @@ import Stack from "@mui/material/Stack"
 import { type ReactNode, useRef, useState } from "react"
 import type { JogDirection } from "../jogging/jogHandle"
 import { JoggingJointSlider } from "../jogging/joint/JoggingJointSlider"
-import type { RobotControlJoints } from "./RobotControlPanel"
+import { AngleUnitRow } from "./AngleUnitRow"
+import type {
+  RobotControlAngleUnit,
+  RobotControlJoints,
+} from "./RobotControlPanel"
 import { Section, SectionDivider } from "./Section"
 import { VelocityRow } from "./VelocityRow"
 
 /**
- * The Joint tab: a slider per joint across its limits, and the velocity.
+ * The Joint tab: the unit of the angles (revolute joints only), a slider
+ * per joint across its limits, and the velocity.
  * One joint jogs at a time: the jogging joint is kept in a ref, which
  * changes at once, so a second finger on another slider in the same frame
  * jogs nothing; the other sliders show as unavailable meanwhile. Under the
  * sliders it says why jogging is off, when the app gives a reason.
  *
  * `jogDisabled` turns off the sliders, which move the robot; the velocity
- * stays the user's to set. `disabled` turns off both.
+ * and the unit stay the user's to set. `disabled` turns off all of them.
  */
 export function JointJogTab({
   joints,
+  angleUnit,
+  onAngleUnitChange,
   disabled,
   jogDisabled,
   disabledReason,
 }: {
   joints: RobotControlJoints
+  /** The unit of revolute joints and their velocity */
+  angleUnit: RobotControlAngleUnit
+  onAngleUnitChange: (unit: RobotControlAngleUnit) => void
   disabled: boolean
   jogDisabled: boolean
   /** Why jogging is off, as the panel shows it */
@@ -47,6 +57,18 @@ export function JointJogTab({
 
   return (
     <>
+      {!joints.linear && (
+        <>
+          <Section>
+            <AngleUnitRow
+              angleUnit={angleUnit}
+              onChange={onAngleUnitChange}
+              disabled={disabled}
+            />
+          </Section>
+          <SectionDivider />
+        </>
+      )}
       <Section>
         {/* The limits beside the rails leave room for a knob at a limit */}
         <Stack sx={{ gap: "8px" }}>
@@ -61,6 +83,7 @@ export function JointJogTab({
               min={joint.min}
               max={joint.max}
               linear={joints.linear}
+              angleUnit={angleUnit}
               onJogStart={(direction) => start(index, direction)}
               onJogStop={() => stop(index)}
               disabled={
@@ -75,8 +98,9 @@ export function JointJogTab({
       <Section>
         <VelocityRow
           // A joint's velocity shows as a translation's (mm/s) or a
-          // rotation's (°/s)
+          // rotation's (°/s, or rad/s with the angles in rad)
           motion={joints.linear ? "translate" : "rotate"}
+          angleUnit={angleUnit}
           velocity={joints.velocity}
           onChange={joints.onVelocityChange}
           disabled={disabled}

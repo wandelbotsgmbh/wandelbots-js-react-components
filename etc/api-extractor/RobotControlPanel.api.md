@@ -26,6 +26,9 @@ export type JogHandle = {
 export type JogMotion = "translate" | "rotate";
 
 // @public
+export type RobotControlAngleUnit = "deg" | "rad";
+
+// @public
 export type RobotControlIncrements = {
     steps: Record<JogMotion, number[]>;
     onStep: (motion: JogMotion, axis: JogAxis, direction: JogDirection, distance: number) => void;
@@ -100,6 +103,8 @@ export type RobotControlPanelProps = {
     onTabChange?: (tab: RobotControlTab) => void;
     jogMode?: RobotControlJogMode;
     onJogModeChange?: (mode: RobotControlJogMode) => void;
+    angleUnit?: RobotControlAngleUnit;
+    onAngleUnitChange?: (unit: RobotControlAngleUnit) => void;
     tcp?: RobotControlSelect;
     jogFrame?: RobotControlSelect;
     velocity: Record<JogMotion, RobotControlVelocity>;

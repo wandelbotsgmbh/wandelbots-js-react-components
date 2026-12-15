@@ -52,11 +52,16 @@ afterEach(() => {
   boundingRect?.mockRestore()
 })
 
-function setup(joints: Partial<RobotControlJoints> | null = {}) {
+function setup(
+  joints: Partial<RobotControlJoints> | null = {},
+  panel: Partial<RobotControlPanelProps> = {},
+) {
   const onJogStart = vi.fn()
   const onJogStop = vi.fn()
   const onVelocityChange = vi.fn()
+  const onAngleUnitChange = vi.fn()
   const props: RobotControlPanelProps = {
+    onAngleUnitChange,
     velocity: {
       translate: { value: 125, min: 1, max: 250 },
       rotate: { value: 0.1, min: 0.01, max: 1 },
@@ -83,13 +88,14 @@ function setup(joints: Partial<RobotControlJoints> | null = {}) {
             onJogStop,
             ...joints,
           },
+    ...panel,
   }
   render(
     <I18nextProvider i18n={i18n}>
       <RobotControlPanel {...props} />
     </I18nextProvider>,
   )
-  return { onJogStart, onJogStop, onVelocityChange }
+  return { onJogStart, onJogStop, onVelocityChange, onAngleUnitChange }
 }
 
 const jointTab = () => screen.getByRole("tab", { name: "Joint" })
@@ -225,6 +231,99 @@ describe("RobotControlPanel's Joint tab", () => {
     expect(screen.getByRole("textbox", { name: "Velocity" })).toHaveValue("100")
     expect(screen.getByText("mm/s")).toBeVisible()
     expect(joint("J1")).toHaveAttribute("aria-valuetext", "250.0 mm")
+  })
+
+  // J1 at 1 rad (57.3°)
+  const atOneRadian: Partial<RobotControlJoints> = {
+    joints: [
+      { value: 1, min: -2, max: 2, name: "Base" },
+      { value: 0, min: -2, max: 2, name: "Shoulder" },
+    ],
+  }
+  const angleUnits = () => screen.queryByRole("group", { name: "Angles in" })
+  const chip = (name: "deg" | "rad") => screen.getByRole("button", { name })
+
+  it("offers Angles in deg | rad, with deg chosen", () => {
+    setup(atOneRadian)
+    fireEvent.click(jointTab())
+
+    expect(angleUnits()).toBeVisible()
+    expect(chip("deg")).toHaveAttribute("aria-pressed", "true")
+    expect(chip("rad")).toHaveAttribute("aria-pressed", "false")
+    expect(joint("J1 Base")).toHaveAttribute("aria-valuetext", "57.3°")
+  })
+
+  it("shows the joints and their velocity in rad and rad/s once rad is chosen, and tells the app", () => {
+    const { onAngleUnitChange } = setup(atOneRadian)
+    fireEvent.click(jointTab())
+
+    fireEvent.click(chip("rad"))
+
+    expect(onAngleUnitChange).toHaveBeenLastCalledWith("rad")
+    expect(chip("rad")).toHaveAttribute("aria-pressed", "true")
+    expect(joint("J1 Base")).toHaveAttribute("aria-valuetext", "1.000 rad")
+    // 50 °/s
+    expect(screen.getByRole("textbox", { name: "Velocity" })).toHaveValue(
+      "0.87",
+    )
+    expect(screen.getByText("rad/s")).toBeVisible()
+  })
+
+  it("keeps rad chosen when rad is clicked again", () => {
+    setup(atOneRadian)
+    fireEvent.click(jointTab())
+
+    fireEvent.click(chip("rad"))
+    fireEvent.click(chip("rad"))
+
+    expect(chip("rad")).toHaveAttribute("aria-pressed", "true")
+    expect(joint("J1 Base")).toHaveAttribute("aria-valuetext", "1.000 rad")
+  })
+
+  it("shows the app's angle unit and leaves the change to the app", () => {
+    const { onAngleUnitChange } = setup(atOneRadian, { angleUnit: "rad" })
+    fireEvent.click(jointTab())
+
+    expect(joint("J1 Base")).toHaveAttribute("aria-valuetext", "1.000 rad")
+    fireEvent.click(chip("deg"))
+
+    expect(onAngleUnitChange).toHaveBeenLastCalledWith("deg")
+    expect(joint("J1 Base")).toHaveAttribute("aria-valuetext", "1.000 rad")
+  })
+
+  it("offers no angle unit for linear axes", () => {
+    setup({
+      linear: true,
+      joints: [{ value: 250, min: 0, max: 1000 }],
+      velocity: { value: 100, min: 1, max: 250 },
+    })
+    fireEvent.click(jointTab())
+
+    expect(angleUnits()).toBeNull()
+  })
+
+  it("keeps a held joint jog when the angle unit changes", () => {
+    const { onJogStart, onJogStop } = setup()
+    fireEvent.click(jointTab())
+
+    drag(joint("J1 Base"), xOf(1))
+    fireEvent.click(chip("rad"))
+
+    expect(onJogStart).toHaveBeenCalledTimes(1)
+    expect(onJogStop).not.toHaveBeenCalled()
+  })
+
+  it("turns the angle unit off with the panel, not with jogging alone", () => {
+    setup({}, { jogDisabled: true })
+    fireEvent.click(jointTab())
+    expect(chip("rad")).toBeEnabled()
+  })
+
+  it("turns the angle unit off while the panel is disabled", () => {
+    setup({}, { disabled: true })
+    fireEvent.click(jointTab())
+    expect(chip("deg")).toBeDisabled()
+    expect(chip("rad")).toBeDisabled()
   })
 
   it("jogs no joint while disabled", () => {

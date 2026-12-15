@@ -162,6 +162,18 @@ describe("useRobotControlProps", () => {
     expect(session.jogging.selectedTabId).toBe("cartesian")
   })
 
+  it("shows the angle unit of the session's jogging store and changes it there", async () => {
+    const session = await loadSession()
+    const { result, rerender } = renderHook(() => useRobotControlProps(session))
+
+    expect(result.current.angleUnit).toBe("deg")
+
+    act(() => result.current.onAngleUnitChange?.("rad"))
+    rerender()
+    expect(result.current.angleUnit).toBe("rad")
+    expect(session.jogging.jointAngleUnit).toBe("rad")
+  })
+
   it("jogs the TCP while a handle is held, with the store's velocity", async () => {
     const session = await loadSession()
     const { jogger } = session.jogging

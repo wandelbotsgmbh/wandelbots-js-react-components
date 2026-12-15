@@ -1960,4 +1960,25 @@ describe("jogging settings", () => {
 
     expect("joggingStore" in window).toBe(false)
   })
+
+  it("keep the joint angle unit", () => {
+    const storage = memoryStorage()
+    const store = createStore({ storage })
+    expect(store.jointAngleUnit).toBe("deg")
+
+    store.setJointAngleUnit("rad")
+
+    expect(
+      JSON.parse(storage.held.get("joggingToolStore") ?? "{}").jointAngleUnit,
+    ).toBe("rad")
+    expect(createStore({ storage }).jointAngleUnit).toBe("rad")
+  })
+
+  it("ignore a joint angle unit they don't know", () => {
+    const storage = memoryStorage({
+      joggingToolStore: JSON.stringify({ jointAngleUnit: "grad" }),
+    })
+
+    expect(createStore({ storage }).jointAngleUnit).toBe("deg")
+  })
 })

@@ -7,12 +7,23 @@ import Typography from "@mui/material/Typography"
 import { AdornedTextField } from "@wandelbots/mui"
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import type { JogMotion, RobotControlVelocity } from "./RobotControlPanel"
-import { formatVelocity, novaValue, shownVelocity, velocityUnit } from "./units"
+import type {
+  JogMotion,
+  RobotControlAngleUnit,
+  RobotControlVelocity,
+} from "./RobotControlPanel"
+import {
+  formatVelocity,
+  novaVelocity,
+  shownVelocity,
+  velocityUnit,
+} from "./units"
 import { parseVelocityText } from "./velocityText"
 
 type VelocityRowProps = {
   motion: JogMotion
+  /** How a rotation's velocity shows: in °/s (default) or rad/s */
+  angleUnit?: RobotControlAngleUnit
   velocity: RobotControlVelocity
   /** The new velocity, in NOVA's units */
   onChange: (value: number) => void
@@ -21,8 +32,8 @@ type VelocityRowProps = {
 
 /**
  * The jog velocity: its label and a field to type it into, above a slider.
- * Both show mm/s or °/s, the slider in whole units; the app gets NOVA's
- * units (mm/s, rad/s).
+ * Both show mm/s or °/s, the slider in whole units, or rad/s, the slider in
+ * hundredths; the app gets NOVA's units (mm/s, rad/s).
  *
  * The field works as RobotPad's: Enter, or leaving the field, applies what
  * was typed. A text that is no velocity of the range is flagged and never
@@ -31,6 +42,7 @@ type VelocityRowProps = {
  */
 export function VelocityRow({
   motion,
+  angleUnit = "deg",
   velocity,
   onChange,
   disabled,
@@ -40,16 +52,27 @@ export function VelocityRow({
   const errorId = useId()
   // What is typed and not applied yet. It belongs to the motion it was
   // typed for: the row of Translate is the row of Rotate too, and 200 mm/s
-  // is no rotation.
+  // is no rotation. Nor are 30 °/s 30 rad/s: it belongs to its unit too.
   const [draft, setDraft] = useState<{
     motion: JogMotion
+    angleUnit: RobotControlAngleUnit
     text: string
   } | null>(null)
-  const draftText = draft?.motion === motion ? draft.text : null
+  // Dropped, not only hidden: back in its unit it would show again, and a
+  // blur would apply what was never meant for the current velocity
+  const draftIsCurrent =
+    draft?.motion === motion && draft.angleUnit === angleUnit
+  if (draft && !draftIsCurrent) setDraft(null)
+  const draftText = draftIsCurrent ? draft.text : null
 
-  const value = shownVelocity(motion, velocity.value)
-  const min = shownVelocity(motion, velocity.min)
-  const max = shownVelocity(motion, velocity.max)
+  const unit = velocityUnit(motion, angleUnit)
+  const value = shownVelocity(motion, velocity.value, angleUnit)
+  const min = shownVelocity(motion, velocity.min, angleUnit)
+  const max = shownVelocity(motion, velocity.max, angleUnit)
+  // The slider's step: a whole mm/s or °/s, a hundredth of a rad/s
+  const step = unit === "rad/s" ? 0.01 : 1
+  const inSteps = (shown: number, round: (steps: number) => number) =>
+    Number((round(shown / step) * step).toFixed(2))
   const typed =
     draftText === null ? null : parseVelocityText(draftText, min, max)
   const error =
@@ -57,8 +80,8 @@ export function VelocityRow({
       ? null
       : typed.kind === "outOfRange"
         ? t("RobotControl.Velocity.OutOfRange.lb", {
-            min: formatVelocity(motion, min),
-            max: formatVelocity(motion, max),
+            min: formatVelocity(motion, min, angleUnit),
+            max: formatVelocity(motion, max, angleUnit),
             // React escapes the text; i18next's escaping on top of it would
             // show the "/" of "mm/s" as "&#x2F;"
             interpolation: { escapeValue: false },
@@ -71,7 +94,10 @@ export function VelocityRow({
    */
   function apply(shown: number) {
     onChange(
-      Math.min(velocity.max, Math.max(velocity.min, novaValue(motion, shown))),
+      Math.min(
+        velocity.max,
+        Math.max(velocity.min, novaVelocity(motion, shown, angleUnit)),
+      ),
     )
     setDraft(null)
   }
@@ -98,7 +124,9 @@ export function VelocityRow({
             error={error !== null}
             disabled={disabled}
             autoComplete="off"
-            onChange={(event) => setDraft({ motion, text: event.target.value })}
+            onChange={(event) =>
+              setDraft({ motion, angleUnit, text: event.target.value })
+            }
             // All of it selected: typing replaces the velocity
             onFocus={(event) => event.target.select()}
             onBlur={applyTyped}
@@ -110,7 +138,7 @@ export function VelocityRow({
               input: {
                 endAdornment: (
                   <InputAdornment style={{ padding: "6px" }} position="end">
-                    {velocityUnit(motion)}
+                    {unit}
                   </InputAdornment>
                 ),
               },
@@ -126,9 +154,10 @@ export function VelocityRow({
                 textAlign: "right",
                 fontVariantNumeric: "tabular-nums",
                 // Three digits (1ch is a digit's width): the panel's top
-                // velocities are 250 mm/s and 60°/s. Without it the input
-                // takes the browser's 20 characters.
-                width: "3ch",
+                // velocities are 250 mm/s and 60°/s; in rad/s four, as
+                // "0.52". Without it the input takes the browser's 20
+                // characters.
+                width: unit === "rad/s" ? "4ch" : "3ch",
               },
             }}
           />
@@ -147,9 +176,12 @@ export function VelocityRow({
       <Slider
         aria-labelledby={labelId}
         size="small"
-        value={Math.round(value)}
-        min={Math.ceil(min)}
-        max={Math.floor(max)}
+        value={inSteps(value, Math.round)}
+        // Inside the range, never a step beyond it. The tolerance keeps
+        // 0.29 / 0.01 = 28.999999999999996 at 29 steps.
+        min={inSteps(min, (steps) => Math.ceil(steps - 1e-9))}
+        max={inSteps(max, (steps) => Math.floor(steps + 1e-9))}
+        step={step}
         disabled={disabled}
         onChange={(_event, next) => {
           if (typeof next === "number") apply(next)

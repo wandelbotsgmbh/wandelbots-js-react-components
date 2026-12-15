@@ -90,6 +90,7 @@
   "RobotControl.JogArea.Hint.ClickHandle.lb": "Griff klicken für einen Schritt",
   "RobotControl.JogArea.Hint.ClickButton.lb": "Taste klicken für einen Schritt",
   "RobotControl.Tab.Joint.bt": "Gelenk",
+  "RobotControl.AngleUnit.lb": "Winkel in",
   "RobotControl.Joint.Base.lb": "Basis",
   "RobotControl.Joint.Shoulder.lb": "Schulter",
   "RobotControl.Joint.Elbow.lb": "Ellbogen",

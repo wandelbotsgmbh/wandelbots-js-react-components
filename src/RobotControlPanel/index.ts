@@ -5,6 +5,7 @@ export {
   type JogMotion,
   RobotControlPanel,
   RobotControlPanel as default,
+  type RobotControlAngleUnit,
   type RobotControlIncrements,
   type RobotControlJogMode,
   type RobotControlJoint,

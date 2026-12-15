@@ -91,6 +91,7 @@
   "RobotControl.JogArea.Hint.ClickHandle.lb": "Click a handle to jog one step",
   "RobotControl.JogArea.Hint.ClickButton.lb": "Click a button to jog one step",
   "RobotControl.Tab.Joint.bt": "Joint",
+  "RobotControl.AngleUnit.lb": "Angles in",
   "RobotControl.Joint.Base.lb": "Base",
   "RobotControl.Joint.Shoulder.lb": "Shoulder",
   "RobotControl.Joint.Elbow.lb": "Elbow",

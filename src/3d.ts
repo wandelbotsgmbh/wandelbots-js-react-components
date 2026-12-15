@@ -27,6 +27,7 @@ export type { JogControlsProps } from "./components/jogging/useJogControls"
 export {
   type JogMotion,
   RobotControlPanel,
+  type RobotControlAngleUnit,
   type RobotControlIncrements,
   type RobotControlJogMode,
   type RobotControlJoint,

@@ -170,6 +170,9 @@ export class JoggingStore {
    */
   selectedCartesianMotionType: CartesianMotionType = "translate"
 
+  /** The unit the joint jogging shows revolute joints in: a view setting */
+  jointAngleUnit: "deg" | "rad" = "deg"
+
   /**
    * If the jogger is busy running an incremental jog, this will be set
    * with the information about the motion
@@ -976,6 +979,10 @@ export class JoggingStore {
     if (["coordsys", "tool"].includes(save.selectedOrientation)) {
       this.selectedOrientation = save.selectedOrientation
     }
+
+    if (["deg", "rad"].includes(save.jointAngleUnit)) {
+      this.jointAngleUnit = save.jointAngleUnit
+    }
   }
 
   /**
@@ -1011,6 +1018,7 @@ export class JoggingStore {
       selectedOrientation: this.selectedOrientation,
       selectedIncrementId: this.selectedIncrementId,
       selectedCartesianMotionType: this.selectedCartesianMotionType,
+      jointAngleUnit: this.jointAngleUnit,
     }
   }
 
@@ -1400,6 +1408,11 @@ export class JoggingStore {
 
   setSelectedCartesianMotionType(type: CartesianMotionType) {
     this.selectedCartesianMotionType = type
+  }
+
+  /** Shows revolute joints in `unit`; the storage keeps it */
+  setJointAngleUnit(unit: "deg" | "rad") {
+    this.jointAngleUnit = unit
   }
 
   lock(id: string) {

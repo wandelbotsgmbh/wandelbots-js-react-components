@@ -130,8 +130,8 @@ function useJointValues(store: JoggingStore): number[] {
  * Joint jogs the joints, and Move to plans the pose or the joint values
  * typed in it as the session's typed pose and moves along the planned
  * trajectory while held.
- * The tab, jog mode, step size and velocities are the jogging store's, so
- * the session's storage keeps them.
+ * The tab, jog mode, step size, angle unit and velocities are the jogging
+ * store's, so the session's storage keeps them.
  *
  * Jogging is off (`jogDisabled`) while the robot may not move
  * (`session.safety.canBeMoved`): not activated or still activating, stopped
@@ -354,6 +354,8 @@ export function useRobotControlProps(
     cartesian: store.canJogCartesian,
     tab,
     onTabChange: changeTab,
+    angleUnit: store.jointAngleUnit,
+    onAngleUnitChange: (unit) => store.setJointAngleUnit(unit),
     jogMode,
     onJogModeChange: (mode) =>
       store.setSelectedIncrementId(
