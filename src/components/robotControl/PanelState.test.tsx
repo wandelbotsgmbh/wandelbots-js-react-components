@@ -43,9 +43,8 @@ function setup(props: Props = {}) {
 
 const tab = (name: string) => screen.getByRole("tab", { name })
 const button = (name: string) => screen.getByRole("button", { name })
-/** Edit the Move to field, type `text` and save it with Enter */
-function confirmPose(text: string) {
-  fireEvent.click(button("Edit pose"))
+/** Type `text` into the Move to field and plan it with Enter */
+function enterPose(text: string) {
   const field = screen.getByRole("textbox", {
     name: "Coordinates XYZ (mm) · Rotation vector (rad)",
   })
@@ -240,7 +239,7 @@ describe("RobotControlPanel's state", () => {
     )
 
     fireEvent.click(tab("Move to"))
-    confirmPose("(1, 2, 3, 0, 0, 0)")
+    enterPose("(1, 2, 3, 0, 0, 0)")
     press(button("Move to"))
     await waitFor(() => expect(onMoveStart).toHaveBeenCalledTimes(1))
   })
@@ -355,7 +354,7 @@ describe("RobotControlPanel's state", () => {
       "true",
     )
     expect(screen.getByRole("slider", { name: "Velocity" })).toBeEnabled()
-    confirmPose("(1, 2, 3, 0, 0, 0)")
+    enterPose("(1, 2, 3, 0, 0, 0)")
     expect(onTargetChange).toHaveBeenCalledWith({
       position: [1, 2, 3],
       orientation: [0, 0, 0],
@@ -441,7 +440,7 @@ describe("RobotControlPanel's state", () => {
         onMoveStop,
       },
     })
-    confirmPose("(1, 2, 3, 0, 0, 0)")
+    enterPose("(1, 2, 3, 0, 0, 0)")
     press(button("Move to"))
     await waitFor(() => expect(onMoveStart).toHaveBeenCalledTimes(1))
 

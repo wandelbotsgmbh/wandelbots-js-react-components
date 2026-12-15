@@ -133,7 +133,6 @@ describe("RobotControl", () => {
       const second = await loadRobot(false)
       const { rerender } = render(<RobotControl session={first.session} />)
       fireEvent.click(screen.getByRole("tab", { name: "Move to" }))
-      fireEvent.click(screen.getByRole("button", { name: "Edit pose" }))
       const field = screen.getByRole("textbox", {
         name: "Coordinates XYZ (mm) · Rotation vector (rad)",
       })
@@ -186,7 +185,6 @@ describe("RobotControl", () => {
     // Joint values are relative to nothing
     expect(screen.queryByRole("combobox", { name: "Relative to" })).toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit pose" }))
     fireEvent.change(field, { target: { value: "0.5, 0, 0, 0, 0, 0" } })
     fireEvent.keyDown(field, { key: "Enter" })
     await act(async () => {
@@ -198,11 +196,12 @@ describe("RobotControl", () => {
       motionGroupId: MOTION_GROUP_ID,
       joints: [0.5, 0, 0, 0, 0, 0],
     })
-    expect(field).toHaveValue("[0.5, 0, 0, 0, 0, 0]")
+    // As typed
+    expect(field).toHaveValue("0.5, 0, 0, 0, 0, 0")
   })
 
   // RobotPad's e2e test reads the reason at the coordinates field
-  it("says in the Move to field why a robot that is not activated cannot move, while a pose is typed and after, and plans the pose once the robot is activated", async () => {
+  it("says in the Move to field why a robot that is not activated cannot move, once a pose is typed, and plans the pose once the robot is activated", async () => {
     const harness = makeHarness()
     const session = await harness.load().ready
     onTestFinished(() => session.dispose())
@@ -218,8 +217,6 @@ describe("RobotControl", () => {
     const field = screen.getByRole("textbox", { name: /^Coordinates/ })
     expect(field).toHaveAccessibleDescription("")
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit pose" }))
-    expect(field).toHaveAccessibleDescription(MUST_BE_ACTIVATED)
     fireEvent.change(field, {
       target: { value: "(400, 0, 310, 3.1416, 0, 0)" },
     })
@@ -229,7 +226,6 @@ describe("RobotControl", () => {
     fireEvent.keyDown(field, { key: "Enter" })
     await settle()
     expect(field).toHaveValue("(400, 0, 310, 3.1416, 0, 0)")
-    expect(field).toHaveAttribute("readonly")
     expect(field).toHaveAccessibleDescription(MUST_BE_ACTIVATED)
     expect(execution.planTrajectory).not.toHaveBeenCalled()
 

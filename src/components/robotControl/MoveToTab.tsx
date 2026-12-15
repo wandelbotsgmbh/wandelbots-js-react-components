@@ -1,13 +1,11 @@
+import Button, { buttonClasses } from "@mui/material/Button"
 import Stack from "@mui/material/Stack"
-import Tooltip from "@mui/material/Tooltip"
 import Typography from "@mui/material/Typography"
-import { CachedFilled } from "@wandelbots/icons/CachedFilled"
-import { Undo } from "@wandelbots/icons/Undo"
-import { RoundedIconButton } from "@wandelbots/mui"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { isAtJoints, isAtPose } from "./atPose"
 import { HoldToMoveButton } from "./HoldToMoveButton"
+import UseCurrentPoseIcon from "./icons/use-current-pose.svg"
 import { PanelSelect } from "./PanelSelect"
 import { PoseField } from "./PoseField"
 import { jointsToText, parseTargetText, poseToText } from "./poseText"
@@ -21,6 +19,9 @@ import type {
 import { Section } from "./Section"
 import { useEveryFrame } from "./useEveryFrame"
 import { VelocityRow } from "./VelocityRow"
+
+/** The pause in typing after which the tab plans what is typed */
+const CHECK_AFTER_MS = 500
 
 type MoveToTabProps = {
   moveTo: RobotControlMoveTo
@@ -45,6 +46,7 @@ type MoveToTabProps = {
   jogDisabled: boolean
 }
 
+/** A target sent to the app, and the text it was typed as */
 type Target = { target: RobotControlTarget; text: string }
 
 const isJointTarget = (
@@ -53,13 +55,17 @@ const isJointTarget = (
 
 /**
  * The Move to tab: the TCP, the target and the frame it is relative to,
- * the velocity, and the Move to button, off until what was typed is the
- * target; Reset shows with a target, and Plan again while the app gives an
- * `error` for it (it could not be planned, or the move to it failed). It
- * works as RobotPad's pose field and its TargetPoseStore: the
- * field shows the TCP's current pose until a typed pose is saved; a move
- * that took the TCP there ends with the current pose shown again, once the
- * button is let go; another tab shows it again as well.
+ * the velocity, and the Move to button.
+ *
+ * The field is a plain input. Move to fills it with the TCP's current pose
+ * once, and it does not follow the robot after that; Use current pose
+ * fills it in again. Once typing pauses for 500 ms, or at once on Enter,
+ * the tab sends what is typed to the app to plan, as typed: the text stays
+ * the user's. The Move to button is off from the first keystroke until the
+ * text it shows is the target the app has, and it moves to that target
+ * only. Enter plans the text again, e.g. after the app could not plan it,
+ * or dropped its plan. Another TCP or frame makes the typed numbers a
+ * different pose: the tab plans them again. Another tab drops the target.
  *
  * The target is a pose of the TCP, or joint values in square brackets,
  * which RobotPad's field took on its Joint tab. A robot that takes no TCP
@@ -79,144 +85,182 @@ export function MoveToTab({
   jogDisabled,
 }: MoveToTabProps) {
   const { t } = useTranslation()
-  const [target, setTarget] = useState<Target | null>(null)
-  // The text while editing, else null
-  const [draft, setDraft] = useState<string | null>(null)
-  const live = useEveryFrame(
-    () => {
-      if (!cartesian) {
-        const joints = moveTo.getCurrentJoints?.()
-        return joints ? jointsToText(joints) : ""
-      }
-      const current = moveTo.getCurrentPose()
-      return current ? poseToText(current) : ""
-    },
-    target === null && draft === null,
-  )
-  const shown = target?.text ?? live
-  const editing = draft !== null
-  const draftTarget =
-    draft === null
-      ? null
-      : parseTargetText(draft, {
-          poses: cartesian,
-          jointCount: moveTo.getCurrentJoints?.()?.length ?? null,
-        })
+
+  function currentText() {
+    if (!cartesian) {
+      const joints = moveTo.getCurrentJoints?.()
+      return joints ? jointsToText(joints) : ""
+    }
+    const current = moveTo.getCurrentPose()
+    return current ? poseToText(current) : ""
+  }
+
+  const [text, setText] = useState(currentText)
+  // Nothing typed since the field was filled with the current pose
+  const [pristine, setPristine] = useState(true)
+  const [submitted, setSubmitted] = useState<Target | null>(null)
+  // Typing has yet to pause: the text is not checked yet
+  const [pending, setPending] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // Opened before the app had a pose, the field fills in once it has one
+  const firstPose = useEveryFrame(currentText, pristine && text === "")
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new pose only
+  useEffect(() => {
+    if (pristine && text === "" && firstPose !== "") setText(firstPose)
+  }, [firstPose])
+
+  const parsed = parseTargetText(text, {
+    poses: cartesian,
+    jointCount: moveTo.getCurrentJoints?.()?.length ?? null,
+  })
   // Why the robot cannot move to the target: it may not move at all, or
   // the app's reason for this target
   const targetError = moveTo.notMoveableReason || moveTo.error || null
-  // A target the app could plan, as RobotPad's staged pose. Not while
-  // another pose is typed: the button would move to a pose not shown.
-  const ready = target !== null && !targetError && !editing
+  // The field shows the target the app has: the button moves to no pose
+  // the field does not show
+  const showsTarget = submitted !== null && submitted.text === text && !pending
+  const ready = showsTarget && !targetError
   const atPose =
     useEveryFrame(
       () =>
-        target !== null &&
-        (isJointTarget(target.target)
+        submitted !== null &&
+        (isJointTarget(submitted.target)
           ? isAtJoints(
               moveTo.getCurrentJoints?.() ?? null,
-              target.target.joints,
+              submitted.target.joints,
             )
-          : isAtPose(moveTo.getCurrentPose(), target.target)),
+          : isAtPose(moveTo.getCurrentPose(), submitted.target)),
       ready,
     ) && ready
   // The move that the velocity is of: to the target, else to what the
-  // field shows and takes without brackets
-  const movesJoints = target ? isJointTarget(target.target) : !cartesian
+  // field takes without brackets
+  const movesJoints = submitted ? isJointTarget(submitted.target) : !cartesian
 
   // The app planned the target, or was about to, and has no plan now: it
   // dropped it, e.g. for another move (RobotPad: a saved pose takes the
-  // trajectory). The tab keeps its target, so it says so and offers to
-  // plan it again. Not at the target: a move that got there needs no plan.
+  // trajectory), or the robot got there. The tab keeps its target, so it
+  // says so, and Enter plans it again. Not at the target: there is no move
+  // to plan.
   const planSeen = useRef(false)
-  if (target === null) planSeen.current = false
+  if (submitted === null) planSeen.current = false
   else if (moveTo.state !== "idle") planSeen.current = true
   const planDropped =
     ready && planSeen.current && moveTo.state === "idle" && !atPose
 
-  // The move to the target has run: arriving there ends it
-  const moveStarted = useRef(false)
   // Ends a held move: before the target goes, so the app pauses the move
   // while it still has it
   const stopHold = useRef<(() => void) | null>(null)
 
-  function showLivePose() {
+  // The typed pose is relative to the TCP and the frame: another one makes
+  // the same numbers a different pose
+  const frameKey = [tcp?.value, moveTo.frame?.value].join("\u0000")
+  // The TCP and the frame that the target was sent for
+  const submittedFrame = useRef(frameKey)
+
+  function submit(target: RobotControlTarget, typed: string) {
     stopHold.current?.()
-    moveStarted.current = false
-    setTarget(null)
-    setDraft(null)
+    // The plan of a new target is yet to come
+    if (submitted?.text !== typed) planSeen.current = false
+    submittedFrame.current = frameKey
+    setSubmitted({ target, text: typed })
+    moveTo.onTargetChange(target)
+  }
+
+  function drop() {
+    stopHold.current?.()
+    if (!submitted) return
+    setSubmitted(null)
     moveTo.onTargetChange(null)
   }
 
-  function confirm() {
-    if (draftTarget === null || disabled) return
-    moveStarted.current = false
-    // The plan of this target is yet to come
-    planSeen.current = false
-    setTarget({
-      target: draftTarget,
-      text: isJointTarget(draftTarget)
-        ? jointsToText(draftTarget.joints)
-        : poseToText(draftTarget),
+  function cancelCheck() {
+    clearTimeout(timer.current)
+    timer.current = undefined
+    setPending(false)
+  }
+
+  /**
+   * Plans `typed`, or drops the target if it is no pose. A text the app
+   * has as its target already is planned again only when `force`d, or for
+   * another TCP or frame.
+   */
+  function check(typed: string, force: boolean) {
+    cancelCheck()
+    if (disabled) return
+    const target = parseTargetText(typed, {
+      poses: cartesian,
+      jointCount: moveTo.getCurrentJoints?.()?.length ?? null,
     })
-    setDraft(null)
-    moveTo.onTargetChange(draftTarget)
+    if (target === null) drop()
+    else if (
+      force ||
+      submitted?.text !== typed ||
+      submittedFrame.current !== frameKey
+    ) {
+      submit(target, typed)
+    }
+  }
+  // The pause ends after renders: it checks with what they gave
+  const checkLatest = useRef(check)
+  checkLatest.current = check
+
+  function type(typed: string) {
+    if (disabled) return
+    // The button no longer shows the target: a held move ends
+    stopHold.current?.()
+    setText(typed)
+    setPristine(false)
+    setPending(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(
+      () => checkLatest.current(typed, false),
+      CHECK_AFTER_MS,
+    )
   }
 
-  // The way out of a move that failed, or a target the app could not plan
-  // when it was saved: the app plans the target that still shows
-  function planAgain() {
-    if (target) moveTo.onTargetChange(target.target)
+  function fillCurrentPose() {
+    cancelCheck()
+    drop()
+    setText(currentText())
+    setPristine(true)
   }
 
-  // As RobotPad: a move that took the TCP to the target is over once it no
-  // longer runs. Let go at the target, the move pauses a hair before its
-  // end, so the TCP standing there is the signal.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on these changes only
-  useEffect(() => {
-    if (!ready) return
-    if (moveTo.state === "moving") {
-      moveStarted.current = true
-      return
-    }
-    if (moveStarted.current && atPose && moveTo.state !== "stopping") {
-      showLivePose()
-    }
-  }, [ready, moveTo.state, atPose])
-
-  // The typed pose is relative to the TCP and the frame: another one makes
-  // the target a different pose. Joint values go as well: the field shows
-  // one thing after such a change, the live pose.
-  const frameKey = [tcp?.value, moveTo.frame?.value].join("\u0000")
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a new TCP or frame only
   useEffect(() => {
-    if (target) showLivePose()
+    // A pending check plans in the new frame
+    if (pending) return
+    if (showsTarget && submitted) submit(submitted.target, submitted.text)
+    else if (pristine) setText(currentText())
   }, [frameKey])
 
   // Another tab: the plan is of no use there
-  const latest = useRef({ target, onTargetChange: moveTo.onTargetChange })
-  latest.current = { target, onTargetChange: moveTo.onTargetChange }
+  const latest = useRef({ submitted, onTargetChange: moveTo.onTargetChange })
+  latest.current = { submitted, onTargetChange: moveTo.onTargetChange }
   useEffect(
     () => () => {
+      clearTimeout(timer.current)
       // This cleanup runs before the button's: end its hold first
       stopHold.current?.()
-      if (latest.current.target) latest.current.onTargetChange(null)
+      if (latest.current.submitted) latest.current.onTargetChange(null)
     },
     [],
   )
 
-  // While a pose is typed: what is wrong with the text, else why the
-  // robot may not move, which no typing changes. The reason for the target
-  // that was saved before is not one for the pose typed now.
-  const error =
-    draft !== null
-      ? draftTarget === null
+  // Nothing of the current pose the field was filled with. While typing:
+  // why the robot may not move, which no typing changes; once typing
+  // paused, what is wrong with the text. The reason for the target is not
+  // one for another pose typed after it.
+  const error = pristine
+    ? null
+    : pending
+      ? moveTo.notMoveableReason || null
+      : parsed === null
         ? t("RobotControl.MoveTo.InvalidPose.lb")
-        : moveTo.notMoveableReason || null
-      : target
-        ? (targetError ??
-          (planDropped ? t("RobotControl.MoveTo.PlanDropped.lb") : null))
-        : null
+        : showsTarget
+          ? (targetError ??
+            (planDropped ? t("RobotControl.MoveTo.PlanDropped.lb") : null))
+          : moveTo.notMoveableReason || null
 
   return (
     <Section>
@@ -228,11 +272,43 @@ export function MoveToTab({
         />
       )}
 
-      {/* A heading, as large as the panel's title: an app may make its body
-          text (body1) smaller */}
-      <Typography component="h3" color="text.primary" sx={{ fontSize: "16px" }}>
-        {t("RobotControl.MoveTo.TargetPose.lb")}
-      </Typography>
+      <Stack
+        direction="row"
+        sx={{
+          gap: "8px",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        {/* A heading, as large as the panel's title: an app may make its
+            body text (body1) smaller */}
+        <Typography
+          component="h3"
+          color="text.primary"
+          sx={{ fontSize: "16px" }}
+        >
+          {t("RobotControl.MoveTo.TargetPose.lb")}
+        </Typography>
+        <Button
+          variant="outlined"
+          color="secondary"
+          size="large"
+          startIcon={<UseCurrentPoseIcon />}
+          onClick={fillCurrentPose}
+          disabled={disabled}
+          // The icon has its 24 px box of the design, which the theme's
+          // 16 px icons of every button would shrink. Its color is its own
+          // (white at 0.56): off, it dims as much as the text (0.28).
+          sx={{
+            [`& .${buttonClasses.startIcon} svg`]: { width: 24, height: 24 },
+            [`&.${buttonClasses.disabled} .${buttonClasses.startIcon} svg`]: {
+              opacity: 0.5,
+            },
+          }}
+        >
+          {t("RobotControl.MoveTo.UseCurrentPose.bt")}
+        </Button>
+      </Stack>
 
       <Stack sx={{ gap: "8px" }}>
         {moveTo.frame && (
@@ -250,17 +326,13 @@ export function MoveToTab({
                   unit: linear ? "mm" : "rad",
                 })
           }
-          text={draft ?? shown}
-          editing={editing}
-          onEdit={() => {
-            if (!disabled) setDraft(shown)
+          text={text}
+          onChange={type}
+          onEnter={() => {
+            if (disabled) return
+            setPristine(false)
+            check(text, true)
           }}
-          onDraftChange={setDraft}
-          onCancel={() => setDraft(null)}
-          onConfirm={confirm}
-          canConfirm={
-            draftTarget !== null && !disabled && moveTo.state !== "planning"
-          }
           error={error}
           disabled={disabled}
         />
@@ -275,49 +347,17 @@ export function MoveToTab({
         disabled={disabled}
       />
 
-      {/* Move to stays, off without a target; Reset shows with one, as
-          RobotPad's, not while another pose is typed; Plan again with a
-          target the app cannot move to, or whose plan it dropped, so it
-          need not be typed again */}
-      <Stack direction="row" sx={{ gap: "12px", alignItems: "center" }}>
-        {target && !editing && (
-          <Tooltip title={t("RobotControl.MoveTo.Reset.lb")} placement="top">
-            <span>
-              <RoundedIconButton
-                icon={<Undo />}
-                ariaLabel={t("RobotControl.MoveTo.Reset.lb")}
-                onClick={showLivePose}
-              />
-            </span>
-          </Tooltip>
-        )}
-        {target && !editing && (targetError || planDropped) && (
-          <Tooltip
-            title={t("RobotControl.MoveTo.PlanAgain.lb")}
-            placement="top"
-          >
-            <span>
-              <RoundedIconButton
-                icon={<CachedFilled />}
-                ariaLabel={t("RobotControl.MoveTo.PlanAgain.lb")}
-                onClick={planAgain}
-                disabled={disabled || moveTo.state === "planning"}
-              />
-            </span>
-          </Tooltip>
-        )}
-        <HoldToMoveButton
-          state={target ? moveTo.state : "idle"}
-          ready={ready}
-          atPose={atPose}
-          disabled={disabled}
-          onMoveStart={() => {
-            if (target) moveTo.onMoveStart(target.target)
-          }}
-          onMoveStop={moveTo.onMoveStop}
-          stopRef={stopHold}
-        />
-      </Stack>
+      <HoldToMoveButton
+        state={submitted ? moveTo.state : "idle"}
+        ready={ready}
+        atPose={atPose}
+        disabled={disabled}
+        onMoveStart={() => {
+          if (submitted) moveTo.onMoveStart(submitted.target)
+        }}
+        onMoveStop={moveTo.onMoveStop}
+        stopRef={stopHold}
+      />
     </Section>
   )
 }

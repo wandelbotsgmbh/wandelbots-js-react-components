@@ -628,7 +628,7 @@ describe("useRobotControlProps", () => {
     )
     expect(moveTo().state).toBe("idle")
 
-    // Plan again, as the panel's button asks for the pose it still shows
+    // Planned again, as Enter in the panel asks for the pose it still shows
     await type(TARGET)
     expect(execution.planTrajectory).toHaveBeenCalledTimes(2)
     act(() => execution.emit("INITIALIZE_RECEIVED"))

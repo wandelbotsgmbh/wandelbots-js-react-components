@@ -316,7 +316,7 @@ test("jogs a joint with RobotControlPanel's Joint tab, one joint at a time, and 
   await screenshot(page, "layouts-robot-control-panel-joint")
 })
 
-test("moves the TCP to a typed pose with RobotControlPanel's Move to tab as RobotPad: Moving… while held, paused on release, back to the live pose and Move to off at the target", async ({
+test("moves the TCP to a typed pose with RobotControlPanel's Move to tab: planned once typing pauses, Moving… while held, paused on release, the typed pose kept and Move to off at the target", async ({
   page,
 }) => {
   await openPage(page, "layouts")
@@ -328,13 +328,13 @@ test("moves the TCP to a typed pose with RobotControlPanel's Move to tab as Robo
     const panel = page.getByTestId("robot-control-panel")
     await panel.getByRole("tab", { name: "Move to" }).click()
 
-    // Edit the current pose: 60 mm higher, saved with Enter. Far enough that
-    // the hold of at least 1 s ends on the way at 25 mm/s, the store's default
+    // The field shows the current pose: 60 mm higher, typed without Enter.
+    // Far enough that the hold of at least 1 s ends on the way at 25 mm/s,
+    // the store's default
     const coordinates = panel.getByRole("textbox", {
       name: "Coordinates XYZ (mm) · Rotation vector (rad)",
     })
     await expect(coordinates).toHaveValue(/^\(.+\)$/)
-    await panel.getByRole("button", { name: "Edit pose" }).click()
     const values = (await coordinates.inputValue())
       .slice(1, -1)
       .split(",")
@@ -342,10 +342,10 @@ test("moves the TCP to a typed pose with RobotControlPanel's Move to tab as Robo
     const start = await tcpZ()
     const target = Math.round((start + 60) * 10) / 10
     values[2] = target
-    await coordinates.fill(`(${values.join(", ")})`)
-    await coordinates.press("Enter")
+    const typed = `(${values.join(", ")})`
+    await coordinates.fill(typed)
 
-    // Planned and loaded: the button can be held
+    // Planned once typing paused, and loaded: the button can be held
     const move = panel.getByRole("button", {
       name: /^(Move to|Moving…|Stopping…)$/,
     })
@@ -376,7 +376,8 @@ test("moves the TCP to a typed pose with RobotControlPanel's Move to tab as Robo
     await expect(move).toHaveText("Move to", { timeout: 10_000 })
     await expect(move).toBeEnabled()
 
-    // Held again to the target: the field shows the current pose again
+    // Held again to the target: the field keeps the typed pose, and the
+    // button is off there
     await jogPress(
       page,
       move,
@@ -384,20 +385,7 @@ test("moves the TCP to a typed pose with RobotControlPanel's Move to tab as Robo
     )
     await expect(move).toHaveText("Move to", { timeout: 10_000 })
     await expect(move).toBeDisabled()
-    await expect(
-      panel.getByRole("button", { name: "Reset pose to previous one" }),
-    ).toHaveCount(0)
-    await expect
-      .poll(
-        async () =>
-          Math.abs(
-            Number(
-              (await coordinates.inputValue()).slice(1, -1).split(",")[2],
-            ) - target,
-          ),
-        { message: "The field shows the current pose, at the target" },
-      )
-      .toBeLessThan(0.5)
+    await expect(coordinates).toHaveValue(typed)
     await screenshot(page, "layouts-robot-control-panel-move-to")
   } finally {
     // The next test needs the robot in MODE_MONITOR

@@ -128,14 +128,14 @@ export type RobotControlMoveState =
   | "stopping"
 
 /**
- * The Move to tab, as RobotPad's pose field: what the app gives to move the
- * robot to a typed target. The field shows the TCP's current pose; Edit pose
- * (or a click on the field) makes it editable, and Save pose edit (or Enter)
- * makes what was typed the target: a pose of the TCP as
- * `(x, y, z, rx, ry, rz)`, or, with `getCurrentJoints`, joint values as
- * `[j1, …, jn]`. Then Reset and the Move to button show: held for 200 ms, it
- * starts the move; let go, it pauses it. Once a move has taken the robot to
- * the target and it stands still, the field shows the current pose again.
+ * The Move to tab: what the app gives to move the robot to a typed target.
+ * Move to fills the field with the TCP's current pose once, and Use current
+ * pose fills it in again; the field does not follow the robot. Once typing
+ * pauses for 500 ms, or at once on Enter, what is typed becomes the target:
+ * a pose of the TCP as `(x, y, z, rx, ry, rz)`, or, with
+ * `getCurrentJoints`, joint values as `[j1, …, jn]`. The Move to button,
+ * held for 200 ms, starts the move to the target the field shows; let go,
+ * it pauses it. The field keeps the typed target after the move.
  *
  * A robot that takes no TCP poses (the panel's `cartesian` is false: a
  * linear axis, a turntable) moves to joint values only: the field shows its
@@ -144,8 +144,8 @@ export type RobotControlMoveState =
 export type RobotControlMoveTo = {
   /**
    * The TCP's pose now, relative to the chosen `frame`. A function, read
-   * every animation frame while the field shows it: the pose changes too
-   * fast for a prop.
+   * when the field is filled in, and every animation frame while Move to
+   * waits at the target: the pose changes too fast for a prop.
    */
   getCurrentPose: () => RobotControlPose | null
   /**
@@ -158,10 +158,11 @@ export type RobotControlMoveTo = {
   frame?: RobotControlSelect
   /**
    * What was typed became the target: plan the move to it and load it, so
-   * that the button can start it at once. Joint values come only with
-   * `getCurrentJoints`. null: the field shows the current pose again (Reset,
-   * the robot arrived, another tab was chosen, or the TCP or the frame
-   * changed): drop the plan. A held move gets its `onMoveStop` first.
+   * that the button can start it at once. It comes again for the same text
+   * on Enter, and after the TCP or the frame changed, as the numbers are then
+   * another pose. Joint values come only with `getCurrentJoints`. null: no
+   * target (Use current pose, text that is no pose, or another tab was
+   * chosen): drop the plan. A held move gets its `onMoveStop` first.
    */
   onTargetChange: (target: RobotControlTarget | null) => void
   /** Where the move is: the button waits, says Moving… or Stopping… */
@@ -183,7 +184,7 @@ export type RobotControlMoveTo = {
   onMoveStart: (target: RobotControlTarget) => void
   /**
    * The button was let go after a start, or the hold ended otherwise (e.g.
-   * another tab, or editing another pose): pause the move
+   * another tab, or a keystroke in the field): pause the move
    */
   onMoveStop: () => void
 }
