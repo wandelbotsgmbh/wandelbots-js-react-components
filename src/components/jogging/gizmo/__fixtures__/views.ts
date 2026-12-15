@@ -1,4 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from "three"
+import { expect } from "vitest"
 import { jogFrameInCamera } from "../gizmoView"
 
 /**
@@ -33,3 +34,17 @@ export const VIEWS: readonly [number, number][] = (() => {
   }
   return views
 })()
+
+/**
+ * Expects `check` to find nothing wrong in any of the VIEWS. It gets the jog
+ * frame as that camera sees it, and yields what is wrong there, e.g.
+ * "x+ at 30°/15° jogs y-": the first 10 show.
+ */
+export function expectInEveryView(
+  check: (q: Quaternion, view: string) => Iterable<string>,
+) {
+  const wrong = VIEWS.flatMap(([azimuth, elevation]) => [
+    ...check(seenFrom(azimuth, elevation), `${azimuth}°/${elevation}°`),
+  ])
+  expect(wrong.slice(0, 10)).toEqual([])
+}

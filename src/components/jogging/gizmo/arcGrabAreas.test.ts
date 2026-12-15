@@ -1,11 +1,12 @@
 import { Quaternion } from "three"
 import { describe, expect, it } from "vitest"
-import { about, arcName, arcOf } from "./__fixtures__/helpers"
-import { seenFrom, VIEWS } from "./__fixtures__/views"
+import { about, arcName } from "./__fixtures__/helpers"
+import { expectInEveryView, seenFrom } from "./__fixtures__/views"
 import {
   arcGrabAreasOf,
   type JogArcGrabArea,
   type JogArcGrabSizes,
+  nearestOn,
 } from "./arcGrabAreas"
 import {
   ARC_RADIUS,
@@ -13,11 +14,7 @@ import {
   type ProjectedJogArc,
   projectJogArcs,
 } from "./arcs"
-import {
-  fitGizmoRadiusPx,
-  gizmoArcGrabSizes,
-  gizmoMeasures,
-} from "./gizmoShared"
+import { gizmoGrabSizes, gizmoRadiusPx } from "./gizmoShared"
 
 describe("arcGrabAreasOf", () => {
   const sizes: JogArcGrabSizes = {
@@ -34,6 +31,11 @@ describe("arcGrabAreasOf", () => {
       arcs,
       areas,
       area: (name: string) => areas[arcs.findIndex((a) => arcName(a) === name)],
+      // The arrowheads, in px, where the buttons on them sit
+      heads: arcs.map(({ head }) => ({
+        x: head.x * measures.radiusPx,
+        y: head.y * measures.radiusPx,
+      })),
     }
   }
 
@@ -63,7 +65,7 @@ describe("arcGrabAreasOf", () => {
    * highest layer wins
    */
   function pressAt(
-    { arcs, areas }: ReturnType<typeof layoutOf>,
+    { arcs, areas, heads }: ReturnType<typeof layoutOf>,
     x: number,
     y: number,
     measures = sizes,
@@ -73,7 +75,7 @@ describe("arcGrabAreasOf", () => {
     areas.forEach((area, i) => {
       if (!area) return
       const onHead =
-        Math.hypot(x - area.head.x, y - area.head.y) <= measures.gripPx / 2
+        Math.hypot(x - heads[i].x, y - heads[i].y) <= measures.gripPx / 2
       if (onHead && area.headLayer > layer) {
         reached = arcName(arcs[i])
         layer = area.headLayer
@@ -89,39 +91,15 @@ describe("arcGrabAreasOf", () => {
   }
 
   /** Distance from (x, y) to the line through an arc's points, in px */
-  function distanceToArc(arc: ProjectedJogArc, x: number, y: number, px = 1) {
-    let nearest = Number.POSITIVE_INFINITY
-    for (let i = 1; i < arc.points.length; i++) {
-      const a = arc.points[i - 1]
-      const b = arc.points[i]
-      const ax = a.x * px
-      const ay = a.y * px
-      const bx = b.x * px
-      const by = b.y * px
-      const length2 = (bx - ax) ** 2 + (by - ay) ** 2
-      const t =
-        length2 === 0
-          ? 0
-          : Math.min(
-              1,
-              Math.max(
-                0,
-                ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length2,
-              ),
-            )
-      nearest = Math.min(
-        nearest,
-        Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay))),
-      )
-    }
-    return nearest
-  }
+  const distanceToArc = (arc: ProjectedJogArc, x: number, y: number, px = 1) =>
+    nearestOn(
+      arc.points.map((p) => ({ ...p, x: p.x * px, y: p.y * px })),
+      x,
+      y,
+    ).distance
 
   /** The measures of a gizmo of the default size */
-  const DEFAULT_SIZES = gizmoArcGrabSizes(
-    200,
-    fitGizmoRadiusPx(200, 200, gizmoMeasures(200).marginPx),
-  )
+  const DEFAULT_SIZES = gizmoGrabSizes(200, gizmoRadiusPx(200, "rotate"))
 
   it("lays a band a grip wide along the arc, with room past both ends as the translation bars have past their tips", () => {
     // Seen along Z, Z's circle is round: a point at `angle` on it lies at
@@ -149,9 +127,8 @@ describe("arcGrabAreasOf", () => {
     // 8 px of room past the tip of the arrowhead, which sits at the end of a
     // + arc and reaches 13 px past its center (half its length)
     const [hx, hy] = at(end)
-    const { dx, dy } = layoutOf(new Quaternion()).arcs.find(
-      (a) => arcName(a) === "z+",
-    )?.head ?? { dx: 0, dy: 0 }
+    // The way the arrowhead points: along the circle, counterclockwise
+    const [dx, dy] = [-Math.sin(end), -Math.cos(end)]
     expect(inBand(area, hx + dx * 18, hy + dy * 18)).toBe(true)
     expect(inBand(area, hx + dx * 25, hy + dy * 25)).toBe(false)
   })
@@ -167,14 +144,6 @@ describe("arcGrabAreasOf", () => {
         expect(inPolygon(band, x, y)).toBe(inHalf)
       }
     }
-  })
-
-  it("puts the arrowhead's grab circle on the arrowhead", () => {
-    const { arcs, area } = layoutOf(new Quaternion())
-    const head = arcOf(arcs, "z-").head
-
-    expect(area("z-")?.head.x).toBeCloseTo(head.x * sizes.radiusPx)
-    expect(area("z-")?.head.y).toBeCloseTo(head.y * sizes.radiusPx)
   })
 
   it("gives an axis seen edge on no grab areas: which way its arcs turn cannot be seen", () => {
@@ -195,51 +164,40 @@ describe("arcGrabAreasOf", () => {
   })
 
   it("turns the handle whose arrowhead is pressed, also where another arc passes over it, whichever way the camera looks", () => {
-    const wrong: string[] = []
+    const { radiusPx, gripPx } = DEFAULT_SIZES
     let covered = 0
-    for (const [azimuth, elevation] of VIEWS) {
-      const layout = layoutOf(seenFrom(azimuth, elevation), DEFAULT_SIZES)
-      layout.areas.forEach((area, i) => {
-        if (!area) return
-        const { x, y } = area.head
+    expectInEveryView(function* (q, view) {
+      const layout = layoutOf(q, DEFAULT_SIZES)
+      const others = (i: number) =>
+        layout.areas.flatMap((other, j) => (other && j !== i ? [j] : []))
+      for (const [i, area] of layout.areas.entries()) {
+        if (!area) continue
+        const { x, y } = layout.heads[i]
         // Two arrowheads drawn over each other: the nearer one takes it
-        const crowded = layout.areas.some(
-          (other, j) =>
-            other &&
-            j !== i &&
-            Math.hypot(other.head.x - x, other.head.y - y) <
-              DEFAULT_SIZES.gripPx,
-        )
-        if (crowded) return
-        const underArc = layout.areas.some(
-          (other, j) =>
-            other &&
-            j !== i &&
-            distanceToArc(layout.arcs[j], x, y, DEFAULT_SIZES.radiusPx) <
-              DEFAULT_SIZES.gripPx / 2,
-        )
-        if (underArc) covered++
-        const reached = pressAt(layout, x, y, DEFAULT_SIZES)
-        if (reached !== arcName(layout.arcs[i])) {
-          wrong.push(
-            `${arcName(layout.arcs[i])} at ${azimuth}°/${elevation}° turns ${reached}`,
-          )
+        const near = (j: number) => {
+          const head = layout.heads[j]
+          return Math.hypot(head.x - x, head.y - y) < gripPx
         }
-      })
-    }
+        if (others(i).some(near)) continue
+        const underArc = (j: number) =>
+          distanceToArc(layout.arcs[j], x, y, radiusPx) < gripPx / 2
+        if (others(i).some(underArc)) covered++
+        const reached = pressAt(layout, x, y, DEFAULT_SIZES)
+        const name = arcName(layout.arcs[i])
+        if (reached !== name) yield `${name} at ${view} turns ${reached}`
+      }
+    })
 
     // The sweep has to find arrowheads under arcs, or it checks only the easy case
     expect(covered).toBeGreaterThan(50)
-    expect(wrong.slice(0, 10)).toEqual([])
   })
 
   it("turns the handle whose arc is pressed, wherever no other handle's band lies", () => {
-    const wrong: string[] = []
     const { radiusPx, gripPx } = DEFAULT_SIZES
-    for (const [azimuth, elevation] of VIEWS) {
-      const layout = layoutOf(seenFrom(azimuth, elevation), DEFAULT_SIZES)
-      layout.areas.forEach((area, i) => {
-        if (!area) return
+    expectInEveryView(function* (q, view) {
+      const layout = layoutOf(q, DEFAULT_SIZES)
+      for (const [i, area] of layout.areas.entries()) {
+        if (!area) continue
         const { points } = layout.arcs[i]
         for (const k of [2, points.length >> 2, points.length >> 1]) {
           const x = points[k].x * radiusPx
@@ -249,31 +207,27 @@ describe("arcGrabAreasOf", () => {
               other &&
               j !== i &&
               (inBand(other, x, y) ||
-                Math.hypot(other.head.x - x, other.head.y - y) <
+                Math.hypot(layout.heads[j].x - x, layout.heads[j].y - y) <
                   gripPx / 2 + 1),
           )
           if (crowded) continue
           const reached = pressAt(layout, x, y, DEFAULT_SIZES)
-          if (reached !== arcName(layout.arcs[i])) {
-            wrong.push(
-              `${arcName(layout.arcs[i])} at ${azimuth}°/${elevation}° turns ${reached}`,
-            )
-            return
+          const name = arcName(layout.arcs[i])
+          if (reached !== name) {
+            yield `${name} at ${view} turns ${reached}`
+            break
           }
         }
-      })
-    }
-
-    expect(wrong.slice(0, 10)).toEqual([])
+      }
+    })
   })
 
   it("gives a press where two arcs cross to the one drawn nearer there, whichever way the camera looks", () => {
-    const wrong: string[] = []
     let crossings = 0
     const { radiusPx, gripPx } = DEFAULT_SIZES
-    for (const [azimuth, elevation] of VIEWS) {
-      const layout = layoutOf(seenFrom(azimuth, elevation), DEFAULT_SIZES, 96)
-      const { arcs, areas } = layout
+    expectInEveryView(function* (q, view) {
+      const layout = layoutOf(q, DEFAULT_SIZES, 96)
+      const { arcs, areas, heads } = layout
       for (const [i, a] of arcs.entries()) {
         if (!areas[i]) continue
         for (const [j, b] of arcs.entries()) {
@@ -294,14 +248,14 @@ describe("arcGrabAreasOf", () => {
             )
             if (atAnEnd) continue
             // The point of b drawn there, and how near it is
-            const q = b.points.reduce((best, c) =>
+            const onB = b.points.reduce((best, c) =>
               Math.hypot(c.x * radiusPx - x, c.y * radiusPx - y) <
               Math.hypot(best.x * radiusPx - x, best.y * radiusPx - y)
                 ? c
                 : best,
             )
             // Too close to tell which is nearer, or crowded by more arcs
-            if (Math.abs(p.depth - q.depth) < 0.1) continue
+            if (Math.abs(p.depth - onB.depth) < 0.1) continue
             const crowded = areas.some(
               (other, k) =>
                 other &&
@@ -310,26 +264,22 @@ describe("arcGrabAreasOf", () => {
                 distanceToArc(arcs[k], x, y, radiusPx) < gripPx,
             )
             const nearHead = areas.some(
-              (other) =>
-                other &&
-                Math.hypot(other.head.x - x, other.head.y - y) < gripPx,
+              (other, k) =>
+                other && Math.hypot(heads[k].x - x, heads[k].y - y) < gripPx,
             )
             if (crowded || nearHead) continue
             crossings++
-            const nearer = p.depth > q.depth ? a : b
+            const nearer = p.depth > onB.depth ? a : b
             const reached = pressAt(layout, x, y, DEFAULT_SIZES)
             if (reached !== arcName(nearer)) {
-              wrong.push(
-                `${arcName(a)} × ${arcName(b)} at ${azimuth}°/${elevation}° turns ${reached} (${x.toFixed(1)},${y.toFixed(1)} ${p.depth.toFixed(2)}/${q.depth.toFixed(2)})`,
-              )
+              yield `${arcName(a)} × ${arcName(b)} at ${view} turns ${reached} (${x.toFixed(1)},${y.toFixed(1)} ${p.depth.toFixed(2)}/${onB.depth.toFixed(2)})`
             }
           }
         }
       }
-    }
+    })
 
     // The sweep has to find crossings, or it checks nothing
     expect(crossings).toBeGreaterThan(100)
-    expect(wrong.slice(0, 10)).toEqual([])
   })
 })

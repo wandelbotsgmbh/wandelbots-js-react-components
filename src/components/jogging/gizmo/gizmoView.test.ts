@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react"
 import {
   Group,
   Object3D,
@@ -6,26 +7,18 @@ import {
   Vector2,
   Vector3,
 } from "three"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { about, expectTip, tipOf } from "./__fixtures__/helpers"
 import { projectJogHandles } from "./arrows"
 import {
   hasTurned,
   jogFrameInCamera,
-  jogFrameInView,
-  NOVA_AXES_IN_SCENE,
   novaAxesSeenBy,
   UNIT_VECTOR,
 } from "./gizmoView"
+import { useJogFrameInView } from "./useJogFrameInView"
 
 describe("jogFrameInCamera", () => {
-  it("turns the frame against the camera: rolling the camera rolls the axes the other way", () => {
-    const camera = about([0, 0, 1], 90)
-    const frame = new Quaternion()
-
-    expectTip(jogFrameInCamera(camera, frame), "x+", 0, 1)
-  })
-
   it("applies the frame first, then the camera", () => {
     // Frame: X turned onto Y. Camera: tilted a quarter turn about X, so
     // world Y points away from it.
@@ -38,7 +31,7 @@ describe("jogFrameInCamera", () => {
   })
 })
 
-describe("novaAxesSeenBy and jogFrameInView", () => {
+describe("novaAxesSeenBy", () => {
   /** The playground's camera: Y up, at (2, 1.5, 2), looking at the robot */
   function playgroundCamera() {
     const camera = new PerspectiveCamera()
@@ -76,7 +69,7 @@ describe("novaAxesSeenBy and jogFrameInView", () => {
   }
 
   /** Where a small move along `direction` (in NOVA's coordinates) goes on screen, y down */
-  function onScreen(camera: PerspectiveCamera, direction: Vector3) {
+  function movedOnScreen(camera: PerspectiveCamera, direction: Vector3) {
     const robot = robotInScene(camera)
     const from = robot.localToWorld(new Vector3()).project(camera)
     const to = robot
@@ -85,51 +78,58 @@ describe("novaAxesSeenBy and jogFrameInView", () => {
     return new Vector2(to.x - from.x, from.y - to.y).normalize()
   }
 
-  /** Every handle points on screen where the robot goes when jogged along it */
-  function expectHandlesPointWhereTheRobotGoes(
-    camera: PerspectiveCamera,
-    frame: Quaternion,
-  ) {
-    // As JoggingGizmoOrientation and JoggingGizmo do it together: the 3D
-    // view sees NOVA's axes, and the gizmo turns them to its frame
-    const view = novaAxesSeenBy(camera)
-    for (const handle of projectJogHandles(jogFrameInView(view, frame))) {
+  const tool = about([0, 0, 1], 90).multiply(about([1, 0, 0], 30))
+
+  it.each([
+    ["a Y-up scene like the playground's", playgroundCamera, new Quaternion()],
+    ["a Y-up scene, in the tool's frame", playgroundCamera, tool],
+    ["a Z-up scene like RobotPad's", zUpCamera, new Quaternion()],
+    ["a Z-up scene, in the tool's frame", zUpCamera, tool],
+  ])("points every arrow where the robot goes in %s, reading only the camera", (_, cameraOf, frame) => {
+    const camera = cameraOf()
+    // What JoggingGizmoOrientation reports, turned by the frame in the gizmo
+    const { result } = renderHook(() =>
+      useJogFrameInView({ current: novaAxesSeenBy(camera) }, frame),
+    )
+    const view = result.current.current
+    if (!view) throw new Error("no orientation")
+    for (const handle of projectJogHandles(view)) {
       const move = UNIT_VECTOR[handle.axis]
         .clone()
         .multiplyScalar(handle.direction === "+" ? 1 : -1)
         .applyQuaternion(frame)
       const drawn = new Vector2(handle.x, handle.y).normalize()
       const degreesOff =
-        (Math.acos(Math.min(1, drawn.dot(onScreen(camera, move)))) * 180) /
+        (Math.acos(Math.min(1, drawn.dot(movedOnScreen(camera, move)))) * 180) /
         Math.PI
       expect(degreesOff, `${handle.axis}${handle.direction}`).toBeLessThan(1)
     }
-  }
-
-  it("translates NOVA's axes into the scene's as the teaching app's gizmo does: X to X, Y to -Z, Z to Y", () => {
-    const seen = (axis: Vector3) =>
-      axis.clone().applyQuaternion(NOVA_AXES_IN_SCENE)
-
-    expect(seen(UNIT_VECTOR.x).distanceTo(new Vector3(1, 0, 0))).toBeCloseTo(0)
-    expect(seen(UNIT_VECTOR.y).distanceTo(new Vector3(0, 0, -1))).toBeCloseTo(0)
-    expect(seen(UNIT_VECTOR.z).distanceTo(new Vector3(0, 1, 0))).toBeCloseTo(0)
   })
 
-  it("points every arrow where the robot goes, reading only the camera: no group needed", () => {
-    expectHandlesPointWhereTheRobotGoes(playgroundCamera(), new Quaternion())
-  })
+  describe("a camera whose up is neither Y nor Z", () => {
+    // The test setup keeps console.warn quiet with a spy, from beforeAll on
+    const warn = () => vi.mocked(console.warn)
+    beforeEach(() => warn().mockClear())
 
-  it("turns them to a jog frame in NOVA's coordinates, e.g. the tool's", () => {
-    const tool = about([0, 0, 1], 90).multiply(about([1, 0, 0], 30))
+    it("is said once, as the gizmo cannot know which way NOVA's Z points", () => {
+      const camera = new PerspectiveCamera()
+      camera.up.set(1, 0, 0)
 
-    expectHandlesPointWhereTheRobotGoes(playgroundCamera(), tool)
-  })
+      novaAxesSeenBy(camera)
+      novaAxesSeenBy(camera)
 
-  it("takes NOVA's axes as they are in a Z-up scene like RobotPad's, whose camera's up is Z", () => {
-    const tool = about([0, 0, 1], 90).multiply(about([1, 0, 0], 30))
+      expect(warn()).toHaveBeenCalledTimes(1)
+      expect(warn()).toHaveBeenCalledWith(
+        expect.stringContaining("JoggingGizmoOrientation"),
+      )
+    })
 
-    expectHandlesPointWhereTheRobotGoes(zUpCamera(), new Quaternion())
-    expectHandlesPointWhereTheRobotGoes(zUpCamera(), tool)
+    it("is not said for a Y-up or a Z-up camera", () => {
+      novaAxesSeenBy(playgroundCamera())
+      novaAxesSeenBy(zUpCamera())
+
+      expect(warn()).not.toHaveBeenCalled()
+    })
   })
 })
 

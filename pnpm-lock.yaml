@@ -19,8 +19,8 @@ importers:
         specifier: ^2.2.0
         version: 2.2.0(react@19.2.3)
       '@wandelbots/nova-js':
-        specifier: 4.13.0
-        version: 4.13.0
+        specifier: 4.15.0
+        version: 4.15.0
       axios:
         specifier: ^1.15.0
         version: 1.18.0
@@ -1512,8 +1512,8 @@ packages:
       react: ^19
       react-dom: ^19
 
-  '@wandelbots/nova-js@4.13.0':
-    resolution: {integrity: sha512-YneFduBF7sDE5nvGXOIUUHeKXWmzA4rb0v/MKQOmMsQpohXUn0GnPPCIvD2DGGbitLznWOqR1dV72kevoq5QOA==}
+  '@wandelbots/nova-js@4.15.0':
+    resolution: {integrity: sha512-Sa6TzSOI5d1NJilXq/2wLsK2d1m08yD0LFFhUQBTnX2DLrDHHIvgqhn8oL727wW1YNg3WNTfVPHYag/wzeuWwA==}
     engines: {node: '>=22.12.0'}
 
   acorn@8.15.0:
@@ -5002,7 +5002,7 @@ snapshots:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
-  '@wandelbots/nova-js@4.13.0':
+  '@wandelbots/nova-js@4.15.0':
     dependencies:
       '@auth0/auth0-spa-js': 2.30.0
       '@nats-io/jetstream': 3.4.0

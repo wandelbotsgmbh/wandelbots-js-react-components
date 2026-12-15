@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, onTestFinished, vi } from "vitest"
+import { moveTo, pointerIsOver } from "./__fixtures__/pointer"
 import { useHold } from "./useHold"
 
 type Target = "a" | "b"
@@ -26,6 +27,8 @@ function Controls(props: {
   )
 }
 
+const button = (name: Target) => screen.getByRole("button", { name })
+
 function setup(disabled = false) {
   const onStart = vi.fn()
   const onStop = vi.fn()
@@ -33,66 +36,30 @@ function setup(disabled = false) {
     <Controls onStart={onStart} onStop={onStop} disabled={disabled} />,
   )
   const press = (name: Target) =>
-    fireEvent.pointerDown(screen.getByRole("button", { name }), {
-      button: 0,
-      pointerId: 1,
-    })
+    fireEvent.pointerDown(button(name), { button: 0, pointerId: 1 })
   return { onStart, onStop, press, view }
 }
 
-const button = (name: Target) => screen.getByRole("button", { name })
-
-/**
- * Says which element lies under the pointer, as the page does in a browser:
- * jsdom lays nothing out, and has no elementFromPoint
- */
-function pointerIsOver(
-  element: Element | null,
-  root: Document | ShadowRoot = document,
-) {
-  const elementFromPoint = vi.fn((_x: number, _y: number) => element)
-  root.elementFromPoint = elementFromPoint
-  return elementFromPoint
-}
-
-/** A move of the holding pointer, its primary button still down */
-const moveTo = (element: Element, init: object = {}) =>
-  fireEvent.pointerMove(element, { pointerId: 1, buttons: 1, ...init })
-
-/** Gives jsdom the pointer capture of a browser, and says what was asked of it */
+/** Gives jsdom the pointer capture of a browser, for one test */
 function withPointerCapture() {
-  const captured = new Set<number>()
   const proto = HTMLElement.prototype
   const original = {
-    set: proto.setPointerCapture,
-    has: proto.hasPointerCapture,
-    release: proto.releasePointerCapture,
+    setPointerCapture: proto.setPointerCapture,
+    hasPointerCapture: proto.hasPointerCapture,
+    releasePointerCapture: proto.releasePointerCapture,
   }
-  proto.setPointerCapture = vi.fn((id: number) => {
-    captured.add(id)
-  })
-  proto.hasPointerCapture = vi.fn((id: number) => captured.has(id))
-  proto.releasePointerCapture = vi.fn((id: number) => {
-    captured.delete(id)
-  })
+  const captured = new Set<number>()
   const mocks = {
-    set: vi.mocked(proto.setPointerCapture),
-    release: vi.mocked(proto.releasePointerCapture),
+    setPointerCapture: vi.fn((id: number) => void captured.add(id)),
+    hasPointerCapture: (id: number) => captured.has(id),
+    releasePointerCapture: vi.fn((id: number) => void captured.delete(id)),
   }
-  restorePointerCapture = () => {
-    proto.setPointerCapture = original.set
-    proto.hasPointerCapture = original.has
-    proto.releasePointerCapture = original.release
-  }
+  Object.assign(proto, mocks)
+  onTestFinished(() => {
+    Object.assign(proto, original)
+  })
   return mocks
 }
-let restorePointerCapture = () => {}
-
-afterEach(() => {
-  Reflect.deleteProperty(document, "elementFromPoint")
-  restorePointerCapture()
-  restorePointerCapture = () => {}
-})
 
 function setVisibility(state: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", {
@@ -110,8 +77,8 @@ describe("useHold", () => {
     expect(onStart).toHaveBeenCalledWith("a")
     expect(screen.getByRole("status")).toHaveTextContent("a")
 
-    fireEvent.pointerUp(screen.getByRole("button", { name: "a" }))
-    fireEvent.pointerUp(screen.getByRole("button", { name: "a" }))
+    fireEvent.pointerUp(button("a"))
+    fireEvent.pointerUp(button("a"))
     expect(onStop).toHaveBeenCalledTimes(1)
     expect(screen.getByRole("status")).toHaveTextContent("none")
   })
@@ -121,19 +88,19 @@ describe("useHold", () => {
 
     press("a")
     press("b")
-    fireEvent.pointerUp(screen.getByRole("button", { name: "b" }))
+    fireEvent.pointerUp(button("b"))
 
     expect(onStart).toHaveBeenCalledTimes(1)
     expect(onStop).not.toHaveBeenCalled()
   })
 
-  it("ignores a press with another mouse button than the main one", () => {
+  it.each([
+    ["another mouse button than the main one", { button: 2 }],
+    ["Ctrl+click", { button: 0, ctrlKey: true }],
+  ])("does not start on %s", (_, init) => {
     const { onStart } = setup()
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "a" }), {
-      button: 2,
-      pointerId: 1,
-    })
+    fireEvent.pointerDown(button("a"), { pointerId: 1, ...init })
 
     expect(onStart).not.toHaveBeenCalled()
   })
@@ -142,26 +109,31 @@ describe("useHold", () => {
     ["the pointer is cancelled", "pointerCancel"],
     ["the pointer capture is lost", "lostPointerCapture"],
     ["the control loses focus", "blur"],
+    ["a pointer it could not capture leaves the control", "pointerLeave"],
   ] as const)("stops when %s, without waiting for a release", (_, event) => {
     const { onStop, press } = setup()
-    const a = screen.getByRole("button", { name: "a" })
 
     press("a")
-    fireEvent[event](a)
+    fireEvent[event](button("a"))
     expect(onStop).toHaveBeenCalledTimes(1)
 
     // A release that still comes stops nothing more
-    fireEvent.pointerUp(a)
+    fireEvent.pointerUp(button("a"))
     expect(onStop).toHaveBeenCalledTimes(1)
   })
 
-  it("captures the pointer, so its moves and its release reach the control wherever they happen", () => {
+  it("captures the pointer, so its moves and release reach the control anywhere, and gives it back when the hold ends first", () => {
     const capture = withPointerCapture()
-    setup()
+    const { press } = setup()
 
-    fireEvent.pointerDown(button("a"), { button: 0, pointerId: 7 })
+    press("a")
+    expect(capture.setPointerCapture).toHaveBeenCalledWith(1)
+    expect(capture.releasePointerCapture).not.toHaveBeenCalled()
+    pointerIsOver(null)
+    moveTo(button("a"))
 
-    expect(capture.set).toHaveBeenCalledWith(7)
+    // So the control it left shows no hover
+    expect(capture.releasePointerCapture).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   it("stops when the pointer moves off the control, as on a release, and stops once", () => {
@@ -179,14 +151,20 @@ describe("useHold", () => {
     expect(onStop).toHaveBeenCalledTimes(1)
   })
 
-  it("stops when the pointer leaves the page: nothing lies under it", () => {
-    const { onStop, press } = setup()
+  it("stops when the pointer leaves the page, and does not start again when it comes back without a new press", () => {
+    const { onStart, onStop, press } = setup()
 
     press("a")
+    // Nothing lies under it
     pointerIsOver(null)
     moveTo(button("a"), { clientX: -40, clientY: 12 })
-
     expect(onStop).toHaveBeenCalledTimes(1)
+
+    pointerIsOver(button("a"))
+    moveTo(button("a"))
+    expect(onStart).toHaveBeenCalledTimes(1)
+    expect(onStop).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("status")).toHaveTextContent("none")
   })
 
   it("goes on while the pointer moves on the control, also over what is inside it", () => {
@@ -203,20 +181,6 @@ describe("useHold", () => {
     expect(under).toHaveBeenCalledWith(31, 12)
   })
 
-  it("does not start again when the pointer comes back without a new press", () => {
-    const { onStart, onStop, press } = setup()
-
-    press("a")
-    pointerIsOver(null)
-    moveTo(button("a"))
-    pointerIsOver(button("a"))
-    moveTo(button("a"))
-
-    expect(onStart).toHaveBeenCalledTimes(1)
-    expect(onStop).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole("status")).toHaveTextContent("none")
-  })
-
   it("keeps the hold when another pointer moves off the control", () => {
     const { onStop, press } = setup()
 
@@ -226,31 +190,6 @@ describe("useHold", () => {
     moveTo(button("a"), { pointerId: 2 })
 
     expect(onStop).not.toHaveBeenCalled()
-  })
-
-  // A captured pointer never leaves its control for the browser; one that
-  // could not be captured does
-  it("stops when a pointer it could not capture leaves the control", () => {
-    const { onStop, press } = setup()
-
-    press("a")
-    fireEvent.pointerLeave(button("a"), { pointerId: 1 })
-    expect(onStop).toHaveBeenCalledTimes(1)
-
-    fireEvent.pointerUp(button("a"), { pointerId: 1 })
-    expect(onStop).toHaveBeenCalledTimes(1)
-  })
-
-  it("gives the pointer back when the hold ends before its release, so the control it left shows no hover", () => {
-    const capture = withPointerCapture()
-    const { press } = setup()
-
-    press("a")
-    expect(capture.release).not.toHaveBeenCalled()
-    pointerIsOver(null)
-    moveTo(button("a"))
-
-    expect(capture.release).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   it("stops when the pointer leaves even when the app's onStart throws", () => {
@@ -303,13 +242,12 @@ describe("useHold", () => {
     const { onStop, press, view } = setup()
 
     press("a")
-    fireEvent.pointerUp(screen.getByRole("button", { name: "a" }))
+    fireEvent.pointerUp(button("a"))
     view.unmount()
 
     expect(onStop).toHaveBeenCalledTimes(1)
   })
 
-  // The keyboard does not jog: a key held on a focused control moves nothing
   it.each([
     ["Space", { key: " " }],
     ["Enter", { key: "Enter" }],
@@ -329,7 +267,6 @@ describe("useHold", () => {
     expect(up).toBe(true)
   })
 
-  // A new key press may bring a release that never arrives (Cmd, on macOS)
   it.each([
     ["Cmd", { key: "Meta", metaKey: true }],
     ["Enter", { key: "Enter" }],
@@ -348,21 +285,7 @@ describe("useHold", () => {
     expect(onStart).toHaveBeenCalledTimes(1)
   })
 
-  // A press gives the focus to a button in some browsers only (not Safari),
-  // and never to an element that takes none, e.g. the band of a gizmo handle
-  it("stops when a key is pressed while the control does not have the focus", () => {
-    const { onStop, press } = setup()
-
-    press("a")
-    fireEvent.keyDown(document.body, { key: "Shift" })
-    expect(onStop).toHaveBeenCalledTimes(1)
-
-    // No hold: a key is nothing to the controls
-    fireEvent.keyDown(document.body, { key: "Shift" })
-    expect(onStop).toHaveBeenCalledTimes(1)
-  })
-
-  it("stops when a key is pressed in a part of the app that keeps its keys to itself", () => {
+  it("stops when a key is pressed away from the control, also in a part of the app that keeps its keys to itself", () => {
     const onStop = vi.fn()
     render(
       <>
@@ -373,12 +296,14 @@ describe("useHold", () => {
         </div>
       </>,
     )
+    const field = screen.getByRole("textbox", { name: "app field" })
 
     fireEvent.pointerDown(button("a"), { button: 0, pointerId: 1 })
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "app field" }), {
-      key: "x",
-    })
+    fireEvent.keyDown(field, { key: "x" })
+    expect(onStop).toHaveBeenCalledTimes(1)
 
+    // No hold: a key is nothing to the controls
+    fireEvent.keyDown(field, { key: "x" })
     expect(onStop).toHaveBeenCalledTimes(1)
   })
 
@@ -393,38 +318,19 @@ describe("useHold", () => {
 
   it("stops a pointer hold when a move shows the primary button is up: its release never arrived, or came while another button stays pressed", () => {
     const { onStop, press } = setup()
-    const a = screen.getByRole("button", { name: "a" })
 
     press("a")
-    fireEvent.pointerMove(a, { pointerId: 1, buttons: 3 })
+    fireEvent.pointerMove(button("a"), { pointerId: 1, buttons: 3 })
     expect(onStop).not.toHaveBeenCalled()
-    fireEvent.pointerMove(a, { pointerId: 1, buttons: 2 })
+    fireEvent.pointerMove(button("a"), { pointerId: 1, buttons: 2 })
 
     expect(onStop).toHaveBeenCalledTimes(1)
-  })
-
-  // On macOS a Ctrl+click is a main-button press that opens the context
-  // menu, and the menu swallows the release
-  it("does not start on Ctrl+click", () => {
-    const { onStart } = setup()
-
-    fireEvent.pointerDown(screen.getByRole("button", { name: "a" }), {
-      button: 0,
-      ctrlKey: true,
-      pointerId: 1,
-    })
-
-    expect(onStart).not.toHaveBeenCalled()
   })
 
   it("keeps the context menu off the controls", () => {
     setup()
 
-    const shown = fireEvent.contextMenu(
-      screen.getByRole("button", { name: "a" }),
-    )
-
-    expect(shown).toBe(false)
+    expect(fireEvent.contextMenu(button("a"))).toBe(false)
   })
 
   it("does not start while disabled", () => {
@@ -435,42 +341,30 @@ describe("useHold", () => {
     expect(onStart).not.toHaveBeenCalled()
   })
 
-  it("stops when it becomes disabled", () => {
-    const { onStart, onStop, press, view } = setup()
+  it.each([
+    [
+      "it becomes disabled",
+      ({ onStart, onStop, view }: ReturnType<typeof setup>) =>
+        view.rerender(<Controls onStart={onStart} onStop={onStop} disabled />),
+    ],
+    ["it unmounts", ({ view }: ReturnType<typeof setup>) => view.unmount()],
+    [
+      "the window loses focus, e.g. switching to another app",
+      () => window.dispatchEvent(new Event("blur")),
+    ],
+    [
+      "the tab is hidden",
+      () => {
+        setVisibility("hidden")
+        setVisibility("visible")
+      },
+    ],
+  ])("stops when %s", (_, end) => {
+    const held = setup()
 
-    press("a")
-    view.rerender(<Controls onStart={onStart} onStop={onStop} disabled />)
+    held.press("a")
+    act(() => end(held))
 
-    expect(onStop).toHaveBeenCalledTimes(1)
-  })
-
-  it("stops when it unmounts", () => {
-    const { onStop, press, view } = setup()
-
-    press("a")
-    view.unmount()
-
-    expect(onStop).toHaveBeenCalledTimes(1)
-  })
-
-  it("stops when the window loses focus, e.g. switching to another app", () => {
-    const { onStop, press } = setup()
-
-    press("a")
-    act(() => {
-      window.dispatchEvent(new Event("blur"))
-    })
-
-    expect(onStop).toHaveBeenCalledTimes(1)
-  })
-
-  it("stops when the tab is hidden", () => {
-    const { onStop, press } = setup()
-
-    press("a")
-    act(() => setVisibility("hidden"))
-    setVisibility("visible")
-
-    expect(onStop).toHaveBeenCalledTimes(1)
+    expect(held.onStop).toHaveBeenCalledTimes(1)
   })
 })

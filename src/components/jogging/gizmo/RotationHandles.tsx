@@ -1,55 +1,47 @@
 import Box from "@mui/material/Box"
-import { useTheme } from "@mui/material/styles"
 import { Fragment } from "react"
 import { JOG_AXES, JOG_DIRECTIONS } from "../jogHandle"
 import {
-  axisColor,
-  focusKey,
-  focusOutline,
   type GizmoHandlesProps,
   gizmoMeasures,
-  gripProps,
-  gripStyle,
   HALVES,
-  halfKey,
-  haloKey,
-  handleKey,
-  handleState,
-  highlightOf,
   NOWHERE,
+  overlayKey,
   overlayRef,
 } from "./gizmoShared"
+import {
+  buttonProps,
+  buttonStyle,
+  gripProps,
+  gripStyle,
+  highlightOf,
+} from "./handleGrip"
 
 /**
- * The rotation handles: a round button on each arrowhead, which names the
- * handle and takes the keyboard's focus, and a band along its arc, so it can
- * be grabbed anywhere along it
+ * The rotation handles: a band along each arc, cut to it by RotationScene,
+ * so it can be grabbed anywhere along it, and a round button on its
+ * arrowhead, which names the handle and takes the keyboard's focus
  */
 export function RotationHandles(props: GizmoHandlesProps) {
-  const { disabled, label, overlay, size } = props
-  const theme = useTheme()
+  const { disabled, overlay, size } = props
   const { gripPx } = gizmoMeasures(size)
+  const band = { position: "absolute", inset: 0, clipPath: NOWHERE } as const
 
   return JOG_AXES.flatMap((axis) =>
     JOG_DIRECTIONS.map((direction) => {
       const handle = { axis, direction }
-      const state = handleState(handle, props)
       const grip = gripProps(handle, props)
-
       return (
-        <Fragment key={handleKey(handle)}>
+        <Fragment key={overlayKey(handle)}>
           {/* The highlight of the whole band, drawn once */}
           <Box
             component="span"
             aria-hidden
-            ref={overlayRef(overlay, haloKey(handle))}
+            ref={overlayRef(overlay, overlayKey(handle, "halo"))}
             sx={{
-              // Cut to the band along the arc by RotationScene
-              position: "absolute",
-              inset: 0,
-              clipPath: NOWHERE,
+              ...band,
               pointerEvents: "none",
-              background: highlightOf(axisColor(axis), state),
+              background: highlightOf(handle, props),
             }}
           />
           {HALVES.map((half) => (
@@ -57,68 +49,48 @@ export function RotationHandles(props: GizmoHandlesProps) {
               key={half}
               component="span"
               aria-hidden
-              ref={overlayRef(overlay, halfKey(handle, half))}
+              ref={overlayRef(overlay, overlayKey(handle, half))}
               {...grip}
-              sx={{
-                // Covers the gizmo, cut to its half of the band by
-                // RotationScene, every frame the gizmo turns
-                position: "absolute",
-                inset: 0,
-                clipPath: NOWHERE,
-                ...gripStyle(disabled),
-              }}
+              sx={{ ...band, ...gripStyle(disabled) }}
             />
           ))}
           <Box
             component="button"
-            type="button"
-            ref={overlayRef(overlay, handleKey(handle))}
-            disabled={disabled}
-            aria-label={label(handle)}
-            aria-pressed={state.pressed}
-            {...grip}
+            {...buttonProps(handle, props)}
             sx={{
-              // Placed on the arrowhead by RotationScene. It shows nothing
-              // itself: the band's highlight covers the arrowhead
-              position: "absolute",
+              ...buttonStyle(disabled),
               width: gripPx,
               height: gripPx,
               transform: "translate(-50%, -50%)",
-              padding: 0,
-              border: "none",
               borderRadius: "50%",
               background: "transparent",
-              // Around the arrowhead only where the arc has no band; else
-              // the ring below goes around the whole band
-              "&:focus-visible": { outline: focusOutline(theme) },
+              // Where the arc has a band, the ring below goes around it
               "&[data-band='shown']:focus-visible": { outline: "none" },
-              ...gripStyle(disabled),
             }}
           />
-          {/* The keyboard's focus ring around the band, as the translation
-              handles have it around their bar. It follows the button. */}
+          {/* The keyboard's focus ring around the band: right after the button */}
           <Box
             component="svg"
             aria-hidden
             sx={{
               position: "absolute",
-              left: 0,
-              top: 0,
-              width: size,
-              height: size,
+              inset: 0,
+              width: "100%",
+              height: "100%",
               overflow: "visible",
               pointerEvents: "none",
               display: "none",
               zIndex: 100,
+              color: "primary.main",
               "button[data-band='shown']:focus-visible + &": {
                 display: "block",
               },
             }}
           >
             <path
-              ref={overlayRef(overlay, focusKey(handle))}
+              ref={overlayRef(overlay, overlayKey(handle, "focus"))}
               fill="none"
-              stroke={theme.palette.primary.main}
+              stroke="currentColor"
               strokeWidth={2}
               strokeLinejoin="round"
             />

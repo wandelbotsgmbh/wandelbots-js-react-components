@@ -1,27 +1,21 @@
 import Box from "@mui/material/Box"
-import { useTheme } from "@mui/material/styles"
 import { JOG_AXES, JOG_DIRECTIONS } from "../jogHandle"
+import { gizmoAxisColors } from "../joggingColors"
 import {
-  axisColor,
-  focusOutline,
   type GizmoHandlesProps,
   gizmoMeasures,
-  gripProps,
-  gripStyle,
-  handleKey,
-  handleState,
-  highlightOf,
-  labelKey,
+  overlayKey,
   overlayRef,
 } from "./gizmoShared"
+import { buttonProps, buttonStyle, highlightOf } from "./handleGrip"
 
 /**
- * The translation handles: a button per direction, a bar along its half of
- * the axis, so it can be grabbed anywhere along it. And the axis labels.
+ * The translation handles: a button per direction, which is the bar along
+ * its half of the axis, so it can be grabbed anywhere along it. And the axis
+ * labels.
  */
 export function TranslationHandles(props: GizmoHandlesProps) {
-  const { disabled, label, overlay, size } = props
-  const theme = useTheme()
+  const { disabled, overlay, size } = props
   const { gripPx, labelFontPx } = gizmoMeasures(size)
 
   return (
@@ -31,13 +25,16 @@ export function TranslationHandles(props: GizmoHandlesProps) {
           key={axis}
           component="span"
           aria-hidden
-          ref={overlayRef(overlay, labelKey(axis))}
+          ref={overlayRef(
+            overlay,
+            overlayKey({ axis, direction: "+" }, "label"),
+          )}
           sx={{
             position: "absolute",
             transform: "translate(-50%, -50%)",
             pointerEvents: "none",
             fontSize: labelFontPx,
-            color: axisColor(axis),
+            color: gizmoAxisColors[axis],
             opacity: disabled ? 0.4 : 1,
           }}
         >
@@ -48,29 +45,17 @@ export function TranslationHandles(props: GizmoHandlesProps) {
       {JOG_AXES.flatMap((axis) =>
         JOG_DIRECTIONS.map((direction) => {
           const handle = { axis, direction }
-          const state = handleState(handle, props)
           return (
             <Box
-              key={handleKey(handle)}
+              key={overlayKey(handle)}
               component="button"
-              type="button"
-              ref={overlayRef(overlay, handleKey(handle))}
-              disabled={disabled}
-              aria-label={label(handle)}
-              aria-pressed={state.pressed}
-              {...gripProps(handle, props)}
+              {...buttonProps(handle, props)}
               sx={{
-                // Placed, sized and turned along its half of the axis by
-                // TranslationScene, every frame the gizmo turns
-                position: "absolute",
+                ...buttonStyle(disabled),
                 height: gripPx,
                 transformOrigin: "0 50%",
-                padding: 0,
                 borderRadius: `${gripPx / 2}px`,
-                border: "none",
-                background: highlightOf(axisColor(axis), state),
-                "&:focus-visible": { outline: focusOutline(theme) },
-                ...gripStyle(disabled),
+                background: highlightOf(handle, props),
               }}
             />
           )

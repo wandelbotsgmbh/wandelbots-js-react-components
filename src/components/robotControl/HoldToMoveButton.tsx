@@ -29,7 +29,7 @@ type HoldToMoveButtonProps = {
  * pointer leaving the button. The keyboard does not move the robot. It says
  * Moving… and Stopping…, and cannot move to the pose the TCP stands at.
  * Every other way a hold ends stops the move as well (the safety rules of
- * every hold-to-move control, see useHold). At the target the hold goes on,
+ * every hold-to-move control, see holdSafety). At the target the hold goes on,
  * as in RobotPad, until the release or the leave: the hold sits on the
  * wrapper, which keeps the pointer while the button turns off.
  */
