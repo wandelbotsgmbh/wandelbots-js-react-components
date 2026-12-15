@@ -331,6 +331,95 @@ describe("RobotTargetPose", () => {
     expect(store.phase).toBe("staged")
   })
 
+  // A panel plans what is typed once typing pauses: a pose typed on while
+  // the last one is planned must not get lost
+  describe("asked for another pose while one is planned", () => {
+    /** The planner answers when the test says so, in the order it was asked */
+    function deferPlans(planTrajectory: ReturnType<typeof vi.fn>) {
+      const answers: ((result: PlanTrajectoryResult) => void)[] = []
+      planTrajectory.mockImplementation(
+        () => new Promise((resolve) => answers.push(resolve)),
+      )
+      return answers
+    }
+    const plannedTo = (position: number[]) => ({
+      type: "cartesian",
+      pose: { position, orientation: [0, 0, 0] },
+      coordinateSystemId: "world",
+    })
+
+    test("plans the newest pose once the running plan ends, skipping the ones asked for in between", async () => {
+      const { store, planTrajectory } = makeStore()
+      const answers = deferPlans(planTrajectory)
+      const planning = store.plan(cartesianPose([1, 1, 1]))
+      void store.plan(cartesianPose([2, 2, 2]))
+      void store.plan(cartesianPose([3, 3, 3]))
+
+      await vi.waitFor(() => expect(answers).toHaveLength(1))
+      answers[0]({ ok: true })
+      await vi.waitFor(() => expect(answers).toHaveLength(2))
+      // Still planning, and the pose that was overtaken is not staged
+      expect(store.confirming).toBe(true)
+      expect(store.staged).toBeNull()
+
+      answers[1]({ ok: true })
+      await planning
+      expect(planTrajectory).toHaveBeenCalledTimes(2)
+      expect(planTrajectory).toHaveBeenNthCalledWith(1, plannedTo([1, 1, 1]))
+      expect(planTrajectory).toHaveBeenNthCalledWith(2, plannedTo([3, 3, 3]))
+      expect(store.stagedPose).toEqual(cartesianPose([3, 3, 3]))
+      expect(store.confirming).toBe(false)
+    })
+
+    test("resetToLive while a plan runs drops its result and hands the trajectory back", async () => {
+      const { store, planTrajectory, stopAndReset } = makeStore()
+      const answers = deferPlans(planTrajectory)
+      const planning = store.plan(cartesianPose([1, 1, 1]))
+      await vi.waitFor(() => expect(answers).toHaveLength(1))
+
+      await store.resetToLive()
+      answers[0]({ ok: true })
+      await planning
+
+      expect(store.staged).toBeNull()
+      expect(store.phase).toBe("view")
+      expect(store.confirming).toBe(false)
+      // The planner left the trajectory on the execution socket
+      expect(stopAndReset).toHaveBeenCalledTimes(1)
+    })
+
+    test("a pose asked for after a reset during a plan is planned next", async () => {
+      const { store, planTrajectory } = makeStore()
+      const answers = deferPlans(planTrajectory)
+      const planning = store.plan(cartesianPose([1, 1, 1]))
+      await vi.waitFor(() => expect(answers).toHaveLength(1))
+
+      await store.resetToLive()
+      void store.plan(cartesianPose([2, 2, 2]))
+      answers[0]({ ok: true })
+      await vi.waitFor(() => expect(answers).toHaveLength(2))
+      answers[1]({ ok: true })
+      await planning
+
+      expect(store.stagedPose).toEqual(cartesianPose([2, 2, 2]))
+    })
+
+    // RobotPad: a saved pose was selected and planned its own trajectory
+    test("clear while a plan runs drops its result and leaves the trajectory alone", async () => {
+      const { store, planTrajectory, stopAndReset } = makeStore()
+      const answers = deferPlans(planTrajectory)
+      const planning = store.plan(cartesianPose([1, 1, 1]))
+      await vi.waitFor(() => expect(answers).toHaveLength(1))
+
+      store.clear()
+      answers[0]({ ok: true })
+      await planning
+
+      expect(store.staged).toBeNull()
+      expect(stopAndReset).not.toHaveBeenCalled()
+    })
+  })
+
   test("resetToLive discards a staged pose and stops its trajectory", async () => {
     const { store, stopAndReset } = makeStore()
     store.beginEdit()

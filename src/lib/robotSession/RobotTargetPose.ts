@@ -103,6 +103,15 @@ export class RobotTargetPose {
    */
   private moveStarted = false
 
+  /** The pose asked for while another was planned: planned once it ends */
+  private next: RobotPose | null = null
+
+  /**
+   * The running plan was overtaken by a reset ("release": its trajectory
+   * goes back) or by another flow's plan ("keep"): its pose is not staged
+   */
+  private overtaken: "release" | "keep" | null = null
+
   private readonly disposers: IReactionDisposer[] = []
 
   /** @internal The session makes it, see RobotSession */
@@ -110,9 +119,19 @@ export class RobotTargetPose {
     private readonly robot: TargetPoseParts,
     private readonly logger: ConnectionLogger,
   ) {
-    makeAutoObservable<this, "robot" | "logger" | "disposers">(
+    makeAutoObservable<
       this,
-      { robot: false, logger: false, disposers: false, onBeforePlan: false },
+      "robot" | "logger" | "disposers" | "next" | "overtaken"
+    >(
+      this,
+      {
+        robot: false,
+        logger: false,
+        disposers: false,
+        onBeforePlan: false,
+        next: false,
+        overtaken: false,
+      },
       { autoBind: true },
     )
 
@@ -306,64 +325,97 @@ export class RobotTargetPose {
    * not move,
    * it plans nothing and drops the pose that was staged before: the one
    * asked for last is the one to show, and no other may stay armed behind
-   * it. Does nothing while another pose is planned.
+   * it.
+   *
+   * The pose asked for last wins: asked for while another pose is planned,
+   * it is planned once that plan ends, in place of any asked for in
+   * between, and the overtaken pose is not staged. Neither is a pose whose
+   * plan ends after {@link RobotTargetPose.resetToLive} or
+   * {@link RobotTargetPose.clear}.
    *
    * What {@link RobotTargetPose.confirmEdit} does with the text of the
    * draft, for an app that has the pose as numbers: a cartesian pose is of
    * its own TCP and in its own coordinate system, whatever is displayed.
    */
   async plan(pose: RobotPose) {
-    if (this.confirming) return
-
-    // Planning a motion needs a robot that may move at all. Refusing here
-    // keeps the planner from rejecting the request for a reason that has
-    // nothing to do with the coordinates.
-    if (this.robot.notMoveableReason()) {
-      await this.dropStaged()
+    if (this.confirming) {
+      this.next = pose
       return
     }
 
-    const displayString =
-      pose.type === "joint"
-        ? jointsToText(pose.joints)
-        : poseToText(pose.tcpPose.pose)
-
     this.confirming = true
     try {
-      await this.onBeforePlan?.()
-
-      const result = await this.robot.trajectory.planTrajectory(
-        trajectoryTargetOf(pose),
-      )
-
-      runInAction(() => {
-        this.staged = {
-          pose,
-          displayString,
-          errorKey: result.ok
-            ? null
-            : planErrorTranslationKey(result.errorFeedbackName),
+      let wanted: RobotPose | null = pose
+      while (wanted) {
+        this.next = null
+        this.overtaken = null
+        // Planning a motion needs a robot that may move at all. Refusing
+        // here keeps the planner from rejecting the request for a reason
+        // that has nothing to do with the coordinates.
+        if (this.robot.notMoveableReason()) {
+          await this.dropStaged()
+          return
         }
-        this.editing = false
-        this.draft = ""
-      })
-    } catch (err) {
-      // Transport-level failure (connection loss etc.), not a planner verdict
-      this.logger.warn("Failed to plan trajectory to typed pose", err)
-      runInAction(() => {
-        this.staged = {
-          pose,
-          displayString,
-          errorKey: "Jogging.TargetPose.Error.PlanningFailed.lb",
-        }
-        this.editing = false
-        this.draft = ""
-      })
+        wanted = await this.planOne(wanted)
+      }
     } finally {
       runInAction(() => {
         this.confirming = false
       })
     }
+  }
+
+  /**
+   * Plans one pose and stages it, unless it was overtaken meanwhile.
+   * Returns the pose to plan next, if one was asked for.
+   */
+  private async planOne(pose: RobotPose): Promise<RobotPose | null> {
+    const displayString =
+      pose.type === "joint"
+        ? jointsToText(pose.joints)
+        : poseToText(pose.tcpPose.pose)
+
+    let staged: StagedTargetPose
+    let armed = false
+    try {
+      await this.onBeforePlan?.()
+      const result = await this.robot.trajectory.planTrajectory(
+        trajectoryTargetOf(pose),
+      )
+      armed = result.ok
+      staged = {
+        pose,
+        displayString,
+        errorKey: result.ok
+          ? null
+          : planErrorTranslationKey(result.errorFeedbackName),
+      }
+    } catch (err) {
+      // Transport-level failure (connection loss etc.), not a planner verdict
+      this.logger.warn("Failed to plan trajectory to typed pose", err)
+      staged = {
+        pose,
+        displayString,
+        errorKey: "Jogging.TargetPose.Error.PlanningFailed.lb",
+      }
+    }
+
+    // A newer pose replaces this plan's trajectory with its own
+    if (this.next) return this.next
+    if (this.overtaken === "release") {
+      if (armed || this.robot.trajectory.holdsExecutionSession) {
+        await this.robot.trajectory.stopAndReset()
+      }
+      return null
+    }
+    if (this.overtaken === "keep") return null
+
+    runInAction(() => {
+      this.staged = staged
+      this.editing = false
+      this.draft = ""
+    })
+    return null
   }
 
   /**
@@ -396,6 +448,9 @@ export class RobotTargetPose {
   async resetToLive() {
     this.editing = false
     this.draft = ""
+    this.next = null
+    // A plan that ends now hands back the trajectory it left armed
+    if (this.confirming) this.overtaken = "release"
     await this.dropStaged()
   }
 
@@ -423,6 +478,9 @@ export class RobotTargetPose {
   clear() {
     this.editing = false
     this.staged = null
+    this.next = null
+    // The other flow's trajectory: a plan that ends now leaves it alone
+    if (this.confirming && !this.overtaken) this.overtaken = "keep"
   }
 
   /** The staged pose, if it is valid to store or move to */
