@@ -92,7 +92,10 @@ export class RobotTargetPose {
 
   /**
    * Runs before a confirmed pose is planned, e.g. to release another flow
-   * that holds the trajectory (RobotPad: a selected saved pose)
+   * that holds the trajectory (RobotPad: a selected saved pose). It also
+   * runs between two plans, for the pose asked for while the one before was
+   * planned: {@link RobotTargetPose.confirming} is true then, so it must not
+   * wait for that to turn false.
    */
   onBeforePlan?: () => Promise<void>
 
