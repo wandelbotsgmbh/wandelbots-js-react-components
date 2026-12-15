@@ -447,6 +447,11 @@ export const RobotControlPanel = externalizeComponent(
             // The theme gives tabs a background of their own; here they sit
             // on the panel
             background: "transparent",
+            // TODO: switch to the design system's tabs as soon as
+            // @wandelbots/mui ships them (nova-design-system PR #164), and
+            // drop the tab styles here. Until then the underline is as wide
+            // as the label: clipped by the tabs' 12 px padding.
+            "& .MuiTabs-indicator": { clipPath: "inset(0 12px)" },
           }}
         >
           {cartesian && (
