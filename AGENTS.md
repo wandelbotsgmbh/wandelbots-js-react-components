@@ -156,7 +156,9 @@ without content, except the line "No visible change." in "Design".
   something that exists: before on the left, after on the right), links to the
   Figma frame and the preview, decisions about the look and who decided,
   numbered questions for the designer, and each new component in this library
-  or in the design system, with the full URL of its pull request.
+  or in the design system, with the full URL of its pull request. Each visible
+  change needs a picture. If you cannot take one, write which picture is
+  missing and why.
 - **`## Technical`:** what works differently in the code than before, one line
   each, before → now ("Controller state: polling every 5 s → NATS"),
   architecture decisions with their reason, how it was tested, and notes for
