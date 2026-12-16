@@ -37,3 +37,34 @@ export function getDefaultTranslationVelocityMmPerSec(
   // Divide rather than multiply by 0.1, so that e.g. 249 mm/s gives exactly 24.9
   return t1Max / 10
 }
+
+/**
+ * How long a jogging store keeps a velocity that the user chose, counted from
+ * the choice: a reload within a work day keeps it, a visit a week later
+ * starts at the default again
+ */
+export const CHOSEN_VELOCITY_KEPT_MS = 8 * 60 * 60 * 1000
+
+/**
+ * What a jogging store saved of a velocity that the user chose: the velocity
+ * under `key` and when it was chosen (`setAt`, in ms since 1970), and that
+ * only if it is still to be kept at `now`. Anything else in the storage (a
+ * value outside `min` to `max`, no number, no time, a time in the future,
+ * a choice that is too old) is not a velocity to start with: `undefined`.
+ */
+export function keptVelocity(
+  saved: unknown,
+  key: "mmPerSec" | "degPerSec",
+  { min, max }: { min: number; max: number },
+  now: number,
+): { value: number; setAt: number } | undefined {
+  if (typeof saved !== "object" || saved === null) return undefined
+  const { [key]: value, setAt } = saved as Record<string, unknown>
+  if (typeof value !== "number" || typeof setAt !== "number") return undefined
+  if (!Number.isFinite(value) || value < min || value > max) return undefined
+  const age = now - setAt
+  if (!Number.isFinite(age) || age < 0 || age > CHOSEN_VELOCITY_KEPT_MS) {
+    return undefined
+  }
+  return { value, setAt }
+}

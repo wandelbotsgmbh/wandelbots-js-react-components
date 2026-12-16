@@ -549,6 +549,16 @@ export class JoggingStore {
         selectedIncrementId: string;
         selectedCartesianMotionType: CartesianMotionType;
         jointAngleUnit: "deg" | "rad";
+        velocities: {
+            translation: {
+                mmPerSec: number;
+                setAt: number;
+            } | undefined;
+            rotation: {
+                degPerSec: number;
+                setAt: number;
+            } | undefined;
+        } | undefined;
     };
     // (undocumented)
     lock(id: string): void;

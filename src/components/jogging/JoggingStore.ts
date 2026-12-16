@@ -35,6 +35,7 @@ import { extractJogErrorMessage, getJogErrorTranslationKey } from "./jogError"
 import {
   DEFAULT_ROTATION_VELOCITY_DEG_PER_SEC,
   getDefaultTranslationVelocityMmPerSec,
+  keptVelocity,
 } from "./joggingVelocity"
 
 const discreteIncrementOptions = [
@@ -84,9 +85,11 @@ export type JoggingStoreStorage = Pick<Storage, "getItem" | "setItem">
 export type JoggingStoreOptions = {
   /**
    * Where to keep the jogging settings: the tab, the coordinate systems, the
-   * increment, the motion type and the orientation. Without it the store
-   * keeps them in `localStorage`, where the browser has one; the app decides
-   * where they belong, so pass it.
+   * increment, the motion type, the orientation, the joint angle unit and the
+   * velocities that the user chose. A velocity is kept for 8 hours after the
+   * choice, so a reload keeps it and a visit the next week starts at the
+   * default again. Without it the store keeps them in `localStorage`, where
+   * the browser has one; the app decides where they belong, so pass it.
    */
   storage?: JoggingStoreStorage
   /**
@@ -199,11 +202,20 @@ export class JoggingStore {
    * How fast the robot goes when doing cartesian translate and prismatic joint
    * jogging in mm/s. Starts at 10 % of the motion group's T1 max (the lowest
    * manual TCP velocity limit it reports, at most 250 mm/s), so 25 mm/s for
-   * most robots, and is overwritten by the slider.
+   * most robots, and is overwritten by the slider. What the user chose is kept
+   * in the storage for 8 hours (see {@link JoggingStoreOptions.storage}).
    */
   translationVelocityMmPerSec: number
   /** How fast the robot goes when doing cartesian or joint rotation jogging in °/s. Starts at 5 °/s. */
   rotationVelocityDegPerSec: number = DEFAULT_ROTATION_VELOCITY_DEG_PER_SEC
+
+  /**
+   * When the user chose the translation or the rotation velocity (ms since
+   * 1970), or null while they have not: the storage keeps only a velocity that
+   * the user chose, and only for a while (see `CHOSEN_VELOCITY_KEPT_MS`)
+   */
+  private translationVelocitySetAt: number | null = null
+  private rotationVelocitySetAt: number | null = null
 
   /** Minimum translation velocity user can choose on the velocity slider in mm/s */
   minTranslationVelocityMmPerSec: number = 1
@@ -983,6 +995,38 @@ export class JoggingStore {
     if (["deg", "rad"].includes(save.jointAngleUnit)) {
       this.jointAngleUnit = save.jointAngleUnit
     }
+
+    // A velocity that the user chose is kept for a while: a reload keeps it,
+    // a visit much later starts at the default (the robot's own default is
+    // never saved). The time of the choice stays, so a reload does not
+    // extend it.
+    const now = Date.now()
+    const translation = keptVelocity(
+      save.velocities?.translation,
+      "mmPerSec",
+      {
+        min: this.minTranslationVelocityMmPerSec,
+        max: this.maxTranslationVelocityMmPerSec,
+      },
+      now,
+    )
+    if (translation) {
+      this.translationVelocityMmPerSec = translation.value
+      this.translationVelocitySetAt = translation.setAt
+    }
+    const rotation = keptVelocity(
+      save.velocities?.rotation,
+      "degPerSec",
+      {
+        min: this.minRotationVelocityDegPerSec,
+        max: this.maxRotationVelocityDegPerSec,
+      },
+      now,
+    )
+    if (rotation) {
+      this.rotationVelocityDegPerSec = rotation.value
+      this.rotationVelocitySetAt = rotation.setAt
+    }
   }
 
   /**
@@ -1019,6 +1063,26 @@ export class JoggingStore {
       selectedIncrementId: this.selectedIncrementId,
       selectedCartesianMotionType: this.selectedCartesianMotionType,
       jointAngleUnit: this.jointAngleUnit,
+      velocities:
+        this.translationVelocitySetAt === null &&
+        this.rotationVelocitySetAt === null
+          ? undefined
+          : {
+              translation:
+                this.translationVelocitySetAt === null
+                  ? undefined
+                  : {
+                      mmPerSec: this.translationVelocityMmPerSec,
+                      setAt: this.translationVelocitySetAt,
+                    },
+              rotation:
+                this.rotationVelocitySetAt === null
+                  ? undefined
+                  : {
+                      degPerSec: this.rotationVelocityDegPerSec,
+                      setAt: this.rotationVelocitySetAt,
+                    },
+            },
     }
   }
 
@@ -1401,8 +1465,10 @@ export class JoggingStore {
     }
     if (useDegree) {
       this.rotationVelocityDegPerSec = velocity
+      this.rotationVelocitySetAt = Date.now()
     } else {
       this.translationVelocityMmPerSec = velocity
+      this.translationVelocitySetAt = Date.now()
     }
   }
 

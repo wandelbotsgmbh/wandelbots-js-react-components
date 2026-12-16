@@ -131,7 +131,9 @@ function useJointValues(store: JoggingStore): number[] {
  * typed in it as the session's typed pose and moves along the planned
  * trajectory while held.
  * The tab, jog mode, step size, angle unit and velocities are the jogging
- * store's, so the session's storage keeps them.
+ * store's, so the session's storage keeps them. A velocity that the user
+ * chose is kept for 8 hours: a reload keeps it, a visit the next week starts
+ * at the default.
  *
  * Jogging is off (`jogDisabled`) while the robot may not move
  * (`session.safety.canBeMoved`): not activated or still activating, stopped

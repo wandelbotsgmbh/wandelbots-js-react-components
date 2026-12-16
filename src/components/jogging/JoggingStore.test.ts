@@ -9,7 +9,7 @@ import {
 } from "@wandelbots/nova-js/v2"
 import { observable, runInAction } from "mobx"
 import { Vector3 } from "three"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import deTranslations from "../../i18n/locales/de/translations.json"
 import enTranslations from "../../i18n/locales/en/translations.json"
 import type { JoggerConnection, JoggerMode } from "../../lib/JoggerConnection"
@@ -1980,5 +1980,146 @@ describe("jogging settings", () => {
     })
 
     expect(createStore({ storage }).jointAngleUnit).toBe("deg")
+  })
+})
+
+describe("the velocities the user chose", () => {
+  const HOUR = 60 * 60 * 1000
+  const savedOf = (storage: ReturnType<typeof memoryStorage>) =>
+    JSON.parse(storage.held.get("joggingToolStore") ?? "{}")
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-16T09:00:00Z"))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("are kept for a reload", () => {
+    const storage = memoryStorage()
+    const store = createStore({ storage })
+    store.setVelocityFromSlider(120, false)
+    store.setVelocityFromSlider(30, true)
+
+    const reloaded = createStore({ storage })
+
+    expect(reloaded.translationVelocityMmPerSec).toBe(120)
+    expect(reloaded.rotationVelocityDegPerSec).toBe(30)
+  })
+
+  it("are not saved while the user has chosen none: a robot's own default is not theirs", () => {
+    const storage = memoryStorage()
+    createStore({ storage })
+
+    expect(savedOf(storage).velocities).toBeUndefined()
+  })
+
+  it("keep only the one the user chose", () => {
+    const storage = memoryStorage()
+    createStore({ storage }).setVelocityFromSlider(120, false)
+
+    const saved = savedOf(storage).velocities
+
+    expect(saved.translation.mmPerSec).toBe(120)
+    expect(saved.rotation).toBeUndefined()
+  })
+
+  it("are forgotten after 8 hours: the next visit starts at the default", () => {
+    const storage = memoryStorage()
+    const store = createStore({ storage })
+    const defaults = {
+      translation: store.translationVelocityMmPerSec,
+      rotation: store.rotationVelocityDegPerSec,
+    }
+    store.setVelocityFromSlider(200, false)
+    store.setVelocityFromSlider(50, true)
+
+    vi.setSystemTime(Date.now() + 8 * HOUR - 1)
+    expect(createStore({ storage }).translationVelocityMmPerSec).toBe(200)
+
+    vi.setSystemTime(Date.now() + 2)
+    const later = createStore({ storage })
+    expect(later.translationVelocityMmPerSec).toBe(defaults.translation)
+    expect(later.rotationVelocityDegPerSec).toBe(defaults.rotation)
+  })
+
+  it("do not live longer for each reload: 8 hours count from the choice", () => {
+    const storage = memoryStorage()
+    createStore({ storage }).setVelocityFromSlider(200, false)
+
+    vi.setSystemTime(Date.now() + 7 * HOUR)
+    expect(createStore({ storage }).translationVelocityMmPerSec).toBe(200)
+
+    vi.setSystemTime(Date.now() + 2 * HOUR)
+    expect(createStore({ storage }).translationVelocityMmPerSec).toBe(25)
+  })
+
+  it("are forgotten for good once they have run out", () => {
+    const storage = memoryStorage()
+    createStore({ storage }).setVelocityFromSlider(200, false)
+    vi.setSystemTime(Date.now() + 9 * HOUR)
+    createStore({ storage })
+
+    expect(savedOf(storage).velocities?.translation).toBeUndefined()
+  })
+
+  it("choosing the other one later does not keep the first for longer", () => {
+    const storage = memoryStorage()
+    const first = createStore({ storage })
+    first.setVelocityFromSlider(200, false)
+    vi.setSystemTime(Date.now() + 6 * HOUR)
+    first.setVelocityFromSlider(30, true)
+
+    vi.setSystemTime(Date.now() + 3 * HOUR)
+    const later = createStore({ storage })
+
+    expect(later.translationVelocityMmPerSec).toBe(25)
+    expect(later.rotationVelocityDegPerSec).toBe(30)
+  })
+
+  it("ignore what is not a velocity of the slider's range, or from the future", () => {
+    const now = Date.now()
+    const storage = memoryStorage({
+      joggingToolStore: JSON.stringify({
+        velocities: {
+          translation: { mmPerSec: 1000, setAt: now },
+          rotation: { degPerSec: "fast", setAt: now },
+        },
+      }),
+    })
+    const store = createStore({ storage })
+    expect(store.translationVelocityMmPerSec).toBe(25)
+    expect(store.rotationVelocityDegPerSec).toBe(5)
+
+    const fromTheFuture = memoryStorage({
+      joggingToolStore: JSON.stringify({
+        velocities: {
+          translation: { mmPerSec: 100, setAt: now + HOUR },
+        },
+      }),
+    })
+    expect(
+      createStore({ storage: fromTheFuture }).translationVelocityMmPerSec,
+    ).toBe(25)
+  })
+
+  it("ignore a saved velocity that has no time", () => {
+    const storage = memoryStorage({
+      joggingToolStore: JSON.stringify({
+        velocities: { translation: { mmPerSec: 100 } },
+      }),
+    })
+
+    expect(createStore({ storage }).translationVelocityMmPerSec).toBe(25)
+  })
+
+  it("choosing a value the slider does not allow keeps nothing", () => {
+    const storage = memoryStorage()
+    const store = createStore({ storage })
+
+    store.setVelocityFromSlider(1000, false)
+
+    expect(savedOf(storage).velocities).toBeUndefined()
   })
 })
