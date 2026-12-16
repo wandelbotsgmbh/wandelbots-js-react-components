@@ -6,7 +6,7 @@ import {
   type RobotControllerState,
 } from "@wandelbots/nova-js/v2"
 import { autorun } from "mobx"
-import { expect, test, vi } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { ur5eMotionGroupState } from "../../components/jogging/__fixtures__/motionStreamMockData"
 import type { ConnectionLogger } from "../connectionLogger"
 import { RobotMotionStream } from "./RobotMotionStream"
@@ -72,13 +72,16 @@ class FakeMotionStateSocket extends EventTarget {
   }
 }
 
-function makeMotionStream(logger?: ConnectionLogger) {
+function makeMotionStream(
+  logger?: ConnectionLogger,
+  description = {} as MotionGroupDescription,
+) {
   const socket = new FakeMotionStateSocket()
   const motionStream = new RobotMotionStream(
     "https://mock.example.com",
     {} as RobotControllerState,
     ur5eMotionGroupState,
-    {} as MotionGroupDescription,
+    description,
     structuredClone(ur5eMotionGroupState),
     socket as unknown as AutoReconnectingWebsocket,
     "cell",
@@ -189,4 +192,109 @@ test("motion stream reports an incomplete pose to the app's logger as a debug li
   expect(logger.warn).not.toHaveBeenCalled()
   expect(consoleWarn).not.toHaveBeenCalled()
   consoleWarn.mockRestore()
+})
+
+// The description is loaded once, with the session. A TCP that is added or
+// edited afterwards is not in it, or with its old offset: a 10 mm step then
+// moved the robot by the whole length of the tool (NOVA 26.10, 2026-12-16).
+describe("the offset of a TCP from the flange", () => {
+  const down = [Math.PI, 0, 0]
+  /** A message of a robot whose tool is `length` mm long and points down */
+  const withTool = (
+    tcp: string,
+    length: number,
+    flange = [400, 0, 500],
+  ): MotionGroupState => ({
+    ...structuredClone(ur5eMotionGroupState),
+    tcp,
+    flange_pose: { position: flange, orientation: down },
+    tcp_pose: {
+      position: [flange[0] ?? 0, flange[1] ?? 0, (flange[2] ?? 0) - length],
+      orientation: down,
+    },
+  })
+  const description = {
+    tcps: {
+      Gripper: {
+        name: "Gripper",
+        pose: { position: [0, 0, 200], orientation: [0, 0, 0] },
+      },
+    },
+  } as unknown as MotionGroupDescription
+
+  const expectLength = (
+    offset: { position?: number[]; orientation?: number[] } | undefined,
+    length: number,
+  ) => {
+    for (const [axis, value] of [0, 0, length].entries()) {
+      expect(offset?.position?.[axis]).toBeCloseTo(value, 6)
+      expect(offset?.orientation?.[axis]).toBeCloseTo(0, 6)
+    }
+  }
+
+  test("is what the robot reports for the active TCP, when the description does not know it", () => {
+    const { motionStream, socket } = makeMotionStream(undefined, description)
+
+    socket.send(withTool("Added", 150))
+
+    expectLength(motionStream.tcpOffsetOf("Added"), 150)
+  })
+
+  test("is what the robot reports for the active TCP, when the description has an older one", () => {
+    const { motionStream, socket } = makeMotionStream(undefined, description)
+
+    socket.send(withTool("Gripper", 60))
+
+    expectLength(motionStream.tcpOffsetOf("Gripper"), 60)
+  })
+
+  test("stays the same while the robot moves", () => {
+    const { motionStream, socket } = makeMotionStream(undefined, description)
+
+    socket.send(withTool("Added", 150))
+    socket.send(withTool("Added", 150, [100, 300, 700]))
+
+    expectLength(motionStream.tcpOffsetOf("Added"), 150)
+  })
+
+  // The stream keeps the last complete pose: with the flange of a later
+  // message, or under the name of another TCP, it is another offset
+  test.each([
+    ["while the robot moves", "Gripper", 200],
+    ["with another TCP", "Added", undefined],
+  ])("is not taken from poses of different messages: an incomplete pose %s", (_when, tcp, length) => {
+    const { motionStream, socket } = makeMotionStream(undefined, description)
+
+    socket.send(withTool("Gripper", 200))
+    socket.send({
+      ...withTool(tcp, 150, [100, 300, 900]),
+      tcp_pose: { position: [100, 300, 750] },
+    })
+
+    const offset = motionStream.tcpOffsetOf(tcp)
+    if (length === undefined) {
+      expect(offset).toBeUndefined()
+    } else {
+      expectLength(offset, length)
+    }
+  })
+
+  // A UR reports "Flange" and has no TCPs in its description
+  test("is none for a robot that reports its flange as the TCP", () => {
+    const { motionStream } = makeMotionStream()
+
+    expectLength(motionStream.tcpOffsetOf("Flange"), 0)
+  })
+
+  test("is the one of the description for a TCP that is not active", () => {
+    const { motionStream } = makeMotionStream(undefined, description)
+
+    expectLength(motionStream.tcpOffsetOf("Gripper"), 200)
+  })
+
+  test("is not known for a TCP that neither has", () => {
+    const { motionStream } = makeMotionStream(undefined, description)
+
+    expect(motionStream.tcpOffsetOf("Deleted")).toBeUndefined()
+  })
 })

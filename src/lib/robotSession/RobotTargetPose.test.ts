@@ -175,6 +175,7 @@ describe("RobotTargetPose", () => {
       type: "cartesian",
       pose: { position: [1, 2, 3], orientation: [0.4, 0.5, 0.6] },
       coordinateSystemId,
+      tcpId: "tcp1",
     })
     expect(store.phase).toBe("staged")
     expect(store.displayString).toBe("(1, 2, 3, 0.4, 0.5, 0.6)")
@@ -210,6 +211,7 @@ describe("RobotTargetPose", () => {
       type: "cartesian",
       pose: { position: [1.23456, 2, 3], orientation: [0.4, 0.5, 0.6] },
       coordinateSystemId: "offset-300x",
+      tcpId: "tcp2",
     })
     expect(store.phase).toBe("staged")
     expect(store.stagedPose).toEqual(pose)
@@ -346,6 +348,7 @@ describe("RobotTargetPose", () => {
       type: "cartesian",
       pose: { position, orientation: [0, 0, 0] },
       coordinateSystemId: "world",
+      tcpId: "tcp1",
     })
 
     test("plans the newest pose once the running plan ends, skipping the ones asked for in between", async () => {
@@ -850,6 +853,7 @@ describe("RobotTargetPose", () => {
         type: "cartesian",
         pose: { position: [1, 2, 3], orientation: [0, 0, 0] },
         coordinateSystemId: "world",
+        tcpId: "tcp1",
       })
       expect(store.stagedPose).toEqual(cartesianPose([1, 2, 3]))
     })
@@ -911,6 +915,7 @@ describe("RobotTargetPose", () => {
         type: "cartesian",
         pose: { position: [1, 2, 3], orientation: [0, 0, 0] },
         coordinateSystemId: "offset-300x",
+        tcpId: "tcp1",
       })
     })
 

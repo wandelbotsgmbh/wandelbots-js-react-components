@@ -244,6 +244,16 @@ export function transformPoseToTcp(
   )
 }
 
+/**
+ * A TCP's offset from the flange, from where both are: their poses in the
+ * same coordinate system, at the same time
+ */
+export function tcpOffsetBetween(flangePose: Pose, tcpPose: Pose) {
+  return novaPoseOf(
+    composePoses(invertPose(poseOf(flangePose)), poseOf(tcpPose)),
+  )
+}
+
 /** The TCPs of a motion group by their id, as its description lists them */
 type TcpOffsetsById = NonNullable<MotionGroupDescription["tcps"]>
 

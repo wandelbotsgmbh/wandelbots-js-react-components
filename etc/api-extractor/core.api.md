@@ -1430,6 +1430,7 @@ export type TrajectoryTarget = {
     type: "cartesian";
     pose: Pose;
     coordinateSystemId?: string;
+    tcpId?: string;
 } | {
     type: "joint";
     joints: number[];

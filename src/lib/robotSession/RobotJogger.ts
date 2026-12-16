@@ -732,13 +732,20 @@ export class RobotJogger {
     // flange pose unless given the flange-to-TCP offset, so without it the
     // planned motion would drive the flange to the TCP's target position --
     // a jump by the whole TCP offset instead of the requested increment.
-    // Some controllers (e.g. UR) report an active TCP that has no entry in
-    // the description's tcps map; there the streamed pose is the flange pose
-    // and no offset must be applied.
     const activeTcpId = this.motionStream.rapidlyChangingMotionState.tcp
     const tcpOffset = activeTcpId
-      ? description.tcps?.[activeTcpId]?.pose
+      ? this.motionStream.tcpOffsetOf(activeTcpId)
       : undefined
+    if (activeTcpId && !tcpOffset) {
+      const error = new Error(
+        `Not planning a jogging increment: the offset of the active TCP "${activeTcpId}" is not known`,
+      )
+      if (this.onError) {
+        this.onError(error)
+        return
+      }
+      throw error
+    }
 
     const motion_group_setup = {
       motion_group_model:

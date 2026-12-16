@@ -21,7 +21,10 @@ import {
 } from "mobx"
 import type { RobotJogging } from "./robotSession/RobotJogging"
 import type { ConnectionLogger } from "./connectionLogger"
-import { transformPoseToCoordinateSystem } from "./PoseTransformer"
+import {
+  transformPoseToCoordinateSystem,
+  transformPoseToTcp,
+} from "./PoseTransformer"
 import { type RobotPose, trajectoryTargetOf } from "./robotSession/robotPose"
 import type { RobotNotMoveableReason } from "./robotSession/RobotSafety"
 
@@ -31,16 +34,18 @@ import type { RobotNotMoveableReason } from "./robotSession/RobotSafety"
 export type TrajectoryTarget =
   | {
       type: "cartesian"
-      /**
-       * The pose of the jogging store's selected TCP, in the coordinate
-       * system `coordinateSystemId`
-       */
+      /** The pose of the TCP `tcpId`, in the coordinate system `coordinateSystemId` */
       pose: Pose
       /**
        * A coordinate system of the jogging store's `coordSystems`, also one
        * that refers to another. Defaults to world.
        */
       coordinateSystemId?: string
+      /**
+       * The TCP that the pose is of, also one that is not selected. Defaults
+       * to the jogging store's selected TCP.
+       */
+      tcpId?: string
     }
   | {
       type: "joint"
@@ -54,7 +59,13 @@ const three = (values: readonly number[] | undefined) => values ?? [0, 0, 0]
 const sameNumbers = (a: readonly number[], b: readonly number[]) =>
   a.length === b.length && a.every((value, index) => value === b[index])
 
-/** Whether two targets are the same place: the same numbers, in the same coordinate system */
+/** Without a TCP, a pose is the one of the flange */
+const FLANGE_OFFSET = { position: [0, 0, 0], orientation: [0, 0, 0] }
+
+/**
+ * Whether two targets are the same place: the same numbers, of the same TCP
+ * and in the same coordinate system
+ */
 function sameTarget(a: TrajectoryTarget, b: TrajectoryTarget): boolean {
   if (a.type === "joint") {
     return b.type === "joint" && sameNumbers(a.joints, b.joints)
@@ -62,6 +73,7 @@ function sameTarget(a: TrajectoryTarget, b: TrajectoryTarget): boolean {
   if (b.type === "joint") return false
   return (
     (a.coordinateSystemId || "world") === (b.coordinateSystemId || "world") &&
+    (a.tcpId || "") === (b.tcpId || "") &&
     sameNumbers(three(a.pose.position), three(b.pose.position)) &&
     sameNumbers(three(a.pose.orientation), three(b.pose.orientation))
   )
@@ -79,6 +91,7 @@ function copyOfTarget(target: TrajectoryTarget): TrajectoryTarget {
       orientation: [...three(target.pose.orientation)],
     },
     coordinateSystemId: target.coordinateSystemId,
+    tcpId: target.tcpId,
   }
 }
 
@@ -263,11 +276,21 @@ export class TrajectoryExecutionStore {
     )
   }
 
-  /** The target of a pose of this motion group; null for another's */
+  /**
+   * The target, or the one of a pose of this motion group, with its TCP: the
+   * selected one when it names none. Null for another motion group's pose.
+   */
   private targetOf(to: TrajectoryTarget | RobotPose): TrajectoryTarget | null {
-    if (!("motionGroupId" in to)) return to
-    if (to.motionGroupId !== this.jogger.motionGroupId) return null
-    return trajectoryTargetOf(to)
+    let target: TrajectoryTarget
+    if ("motionGroupId" in to) {
+      if (to.motionGroupId !== this.jogger.motionGroupId) return null
+      target = trajectoryTargetOf(to)
+    } else {
+      target = to
+    }
+    return target.type === "cartesian"
+      ? { ...target, tcpId: target.tcpId || this.joggingStore.selectedTcpId }
+      : target
   }
 
   /** The execution state that the motion stream reports, e.g. "RUNNING" */
@@ -287,8 +310,9 @@ export class TrajectoryExecutionStore {
    * the controller.
    *
    * `to` is a target, or a pose as an app saves it (`RobotPose`): its joints,
-   * or its TCP pose in its coordinate system, planned for the selected TCP.
-   * Throws for a pose of another motion group, and plans nothing then.
+   * or the pose of its own TCP in its own coordinate system, whatever is
+   * selected. Throws for a pose of another motion group, and plans nothing
+   * then.
    */
   async planTrajectory(
     to: TrajectoryTarget | RobotPose,
@@ -314,11 +338,15 @@ export class TrajectoryExecutionStore {
     const currentJoints =
       this.motionStream.rapidlyChangingMotionState.joint_position ?? []
 
-    const { cycle_time, mounting, motion_group_model, tcps } =
+    const { cycle_time, mounting, motion_group_model } =
       this.motionStream.description
 
+    // The trajectory is the selected TCP's, also to the pose of another one:
+    // its velocity limit is the selected TCP's as well
     const selectedTcpId = this.joggingStore.selectedTcpId
-    const tcp_offset = selectedTcpId ? tcps?.[selectedTcpId]?.pose : undefined
+    const tcp_offset = selectedTcpId
+      ? this.motionStream.tcpOffsetOf(selectedTcpId)
+      : undefined
 
     const motion_group_setup = {
       // The model the jogger plans step jogs with: the custom copy that holds
@@ -358,6 +386,24 @@ export class TrajectoryExecutionStore {
           await this.dropPlan()
           return { ok: false, errorFeedbackName: "FeedbackUnknown" }
         }
+      }
+
+      // The planner takes the pose as the one of the TCP at tcp_offset, or
+      // of the flange without one. Off by a whole tool, if that is another.
+      const poseTcpId = target.tcpId
+      const poseTcpOffset = poseTcpId
+        ? this.motionStream.tcpOffsetOf(poseTcpId)
+        : FLANGE_OFFSET
+      if (!poseTcpOffset || (selectedTcpId && !tcp_offset)) {
+        await this.dropPlan()
+        return { ok: false, errorFeedbackName: "FeedbackUnknown" }
+      }
+      if (poseTcpId !== selectedTcpId) {
+        targetPose = transformPoseToTcp(
+          targetPose,
+          poseTcpOffset,
+          tcp_offset ?? FLANGE_OFFSET,
+        )
       }
 
       motionCommand = {

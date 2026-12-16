@@ -6,12 +6,14 @@ import type {
   MotionGroupDescription,
   MotionGroupState,
   Nova,
+  Pose,
   RobotControllerState,
 } from "@wandelbots/nova-js/v2"
 import { computed, makeAutoObservable, runInAction } from "mobx"
 import type { ConnectionLogger } from "../connectionLogger"
 import type { Vector3Simple } from "../JoggerConnection"
 import { motionStateStreamPath } from "../motionStateStreamPath"
+import { tcpOffsetBetween } from "../PoseTransformer"
 import {
   jointValuesUnchanged,
   type MotionStateReadout,
@@ -119,6 +121,13 @@ export class RobotMotionStream {
 
   private readonly logger: ConnectionLogger
 
+  /**
+   * NOVA's last message as it came: what is in it belongs together, which
+   * `rapidlyChangingMotionState` does not promise (it keeps the last complete
+   * TCP pose, and the flange pose of the first message)
+   */
+  private latestMessage: MotionGroupState
+
   /** @internal The session makes it, see RobotSession */
   constructor(
     connection: NovaConnection,
@@ -133,6 +142,8 @@ export class RobotMotionStream {
     this.nova = createNovaClient(connection)
     this.logger = options.logger ?? console
     this.rapidlyChangingMotionState = initialMotionState
+    // A copy: the state above is changed in place
+    this.latestMessage = { ...initialMotionState }
 
     motionStateSocket.addEventListener("message", (event) => {
       const latestMotionState = tryParseJson(event.data)?.result as
@@ -144,6 +155,8 @@ export class RobotMotionStream {
           `Failed to get motion state for ${this.motionGroupId}: ${event.data}`,
         )
       }
+
+      this.latestMessage = latestMotionState
 
       // handle tcp pose changes
       if (
@@ -235,8 +248,9 @@ export class RobotMotionStream {
         })
       }
     })
-    makeAutoObservable<this, "logger">(this, {
+    makeAutoObservable<this, "logger" | "latestMessage">(this, {
       logger: false,
+      latestMessage: false,
       // keepAlive: pose readouts poll it from requestAnimationFrame, which
       // MobX does not track, and a computed nobody observes is recomputed on
       // every read without consulting `equals`
@@ -252,6 +266,38 @@ export class RobotMotionStream {
    */
   get readoutState(): MotionStateReadout {
     return readoutOf(this.rapidlyChangingMotionState)
+  }
+
+  /**
+   * A TCP's offset from the flange, or undefined when it is not known. A
+   * motion planned without it goes wrong by the length of the tool.
+   *
+   * For the active TCP, it is what the robot reports: the `description` is
+   * from when the stream opened, so a TCP that was added later is not in it,
+   * and one that was edited has its old offset there. Some controllers (e.g.
+   * UR) never list the TCP that they report. Any other TCP has the offset of
+   * the description.
+   *
+   * @internal For the jogger and the trajectory store
+   */
+  tcpOffsetOf(tcpId: string): Required<Pose> | undefined {
+    const { tcp, tcp_pose, flange_pose } = this.latestMessage
+    if (
+      tcpId === tcp &&
+      tcp_pose?.position &&
+      tcp_pose.orientation &&
+      flange_pose?.position &&
+      flange_pose.orientation
+    ) {
+      return tcpOffsetBetween(flange_pose, tcp_pose)
+    }
+    const listed = this.description.tcps?.[tcpId]?.pose
+    return (
+      listed && {
+        position: listed.position ?? [0, 0, 0],
+        orientation: listed.orientation ?? [0, 0, 0],
+      }
+    )
   }
 
   get motionGroupId() {

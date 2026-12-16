@@ -4,6 +4,7 @@ import {
   type MotionGroupState,
   type PlanTrajectoryRequest,
   type PlanTrajectoryResponse,
+  type Pose,
 } from "@wandelbots/nova-js/v2"
 import { autorun, observable, runInAction } from "mobx"
 import { describe, expect, onTestFinished, test, vi } from "vitest"
@@ -129,6 +130,12 @@ function makeStore({
     execute: undefined as MotionGroupState["execute"],
   })
 
+  /** The offsets that the motion stream knows, by TCP */
+  const tcpOffsets: Record<string, Pose> = {
+    tcp1: { position: [0, 0, 10], orientation: [0, 0, 0] },
+    gripper: { position: [0, 0, 210], orientation: [0, 0, 0] },
+  }
+
   const jogger = {
     mode: joggerMode,
     options: { motionGroupModel },
@@ -145,13 +152,11 @@ function makeStore({
         cycle_time: 10,
         mounting: undefined,
         tcps: {
-          tcp1: {
-            name: "tcp1",
-            pose: { position: [0, 0, 10], orientation: [0, 0, 0] },
-          },
+          tcp1: { name: "tcp1", pose: tcpOffsets.tcp1 },
         },
       },
       rapidlyChangingMotionState: motionState,
+      tcpOffsetOf: (tcpId: string) => tcpOffsets[tcpId],
     },
     setJoggingMode: vi.fn(async (mode: JoggerMode) => {
       jogger.mode = mode
@@ -1189,7 +1194,7 @@ describe("TrajectoryExecutionStore hold to move", () => {
         tcpPose: {
           pose: { position: [100, 50, 25], orientation: [0, 0, 0] },
           coordSystemId: "offset-300x",
-          tcpId: "Flange",
+          tcpId: "tcp1",
         },
       }
 
@@ -1198,6 +1203,84 @@ describe("TrajectoryExecutionStore hold to move", () => {
       emit("INITIALIZE_RECEIVED")
 
       expect(store.hold(saved)).toBe(true)
+    })
+
+    describe("a saved pose of another TCP than the selected one", () => {
+      /** Where the gripper, 200 mm longer than the selected tcp1, points down */
+      const ofTcp = (tcpId: string): RobotPose => ({
+        type: "cartesian",
+        motionGroupId: "0@controller",
+        tcpPose: {
+          pose: { position: [100, 50, 25], orientation: [Math.PI, 0, 0] },
+          coordSystemId: "world",
+          tcpId,
+        },
+      })
+
+      // Planned as the pose of the selected TCP, the robot ended the
+      // difference of the two tools away from the saved pose
+      test("is planned so that its own TCP gets there, with the selected one staying the robot's", async () => {
+        const { store, planTrajectory, sockets } = makeStore()
+
+        expect(await store.planTrajectory(ofTcp("gripper"))).toEqual({
+          ok: true,
+        })
+
+        // tcp1 is 200 mm above the tip of the gripper then
+        const target = plannedTargetPose(planTrajectory)
+        for (const [axis, value] of [100, 50, 225].entries()) {
+          expect(target.position?.[axis]).toBeCloseTo(value, 6)
+        }
+        expect(
+          plannedRequest(planTrajectory).motion_group_setup.tcp_offset,
+        ).toEqual({ position: [0, 0, 10], orientation: [0, 0, 0] })
+        expect(sockets[0]?.sendJson.mock.lastCall?.[0]).toMatchObject({
+          trajectory: { tcp: "tcp1" },
+        })
+      })
+
+      test("is another target than the same numbers for the selected TCP", async () => {
+        const { store, emit } = makeStore()
+        await store.planTrajectory(ofTcp("gripper"))
+        emit("INITIALIZE_RECEIVED")
+
+        expect(store.hold(ofTcp("tcp1"))).toBe(false)
+        expect(store.hold(ofTcp("gripper"))).toBe(true)
+      })
+
+      test("is not planned when the robot no longer has its TCP", async () => {
+        const { store, planTrajectory } = makeStore()
+
+        expect(await store.planTrajectory(ofTcp("deleted"))).toEqual({
+          ok: false,
+          errorFeedbackName: "FeedbackUnknown",
+        })
+        expect(planTrajectory).not.toHaveBeenCalled()
+        expect(store.plannedTrajectory).toBeNull()
+      })
+    })
+
+    test("plans nothing for a pose while the offset of the selected TCP is not known", async () => {
+      const { store, joggingStore, planTrajectory } = makeStore()
+      joggingStore.selectedTcpId = "unknown"
+
+      expect(await store.planTrajectory(pose([1, 2, 3]))).toEqual({
+        ok: false,
+        errorFeedbackName: "FeedbackUnknown",
+      })
+      expect(planTrajectory).not.toHaveBeenCalled()
+    })
+
+    test("a pose without a TCP is the one of the TCP that was selected when it was planned", async () => {
+      const { store, joggingStore, emit } = makeStore()
+      await store.planTrajectory(pose([1, 2, 3]))
+      emit("INITIALIZE_RECEIVED")
+
+      joggingStore.selectedTcpId = "gripper"
+      expect(store.hold(pose([1, 2, 3]))).toBe(false)
+
+      joggingStore.selectedTcpId = "tcp1"
+      expect(store.hold(pose([1, 2, 3]))).toBe(true)
     })
 
     test("plans saved joints of its robot", async () => {

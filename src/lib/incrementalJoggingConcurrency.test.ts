@@ -144,13 +144,14 @@ function setup({
     motion_groups: [motionGroup],
   } as unknown as RobotControllerState
 
+  const stateSocket = new FakeSocket("state-stream")
   const motionStream = new RobotMotionStream(
     nova,
     controller,
     motionGroup,
     description,
     structuredClone(ur5eMotionGroupState),
-    new FakeSocket("state-stream") as unknown as AutoReconnectingWebsocket,
+    stateSocket as unknown as AutoReconnectingWebsocket,
     "cell",
   )
 
@@ -169,6 +170,11 @@ function setup({
     planRequests,
     errors,
     state,
+
+    /** A message of NOVA on the motion stream */
+    receiveState(message: Partial<MotionGroupState>) {
+      stateSocket.emit({ ...structuredClone(ur5eMotionGroupState), ...message })
+    },
 
     /** Where the TCP is before the step */
     get startPosition() {
@@ -710,21 +716,30 @@ describe("the target of a step", () => {
 })
 
 describe("the TCP offset sent to the planner", () => {
-  const gripperPose = { position: [0, 0, 100], orientation: [0, 0, 0] }
   const descriptionWithGripper = {
     ...ur5eDescription,
-    tcps: { Gripper: { name: "Gripper", pose: gripperPose } },
+    tcps: {
+      Gripper: {
+        name: "Gripper",
+        pose: { position: [0, 0, 100], orientation: [0, 0, 0] },
+      },
+    },
   } as unknown as MotionGroupDescription
 
+  // The planner takes the target of a step as the flange's without an offset:
+  // the robot moved by the length of the tool instead of by the step
   test.each([
-    ["Gripper", gripperPose],
-    // e.g. a UR: the active TCP has no entry in the description, the streamed
-    // pose is the flange pose
-    ["Flange", undefined],
-  ])("is the pose of the active TCP %s", async (activeTcp, expected) => {
+    ["a TCP of the description", "Gripper", 100],
+    ["a TCP that was added after the session was loaded", "Added", 150],
+    // e.g. a UR: it has no entry in the description, and is the flange
+    ["the flange", "Flange", 0],
+  ])("is the one of the active TCP: %s", async (_what, tcp, length) => {
     const h = setup({ description: descriptionWithGripper })
-    runInAction(() => {
-      h.state().tcp = activeTcp
+    const orientation = [Math.PI, 0, 0]
+    h.receiveState({
+      tcp,
+      flange_pose: { position: [400, 0, 500], orientation },
+      tcp_pose: { position: [400, 0, 500 - length], orientation },
     })
 
     const jog = h.jog()
@@ -732,7 +747,21 @@ describe("the TCP offset sent to the planner", () => {
     h.finishMotionOn(socket)
     await jog
 
-    expect(h.planRequests[0]?.motion_group_setup.tcp_offset).toEqual(expected)
+    const offset = h.planRequests[0]?.motion_group_setup.tcp_offset
+    for (const [axis, value] of [0, 0, length].entries()) {
+      expect(offset?.position?.[axis]).toBeCloseTo(value, 6)
+      expect(offset?.orientation?.[axis]).toBeCloseTo(0, 6)
+    }
+  })
+
+  test("a step of a TCP whose offset nobody knows is not planned, and says why", async () => {
+    const h = setup({ description: descriptionWithGripper })
+    h.receiveState({ tcp: "Added", flange_pose: undefined })
+
+    await h.jog()
+
+    expect(h.planRequests).toEqual([])
+    expect(String(h.errors[0])).toContain('"Added"')
   })
 })
 

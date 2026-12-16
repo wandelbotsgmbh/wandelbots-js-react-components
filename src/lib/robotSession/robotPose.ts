@@ -25,9 +25,9 @@ export type RobotPose =
     }
 
 /**
- * @internal Where a trajectory goes for a pose: the pose in its coordinate
- * system, or the joints. The trajectory store plans for the selected TCP and
- * takes a pose as it is, so an app does not need this.
+ * @internal Where a trajectory goes for a pose: the pose of its TCP in its
+ * coordinate system, or the joints. The trajectory store takes a pose as it
+ * is, so an app does not need this.
  */
 export function trajectoryTargetOf(pose: RobotPose): TrajectoryTarget {
   if (pose.type === "joint") {
@@ -37,6 +37,7 @@ export function trajectoryTargetOf(pose: RobotPose): TrajectoryTarget {
     type: "cartesian",
     pose: pose.tcpPose.pose,
     coordinateSystemId: pose.tcpPose.coordSystemId,
+    tcpId: pose.tcpPose.tcpId,
   }
 }
 
