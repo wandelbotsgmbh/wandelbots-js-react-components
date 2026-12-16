@@ -9,6 +9,7 @@ import type {
   RobotControllerState,
 } from "@wandelbots/nova-js/v2"
 import { makeAutoObservable, runInAction } from "mobx"
+import { ConnectionAttempt } from "./ConnectionAttempt"
 import type { Vector3Simple } from "./JoggerConnection"
 import {
   jointValuesEqual,
@@ -29,9 +30,18 @@ const MOTION_DELTA_THRESHOLD = 0.0001
 export type MotionStreamConnectionOptions = {
   /** Cell id on the Nova instance. Defaults to "cell". */
   cellId?: string
+  /**
+   * Cancels opening the stream: it then rejects with the signal's reason and
+   * closes its websocket.
+   */
+  signal?: AbortSignal
 }
 
 export class MotionStreamConnection {
+  /**
+   * Opens the motion state stream of a motion group. If a step fails or
+   * `options.signal` cancels it, it closes its websocket and rejects.
+   */
   static async open(
     connection: NovaConnection,
     motionGroupId: string,
@@ -39,14 +49,33 @@ export class MotionStreamConnection {
   ) {
     const nova = createNovaClient(connection)
     const cellId = options.cellId ?? cellIdOf(connection) ?? "cell"
+    const attempt = new ConnectionAttempt(nova, options.signal)
+    try {
+      return await MotionStreamConnection.openWith(
+        nova,
+        attempt,
+        cellId,
+        motionGroupId,
+      )
+    } catch (error) {
+      attempt.close()
+      throw error
+    }
+  }
+
+  private static async openWith(
+    nova: Nova,
+    attempt: ConnectionAttempt,
+    cellId: string,
+    motionGroupId: string,
+  ) {
     const [_motionGroupIndex, controllerId] = motionGroupId.split("@") as [
       string,
       string,
     ]
 
-    const controller = await nova.api.controller.getCurrentRobotControllerState(
-      cellId,
-      controllerId,
+    const controller = await attempt.step(
+      nova.api.controller.getCurrentRobotControllerState(cellId, controllerId),
     )
     const motionGroup = controller?.motion_groups.find(
       (mg: MotionGroupState) => mg.motion_group === motionGroupId,
@@ -57,12 +86,12 @@ export class MotionStreamConnection {
       )
     }
 
-    const motionStateSocket = nova.openReconnectingWebsocket(
+    const motionStateSocket = attempt.openWebsocket(
       `/cells/${cellId}/controllers/${controllerId}/motion-groups/${motionGroupId}/state-stream`,
     )
 
     // Wait for the first message to get the initial state
-    const firstMessage = await motionStateSocket.firstMessage()
+    const firstMessage = await attempt.step(motionStateSocket.firstMessage())
     const initialMotionState = tryParseJson(firstMessage.data)
       ?.result as MotionGroupState
 
@@ -78,10 +107,12 @@ export class MotionStreamConnection {
     )
 
     // Get the motion group description for later usage in jogging
-    const description = await nova.api.motionGroup.getMotionGroupDescription(
-      cellId,
-      controllerId,
-      motionGroup.motion_group,
+    const description = await attempt.step(
+      nova.api.motionGroup.getMotionGroupDescription(
+        cellId,
+        controllerId,
+        motionGroup.motion_group,
+      ),
     )
 
     return new MotionStreamConnection(
