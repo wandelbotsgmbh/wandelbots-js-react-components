@@ -145,6 +145,29 @@ tests pass. Fix all errors and warnings before considering the work complete.
 - `pnpm run test:e2e` and `pnpm run test:playground` — when the change touches
   the NOVA connections or a part of the playground (they need an instance)
 
+### The description of the pull request
+
+A designer reads the start and "Design", a developer reads the start and
+"Technical". "Exact values" is for both. Keep it short. Leave out each point
+without content, except the line "No visible change." in "Design".
+
+- **Start:** what changes for the apps and their users, 1 to 3 bullet points.
+- **`## Design`:** a picture of each visible change (a changed look of
+  something that exists: before on the left, after on the right), links to the
+  Figma frame and the preview, decisions about the look and who decided,
+  numbered questions for the designer, and each new component in this library
+  or in the design system, with the full URL of its pull request. Each visible
+  change needs a picture. If you cannot take one, write which picture is
+  missing and why.
+- **`## Technical`:** what works differently in the code than before, one line
+  each, before → now ("Controller state: polling every 5 s → NATS"),
+  architecture decisions with their reason, how it was tested, and notes for
+  the reviewer. No list of files.
+- **`## Exact values`:** each size, color, spacing or other CSS value that
+  changed, before → now, with the name of its token when it has one ("Padding
+  of the robot card: 16 px → 24 px"). Write a color code in backticks:
+  `#1f2937`.
+
 ## Commits
 
 - Commit messages and pull request titles follow Conventional Commits
