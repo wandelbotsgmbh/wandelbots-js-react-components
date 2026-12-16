@@ -23,6 +23,7 @@ import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import {
   type AxisControlComponentColors,
   JoggingCartesianAxisControl,
+  JoggingButtons,
   JoggingGizmo,
   JoggingGizmoOrientation,
   JoggingJointValueControl,
@@ -75,6 +76,16 @@ export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
     >
       {withStore((store) => (
         <Gizmos store={store} motionGroup={motionGroup} />
+      ))}
+    </Section>
+  )
+  const buttons = (
+    <Section
+      title="JoggingButtons"
+      description="Moves the TCP along an axis while a button is held (Translate), or turns it about one (Rotate): an axis of the world, or of the tool. It takes the same props as JoggingGizmo, but does not turn with the 3D view: X+ is X+ of the frame, wherever the camera looks from."
+    >
+      {withStore((store) => (
+        <Buttons store={store} />
       ))}
     </Section>
   )
@@ -134,6 +145,7 @@ export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
           {modal}
         </Stack>
         <Stack gap={3}>
+          {buttons}
           {joint}
           {loadingCover}
         </Stack>
@@ -342,28 +354,12 @@ const Gizmos = observer(
 
     return (
       <Stack gap={2}>
-        <Stack direction="row" gap={3} alignItems="center" flexWrap="wrap">
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={motion}
-            onChange={(_, value) => value && setMotion(value)}
-            aria-label="Motion"
-          >
-            <ToggleButton value="translate">Translate</ToggleButton>
-            <ToggleButton value="rotate">Rotate</ToggleButton>
-          </ToggleButtonGroup>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={frame}
-            onChange={(_, value) => value && setFrame(value)}
-            aria-label="Move along the axes of"
-          >
-            <ToggleButton value="world">World</ToggleButton>
-            <ToggleButton value="tool">Tool</ToggleButton>
-          </ToggleButtonGroup>
-        </Stack>
+        <JogOptions
+          motion={motion}
+          onMotion={setMotion}
+          frame={frame}
+          onFrame={setFrame}
+        />
         <Stack direction="row" gap={3} flexWrap="wrap" alignItems="flex-start">
           <Box
             sx={{
@@ -435,6 +431,97 @@ const Gizmos = observer(
     )
   },
 )
+
+/**
+ * Translate or rotate, along the world's or the tool's axes: what an app's
+ * jogging panel lets pick for the gizmo and the buttons
+ */
+function JogOptions({
+  motion,
+  onMotion,
+  frame,
+  onFrame,
+}: {
+  motion: Motion
+  onMotion: (motion: Motion) => void
+  frame: Frame
+  onFrame: (frame: Frame) => void
+}) {
+  return (
+    <Stack direction="row" gap={3} alignItems="center" flexWrap="wrap">
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={motion}
+        onChange={(_, value) => value && onMotion(value)}
+        aria-label="Motion"
+      >
+        <ToggleButton value="translate">Translate</ToggleButton>
+        <ToggleButton value="rotate">Rotate</ToggleButton>
+      </ToggleButtonGroup>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={frame}
+        onChange={(_, value) => value && onFrame(value)}
+        aria-label="Move along the axes of"
+      >
+        <ToggleButton value="world">World</ToggleButton>
+        <ToggleButton value="tool">Tool</ToggleButton>
+      </ToggleButtonGroup>
+    </Stack>
+  )
+}
+
+const Buttons = observer(({ store }: { store: JoggingStore }) => {
+  const [motion, setMotion] = useState<Motion>("translate")
+  const [frame, setFrame] = useState<Frame>("world")
+  // Without an inverse solver, the TCP cannot move along an axis
+  const disabled = store.isLocked || store.inverseSolver === null
+
+  return (
+    <Stack gap={2}>
+      <JogOptions
+        motion={motion}
+        onMotion={setMotion}
+        frame={frame}
+        onFrame={setFrame}
+      />
+      <JoggingButtons
+        motion={motion}
+        onJogStart={(axis, direction) =>
+          startJogging(store, {
+            axis,
+            direction,
+            rotate: motion === "rotate",
+            tool: frame === "tool",
+          })
+        }
+        onJogStop={() => stopJogging(store)}
+        disabled={disabled}
+      />
+      <Typography variant="caption" color="text.secondary">
+        Disabled, and disabled with activeHandle X+ (Rx+ when rotating), as
+        while a step runs
+      </Typography>
+      <Stack direction="row" gap={3} flexWrap="wrap">
+        <JoggingButtons
+          motion={motion}
+          onJogStart={() => {}}
+          onJogStop={() => {}}
+          disabled
+        />
+        <JoggingButtons
+          motion={motion}
+          onJogStart={() => {}}
+          onJogStop={() => {}}
+          disabled
+          activeHandle={{ axis: "x", direction: "+" }}
+        />
+      </Stack>
+    </Stack>
+  )
+})
 
 const JointValueControls = observer(({ store }: { store: JoggingStore }) => {
   const revolute = store.jointType === JointTypeEnum.RevoluteJoint

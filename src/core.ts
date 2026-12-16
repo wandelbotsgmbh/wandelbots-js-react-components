@@ -6,6 +6,16 @@
 import "@wandelbots/mui"
 
 export * from "./components/AppHeader"
+export {
+  JoggingButtons,
+  type JoggingButtonsProps,
+} from "./components/jogging/JoggingButtons"
+export type {
+  JogAxis,
+  JogDirection,
+  JogHandle,
+} from "./components/jogging/jogHandle"
+export type { JogControlsProps } from "./components/jogging/useJogControls"
 export * from "./components/jogging/JoggingCartesianAxisControl"
 export type { AxisControlComponentColors } from "./components/jogging/joggingColors"
 export * from "./components/jogging/JoggingJointValueControl"

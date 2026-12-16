@@ -66,10 +66,11 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 **Available Entry Points:**
 
 - **`.`** (Main) — All components. Requires the peer dependencies of `/core` and `/3d`.
-- **`/core`** — The parts without 3D (jogging, `SafetyBar`, `AppHeader`, `LoadingCover`, `NoMotionGroupModal`), the NOVA connections and `JoggingStore`, the motion state helpers and `i18n`.
+- **`/core`** — The parts without 3D (jogging, `JoggingButtons`, `SafetyBar`, `AppHeader`, `LoadingCover`, `NoMotionGroupModal`), the NOVA connections and `JoggingStore`, the motion state helpers and `i18n`.
 - **`/3d`** — The 3D parts (`Robot`, `MotionGroupVisualizer`, `SafetyZonesRenderer`, …). Requires in addition three, three-stdlib, @react-three/fiber and @react-three/drei.
 - **`/SafetyBar`** — Only `SafetyBar` (also as the default export).
 - **`/JoggingGizmo`** — Only `JoggingGizmo` (also as the default export) and `JoggingGizmoOrientation`. Requires in addition three and @react-three/fiber.
+- **`/JoggingButtons`** — Only `JoggingButtons` (also as the default export). No 3D packages needed.
 - **`/search`** — The system search and the header for NOVA apps with React and MUI (`NovaSearchField`, `NovaHeader`, `useNovaSearch`, …), the format of the search index, and `i18n`. Not in `.`. See [The system search](#the-system-search-search).
 
 ### Peer dependencies
@@ -213,7 +214,7 @@ Manual robot control interfaces.
 
 **Individual Jogging Controls**
 
-- **JoggingCartesianAxisControl** - Single-axis cartesian movement
+- **JoggingCartesianAxisControl** - Single-axis cartesian movement (deprecated: use `JoggingButtons`)
 - **JoggingJointValueControl** - Individual joint controls
 - **VelocitySlider** (and **VelocitySliderLabel**) - Speed adjustment interface
 - **JoggingStore** - The state of the jogging (velocity, coordinate system, the jogging connection). `JoggingPanel` gives it to `onSetup`, and `JoggingStore.loadFor` creates one for your own controls.
@@ -245,6 +246,16 @@ const orientation = useRef<Quaternion | null>(null)
     onJogStop={() => stopJogging()}
   />
 </Box>
+```
+
+**JoggingButtons** (from `/core` or `/JoggingButtons`) - Jogging by buttons: a row per axis with a minus and a plus button, held to jog (X-, X+; or Rx-, Rx+ when `motion` is `"rotate"`). It takes the same props as `JoggingGizmo` (`JogControlsProps`: `motion`, `onJogStart`, `onJogStop`, `activeHandle`, `disabled`), so an app wires both the same way and can offer both. Unlike the gizmo, the buttons do not turn with the 3D view: X+ is X+ of the jog frame, wherever the camera looks from. They draw nothing in 3D, so they need no `<Canvas>` and no `JoggingGizmoOrientation`. As with the gizmo, a jog stops when the pointer is let go or leaves the button, and only a pointer jogs: the keyboard's focus reaches a button, but Space or Enter on it start nothing.
+
+```tsx
+<JoggingButtons
+  motion={motion} // "translate" or "rotate"
+  onJogStart={(axis, direction) => startJogging(motion, axis, direction)}
+  onJogStop={() => stopJogging()}
+/>
 ```
 
 ### 3D Visualization & Robotics
