@@ -7,8 +7,14 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
 
-// The theme of the Nova design system, as an app uses it with the library
-const theme = createNovaMuiTheme()
+// The theme of the Nova design system, as RobotPad's new look uses it with
+// the library: body text (body1) 14 px, labels above a value kept at 12 px
+const theme = createNovaMuiTheme({
+  typography: { body1: { fontSize: 14 } },
+  components: {
+    MuiInputLabel: { styleOverrides: { shrink: { fontSize: 16 } } },
+  },
+})
 
 const root = document.getElementById("root")
 if (!root) throw new Error("The element #root is missing")

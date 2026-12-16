@@ -8,30 +8,50 @@ import { AutoReconnectingWebsocket } from '@wandelbots/nova-js';
 import { Collider } from '@wandelbots/nova-js/v2';
 import type { CollisionSetup } from '@wandelbots/nova-js/v2';
 import { CoordinateSystem } from '@wandelbots/nova-js/v2';
-import type { DHParameter } from '@wandelbots/nova-js/v2';
+import { DHParameter } from '@wandelbots/nova-js/v2';
 import { Dictionary } from 'lodash';
+import { FunctionComponent } from 'react';
 import type { Group } from 'three';
 import type { i18n as i18n_2 } from 'i18next';
 import { IReactionDisposer } from 'mobx';
+import type { JoggingDetailsState } from '@wandelbots/nova-js/v2';
+import { JointLimits } from '@wandelbots/nova-js/v2';
 import { JointTypeEnum } from '@wandelbots/nova-js/v2';
 import { JSX } from 'react/jsx-runtime';
+import { KinematicModel } from '@wandelbots/nova-js/v2';
 import type { LimitRange } from '@wandelbots/nova-js/v2';
 import { MotionGroupDescription } from '@wandelbots/nova-js/v2';
-import type { MotionGroupState } from '@wandelbots/nova-js/v2';
+import { MotionGroupState } from '@wandelbots/nova-js/v2';
+import { Object3D } from 'three';
 import type { OperationMode } from '@wandelbots/nova-js/v2';
+import type { OrientationType as OrientationType_2 } from '@wandelbots/nova-js/v2';
 import type { PopoverOrigin } from '@mui/material/Popover';
 import { Pose } from '@wandelbots/nova-js/v2';
 import { Quaternion } from 'three';
 import { default as React_2 } from 'react';
 import { ReactNode } from 'react';
+import { Ref } from 'react';
 import { RefObject } from 'react';
-import type { RobotControllerState } from '@wandelbots/nova-js/v2';
+import { RobotControllerConfiguration } from '@wandelbots/nova-js/v2';
+import { RobotControllerState } from '@wandelbots/nova-js/v2';
 import { RobotTcp } from '@wandelbots/nova-js/v2';
 import type { SafetyStateType } from '@wandelbots/nova-js/v2';
 import Stack from '@mui/material/Stack';
 import { SxProps } from '@mui/material/styles';
+import { TcpOffset } from '@wandelbots/nova-js/v2';
+import { Theme } from '@mui/material/styles';
 import * as THREE from 'three';
 import type { ThreeElements } from '@react-three/fiber';
+import type { TrajectoryDetailsState } from '@wandelbots/nova-js/v2';
+import { Vector3 } from 'three';
+
+// @public
+export const ActivationSwitch: FunctionComponent<RobotHeaderActivation | ActivationSwitchOfSessionProps>;
+
+// @public
+export type ActivationSwitchOfSessionProps = {
+    session: RobotSession | null | undefined;
+};
 
 // @public
 export const AppHeader: ((props: AppHeaderProps) => JSX.Element) & {
@@ -165,7 +185,103 @@ export type ConnectedMotionGroupOptions = {
 };
 
 // @public
+export type ConnectionLogger = {
+    info: (message: string, data?: unknown) => void;
+    debug: (message: string, data?: unknown) => void;
+    warn: (message: string, data?: unknown) => void;
+};
+
+// @public
+export type ConnectionQuality = "good" | "struggling" | "critical";
+
+// @public
+export const ConnectionWarning: FunctionComponent<ConnectionWarningProps>;
+
+// @public
+export type ConnectionWarningProps = Partial<ConnectionWarningState> & {
+    session?: RobotSession | null;
+};
+
+// @public
+export type ConnectionWarningState = {
+    quality: ConnectionQuality;
+    lastMessageAt: number;
+    lastInvalidMessage?: {
+        receivedAt: number;
+        data: unknown;
+    } | null;
+};
+
+// @public
+export type ControllerStateSource = {
+    readonly url: string;
+    readonly readyState: number;
+    addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+    removeEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+    firstMessage(): Promise<MessageEvent>;
+    nextMessage(): Promise<MessageEvent>;
+    reconnect(): void;
+    close(): void;
+    parse(data: unknown): RobotControllerState | undefined;
+};
+
+// @public
+export class ControllerStateStream {
+    connectionQuality: "good" | "struggling" | "critical";
+    get controllerState(): RobotControllerState;
+    dispose(): void;
+    lastInvalidStateMessage: {
+        receivedAt: number;
+        data: unknown;
+    } | null;
+    lastValidStateMessage: {
+        receivedAt: number;
+        data: RobotControllerState;
+    };
+    readonly motionGroupId: string;
+    nextMotionState(): Promise<MotionGroupState>;
+    rapidlyChangingMotionState: MotionGroupState;
+    get readoutState(): MotionStateReadout;
+    readonly source: ControllerStateSource;
+}
+
+// @public
+export const CurrentPose: FunctionComponent<CurrentPoseProps>;
+
+// @public
+export const CurrentPoseBar: (input: CurrentPoseBarProps) => JSX.Element;
+
+// @public
+export type CurrentPoseBarProps = {
+    getCurrentPose: () => RobotControlPose | null;
+    tcp?: RobotControlSelect;
+    frame?: RobotControlSelect;
+    state?: CurrentPoseBarState | null;
+    error?: string | null;
+    orientationFormat?: OrientationFormat;
+    onOrientationFormatChange?: (format: OrientationFormat) => void;
+    sx?: SxProps<Theme>;
+};
+
+// @public
+export type CurrentPoseBarState = JoggingDetailsState["kind"] | TrajectoryDetailsState["kind"];
+
+// @public
+export type CurrentPoseProps = Partial<CurrentPoseBarProps> & {
+    session: RobotSession;
+};
+
+// @public
 export function defaultGetModel(modelFromController: string, connection?: NovaConnection): Promise<string>;
+
+// @public
+export function deriveSelectedTcpPose(input: {
+    inputPose: TcpReferencedPose;
+    selectedTcpId?: string;
+    selectedCoordinateSystemId?: string;
+    tcpOffsetsById: MotionGroupDescription["tcps"];
+    coordinateSystems: CoordinateSystem[];
+}): TcpReferencedPose;
 
 // @public (undocumented)
 export type DHLinearAxisProps = {
@@ -181,6 +297,12 @@ export type DHRobotProps = {
     dhParameters: Array<DHParameter>;
 } & ThreeElements["group"];
 
+// @public
+export type EulerConvention = Extract<OrientationType_2, `EULER_ANGLES_${string}`>;
+
+// @public (undocumented)
+export const FLANGE_NODE_SUFFIX = "_FLG";
+
 // @public (undocumented)
 export type GizmoChainOffset = Pose;
 
@@ -194,6 +316,26 @@ export type GizmoJointLimit = LimitRange;
 export const i18n: i18n_2;
 
 // @public
+export type IncrementalCartesianMotionRequest = {
+    currentTcpPose: Pose;
+    currentJoints: Vector3Simple;
+    velocityInRelevantUnits: number;
+    axis: "x" | "y" | "z";
+    direction: "-" | "+";
+    motion: IncrementalMotion;
+    refusedReason?: () => JoggingRefusedReason | null;
+};
+
+// @public
+export type IncrementalMotion = {
+    type: "rotate";
+    distanceRads: number;
+} | {
+    type: "translate";
+    distanceMm: number;
+};
+
+// @public
 export interface InterpolationOptions {
     friction?: number;
     onChange?: (values: number[]) => void;
@@ -201,6 +343,9 @@ export interface InterpolationOptions {
     tension?: number;
     threshold?: number;
 }
+
+// @public (undocumented)
+export function isRobotLoadStepError(err: unknown): err is RobotLoadStepError;
 
 // @public
 export type JogAxis = "x" | "y" | "z";
@@ -317,6 +462,24 @@ export type JoggerMode = "jogging" | "trajectory" | "off";
 export type JoggerOrientation = "coordsys" | "tool";
 
 // @public
+export function JoggingAxes(input: JoggingAxesProps): JSX.Element;
+
+// @public
+export type JoggingAxesProps = {
+    base?: CoordinateSystem;
+    tcpOffset?: Pose;
+    rapidlyChangingMotionState: MotionGroupState;
+    orientation: RobotOrientationId;
+    rotate?: boolean;
+};
+
+// @public
+export const JoggingButtons: (props: JoggingButtonsProps) => JSX.Element;
+
+// @public
+export type JoggingButtonsProps = JogControlsProps;
+
+// @public
 export const JoggingCartesianAxisControl: ((input: JoggingCartesianAxisControlProps) => JSX.Element) & {
     displayName: string;
 };
@@ -337,6 +500,23 @@ export type JoggingGizmoProps = JogControlsProps & {
     orientation: RefObject<Quaternion | null>;
     frameQuaternion?: Quaternion | (() => Quaternion);
     onWebGLUnavailable?: (context: WebGLUnavailableContext) => void;
+};
+
+// @public
+export const JoggingJointSlider: (input: JoggingJointSliderProps) => JSX.Element;
+
+// @public
+export type JoggingJointSliderProps = {
+    label: string;
+    name?: string;
+    value: number;
+    min?: number;
+    max?: number;
+    linear?: boolean;
+    angleUnit?: "deg" | "rad";
+    onJogStart: (direction: JogDirection) => void;
+    onJogStop: () => void;
+    disabled?: boolean;
 };
 
 // @public
@@ -363,6 +543,18 @@ export type JoggingPanelProps = {
 
 // @public (undocumented)
 export type JoggingPanelTabId = "cartesian" | "joint";
+
+// @public
+export class JoggingRefusedError extends Error {
+    readonly reason: JoggingRefusedReason;
+}
+
+// @public
+export type JoggingRefusedReason = RobotNotMoveableReason | {
+    code: "blocked";
+} | {
+    code: "locked";
+};
 
 // @public (undocumented)
 export class JoggingStore {
@@ -517,6 +709,15 @@ export type JogHandle = {
 };
 
 // @public
+export type JogMotion = "translate" | "rotate";
+
+// @public (undocumented)
+export const JOINT_REST_SUFFIX = "_REST";
+
+// @public
+export function jointIndexOf(node: Object3D): number | null;
+
+// @public
 export function JointLimitGizmo(input: JointLimitGizmoProps): JSX.Element;
 
 // @public (undocumented)
@@ -528,6 +729,9 @@ export type JointLimitGizmoProps = {
     size?: number;
     highlightedJoint?: number | null;
 };
+
+// @public
+export function jointsToText(joints: readonly number[]): string;
 
 // @public (undocumented)
 export function jointValuesEqual(oldJointValues: number[], newJointValues: number[], changeDeltaThreshold: number): boolean;
@@ -557,6 +761,22 @@ export const LoadingErrorMessage: (props: {
     error: unknown;
 }) => JSX.Element;
 
+// @public
+export function loadRobotSession(connection: NovaConnection, motionGroupId: string, options?: LoadRobotSessionOptions): RobotSessionLoad;
+
+// @public
+export type LoadRobotSessionOptions = RobotSessionOptions & {
+    cellId?: string;
+    controllerId?: string;
+    stateSource?: (options: {
+        cellId: string;
+        controllerId: string;
+    }) => ControllerStateSource;
+    onEvent?: (event: RobotSessionEvent) => void;
+    retryDelaysMs?: number[];
+    socketTimeoutMs?: number;
+};
+
 // @public (undocumented)
 export type MotionGroupOption = {
     selectionId: string;
@@ -573,6 +793,9 @@ export type MotionGroupVisualizerProps = {
     instanceUrl: string;
     inverseSolver?: string | null;
 } & (SupportedRobotProps | SupportedLinearAxisProps);
+
+// @public
+export type MotionStateReadout = Pick<MotionGroupState, "joint_position" | "tcp_pose" | "tcp" | "coordinate_system">;
 
 // @public (undocumented)
 export class MotionStreamConnection {
@@ -628,14 +851,699 @@ export type NovaConnection = string | {
     readonly accessToken?: string | null;
 };
 
+// @public
+export type OrientationFormat = {
+    type: "rotationVector" | "eulerAngles" | "quaternion";
+    angleUnit: "rad" | "deg";
+    eulerConvention: EulerConvention;
+};
+
+// @public
+export function parseRotationToQuaternion(orientation?: Array<number>, orientationType?: OrientationType_2): Quaternion;
+
+// @public
+export function planErrorTranslationKey(errorFeedbackName: string): string;
+
+// @public
+export type PlannedTrajectory = {
+    startJoints: number[];
+    endJoints: number[];
+};
+
+// @public
+export type PlanTrajectoryResult = {
+    ok: true;
+} | {
+    ok: false;
+    errorFeedbackName: string;
+};
+
+// @public
+export class Pose3 {
+    constructor(position: Vector3, quaternion: Quaternion);
+    // (undocumented)
+    static fromCoordinateSystem(coordinateSystem: CoordinateSystem): Pose3;
+    // (undocumented)
+    static fromPose(apiPose: Pose): Pose3;
+    static fromRobotTcp(robotTcp: Pick<RobotTcp, "position" | "orientation" | "orientation_type">): Pose3;
+    // (undocumented)
+    inverse(): Pose3;
+    // (undocumented)
+    multiply(other: Pose3): Pose3;
+    // (undocumented)
+    get orientation(): Vector3;
+    // (undocumented)
+    readonly position: Vector3;
+    // (undocumented)
+    readonly quaternion: Quaternion;
+}
+
 // @public (undocumented)
 export function poseEqual(oldTcp: Pose | undefined, newTcp: Pose | undefined, changeDeltaThreshold: number): boolean;
+
+// @public
+export function poseToText(pose: {
+    position?: readonly number[];
+    orientation?: readonly number[];
+}, precision?: {
+    positionPrecision?: number;
+    rotationPrecision?: number;
+}): string;
 
 // @public
 export function PresetEnvironment(): JSX.Element;
 
 // @public
+export type ReferencedPose = {
+    pose: Required<Pose>;
+    coordinateSystemId: string;
+};
+
+// @public
+export function resolveCoordinateSystemInWorld(coordinateSystemId: string, coordinateSystems: CoordinateSystem[]): CoordinateSystem;
+
+// @public
 export function Robot(input: RobotProps): JSX.Element | null;
+
+// @public
+export const ROBOT_LOAD_STEP_IDS: readonly ["motionGroupDescription", "controllerConfiguration", "kinematicModel", "motionGroupModel", "coordinateSystems", "controllerState", "motionStateStream", "controllerStateStream"];
+
+// @public
+export class RobotActivation {
+    activate(): Promise<void>;
+    deactivate(): Promise<void>;
+    dispose(): void;
+    get state(): RobotActivationState;
+    toggle(): Promise<void>;
+}
+
+// @public
+export type RobotActivationState = "inactive" | "activating" | "deactivating" | "active";
+
+// @public
+export const RobotCanvas: (input: RobotCanvasProps) => JSX.Element;
+
+// @public
+export type RobotCanvasProps = {
+    orbitTarget?: [number, number, number];
+    antialias?: boolean;
+    onContextLost?: () => void;
+    onWebGLUnavailable?: (context: WebGLUnavailableContext) => void;
+    children?: ReactNode;
+    sx?: SxProps<Theme>;
+};
+
+// @public
+export const RobotControl: FunctionComponent<RobotControlProps>;
+
+// @public
+export type RobotControlAngleUnit = "deg" | "rad";
+
+// @public
+export type RobotControlIncrements = {
+    steps: Record<JogMotion, number[]>;
+    onStep: (motion: JogMotion, axis: JogAxis, direction: JogDirection, distance: number) => void;
+    running?: JogHandle | null;
+    onStepStop?: () => void;
+    step?: Partial<Record<JogMotion, number>>;
+    onStepChange?: (motion: JogMotion, distance: number) => void;
+};
+
+// @public
+export type RobotControlJogMode = "continuous" | "increment";
+
+// @public
+export type RobotControlJoint = {
+    value: number;
+    min?: number;
+    max?: number;
+    name?: string;
+};
+
+// @public
+export type RobotControlJoints = {
+    joints: RobotControlJoint[];
+    linear?: boolean;
+    velocity: RobotControlVelocity;
+    onVelocityChange: (value: number) => void;
+    onJogStart: (index: number, direction: JogDirection) => void;
+    onJogStop: () => void;
+};
+
+// @public
+export type RobotControlJointTarget = {
+    joints: number[];
+};
+
+// @public
+export type RobotControlMoveState = "idle" | "planning" | "planned" | "moving" | "stopping";
+
+// @public
+export type RobotControlMoveTo = {
+    getCurrentPose: () => RobotControlPose | null;
+    getCurrentJoints?: () => number[] | null;
+    frame?: RobotControlSelect;
+    onTargetChange: (target: RobotControlTarget | null) => void;
+    state: RobotControlMoveState;
+    handOvers?: number;
+    error?: string | null;
+    notMoveableReason?: string | null;
+    onMoveStart: (target: RobotControlTarget) => void;
+    onMoveStop: () => void;
+};
+
+// @public
+export type RobotControlOption = {
+    id: string;
+    label: string;
+};
+
+// @public
+export type RobotControlOptions = {
+    disabled?: boolean;
+    gizmoOrientation?: RobotControlPanelProps["gizmoOrientation"];
+};
+
+// @public
+export const RobotControlPanel: (input: RobotControlPanelProps) => JSX.Element;
+
+// @public
+export type RobotControlPanelProps = {
+    onClose?: () => void;
+    disabled?: boolean;
+    jogDisabled?: boolean;
+    jogDisabledReason?: string;
+    onJogRetry?: () => void;
+    cartesian?: boolean;
+    tab?: RobotControlTab;
+    onTabChange?: (tab: RobotControlTab) => void;
+    jogMode?: RobotControlJogMode;
+    onJogModeChange?: (mode: RobotControlJogMode) => void;
+    angleUnit?: RobotControlAngleUnit;
+    onAngleUnitChange?: (unit: RobotControlAngleUnit) => void;
+    tcp?: RobotControlSelect;
+    jogFrame?: RobotControlSelect;
+    velocity: Record<JogMotion, RobotControlVelocity>;
+    onVelocityChange: (motion: JogMotion, value: number) => void;
+    onJogStart: (motion: JogMotion, axis: JogAxis, direction: JogDirection) => void;
+    onJogStop: () => void;
+    increments?: RobotControlIncrements;
+    gizmoOrientation?: RefObject<Quaternion | null>;
+    gizmoFrameQuaternion?: Quaternion | (() => Quaternion);
+    joints?: RobotControlJoints;
+    moveTo?: RobotControlMoveTo;
+    sx?: SxProps<Theme>;
+};
+
+// @public
+export type RobotControlPose = {
+    position: [number, number, number];
+    orientation: [number, number, number];
+};
+
+// @public
+export type RobotControlProps = RobotControlOptions & Partial<RobotControlPanelProps> & {
+    session: RobotSession;
+};
+
+// @public
+export type RobotControlSelect = {
+    options: RobotControlOption[];
+    value: string;
+    onChange: (id: string) => void;
+};
+
+// @public
+export type RobotControlTab = JogMotion | "joint" | "moveTo";
+
+// @public
+export type RobotControlTarget = RobotControlPose | RobotControlJointTarget;
+
+// @public
+export type RobotControlVelocity = {
+    value: number;
+    min: number;
+    max: number;
+};
+
+// @public
+export class RobotDescription {
+    // (undocumented)
+    readonly controllerConfiguration: RobotControllerConfiguration;
+    readonly coordinateSystems: CoordinateSystem[];
+    readonly dhParameters: DHParameter[];
+    get flangeOffset(): Pose | null;
+    get inverseSolver(): string | undefined;
+    get isVirtual(): boolean;
+    get jointLimits(): JointLimits[];
+    get jointType(): JointTypeEnum;
+    get kinematicChainOffset(): Pose | null;
+    readonly kinematicModel: KinematicModel;
+    readonly motionGroupDescription: MotionGroupDescription;
+    get motionGroupModel(): string;
+    get mounting(): Pose | null;
+    readonly resolvedMotionGroupModel: string;
+    get safetyLinkColliders(): {
+        [key: string]: Collider;
+    }[] | undefined;
+    get safetyToolColliders(): {
+        [key: string]: {
+            [key: string]: Collider;
+        };
+    } | undefined;
+    // (undocumented)
+    get safetyZones(): {
+        [key: string]: Collider;
+    } | undefined;
+    // (undocumented)
+    get serialNumber(): string | undefined;
+    get tcpOffsetsById(): {
+        [key: string]: TcpOffset;
+    };
+    get tcps(): {
+        id: string;
+        name: string;
+    }[];
+}
+
+// @public
+export const RobotGhost: FunctionComponent<RobotGhostProps>;
+
+// @public
+export type RobotGhostProps = RobotGhostRobot & {
+    joints: number[];
+    color: string;
+    opacity?: number;
+    flangeRef?: Ref<Group>;
+    getModel?: (modelFromController: string, instanceUrl?: string, serialNumber?: string) => Promise<string> | undefined;
+};
+
+// @public
+export type RobotGhostRobot = {
+    session: RobotSession;
+    robot?: never;
+} | {
+    robot: RobotModelSource;
+    session?: never;
+};
+
+// @public
+export const RobotHeader: (input: RobotHeaderProps) => JSX.Element;
+
+// @public
+export type RobotHeaderActivation = {
+    state: RobotHeaderActivationState;
+    disabled?: boolean;
+    onToggle: () => void;
+};
+
+// @public
+export type RobotHeaderActivationState = "inactive" | "activating" | "active" | "deactivating";
+
+// @public
+export type RobotHeaderProps = {
+    appIcon?: ReactNode;
+    appName: string;
+    apps?: AppItem[];
+    onAppSelect?: (app: AppItem) => void;
+    onSearch?: () => void;
+    motionGroup?: RobotControlSelect;
+    session?: RobotSession | null;
+    safety?: Pick<SafetyBarProps, "isVirtual" | "motionGroupId" | "operationMode" | "safetyState">;
+    activation?: RobotHeaderActivation;
+    actions?: ReactNode;
+    sx?: SxProps<Theme>;
+};
+
+// @public
+export class RobotJogger {
+    // (undocumented)
+    get cellId(): string;
+    coordinateSystem: CoordinateSystem | undefined;
+    // (undocumented)
+    DEFAULT_INIT_TIMEOUT: number;
+    // (undocumented)
+    DEFAULT_MODE: JoggerMode;
+    // (undocumented)
+    DEFAULT_ORIENTATION: JoggerOrientation;
+    // (undocumented)
+    DEFAULT_TCP: string | undefined;
+    dispose(): Promise<void[]>;
+    // (undocumented)
+    getDefaultTcp(motionStream: RobotMotionStream): string | undefined;
+    initializeJoggingWebsocket(): Promise<void>;
+    // (undocumented)
+    joggingSocket: AutoReconnectingWebsocket | null;
+    // (undocumented)
+    mode: JoggerMode;
+    // (undocumented)
+    get motionGroupId(): string;
+    // (undocumented)
+    readonly motionStream: RobotMotionStream;
+    // (undocumented)
+    NO_TCP: string | undefined;
+    // (undocumented)
+    get numJoints(): number;
+    // (undocumented)
+    onBlocked?: () => void;
+    // (undocumented)
+    onError?: (err: unknown) => void;
+    // (undocumented)
+    readonly options: RobotJoggerOptions | undefined;
+    // (undocumented)
+    orientation: JoggerOrientation;
+    rotateJoints(input: {
+        joint: number;
+        direction: "+" | "-";
+        velocityValue: number;
+        velocityUnit: "mm/s" | "rad/s";
+    }): Promise<void>;
+    rotateTCP(input: {
+        axis: "x" | "y" | "z";
+        direction: "-" | "+";
+        velocityRadsPerSec: number;
+    }): Promise<void>;
+    runIncrementalCartesianMotion(request: IncrementalCartesianMotionRequest): Promise<void>;
+    // (undocumented)
+    setJoggingMode(mode: JoggerMode, skipReinitializeIfSameMode?: boolean): Promise<void>;
+    // (undocumented)
+    setOptions(options: Partial<RobotJoggerOptions>): Promise<void>;
+    // (undocumented)
+    stop(): Promise<void>;
+    // (undocumented)
+    tcp: string | undefined;
+    // (undocumented)
+    timeout: number;
+    // (undocumented)
+    trajectorySocket: AutoReconnectingWebsocket | null;
+    translateTCP(input: {
+        axis: "x" | "y" | "z";
+        direction: "-" | "+";
+        velocityMmPerSec: number;
+    }): Promise<void>;
+}
+
+// @public (undocumented)
+export type RobotJoggerOptions = {
+    mode?: JoggerMode;
+    timeout?: number;
+    onError?: (err: unknown) => void;
+    tcp?: string;
+    coordinateSystem?: CoordinateSystem;
+    orientation?: JoggerOrientation;
+    cellId?: string;
+    motionGroupModel?: string;
+    logger?: ConnectionLogger;
+};
+
+// @public
+export class RobotJogging {
+    get activeDiscreteIncrement(): {
+        id: string;
+        mm: number;
+        degrees: number;
+    } | undefined;
+    // (undocumented)
+    block(): void;
+    blocked: boolean;
+    get canJogCartesian(): boolean;
+    // (undocumented)
+    get coordSystemCountByName(): Record<string, number>;
+    // (undocumented)
+    readonly coordSystems: CoordinateSystem[];
+    // (undocumented)
+    get coordSystemsById(): Record<string, CoordinateSystem>;
+    get currentTab(): RobotJoggingTab;
+    // (undocumented)
+    deactivate(): Promise<void>;
+    // (undocumented)
+    get discreteIncrementOptions(): {
+        id: string;
+        mm: number;
+        degrees: number;
+    }[];
+    dispose(): void;
+    // (undocumented)
+    disposers: IReactionDisposer[];
+    incrementJogInProgress: RobotIncrementJogInProgress | null;
+    // (undocumented)
+    get incrementOptions(): readonly [{
+        readonly id: "continuous";
+    }, ...{
+        id: string;
+        mm: number;
+        degrees: number;
+    }[]];
+    // (undocumented)
+    get incrementOptionsById(): Record<string, (typeof incrementOptions)[number]>;
+    inverseSolver: string | null | undefined;
+    // (undocumented)
+    readonly inverseSolverValue: string | null | undefined;
+    // (undocumented)
+    get isLocked(): boolean;
+    get jogCoordSystem(): CoordinateSystem;
+    jogCoordSystemId: string;
+    // (undocumented)
+    readonly jogger: RobotJogger;
+    jointAngleUnit: "deg" | "rad";
+    jointType: JointTypeEnum;
+    lastJogError: string | null;
+    get lastJogErrorTranslationKey(): string | null;
+    // (undocumented)
+    lock(id: string): void;
+    locks: Set<string>;
+    maxRotationVelocityDegPerSec: number;
+    maxTranslationVelocityMmPerSec: number;
+    maxVelocityInDisplayUnits(useDegree: boolean): number;
+    minRotationVelocityDegPerSec: number;
+    minTranslationVelocityMmPerSec: number;
+    minVelocityInDisplayUnits(useDegree: boolean): number;
+    // (undocumented)
+    readonly motionGroupDescription: MotionGroupDescription;
+    onBeforeActivate: (() => void | Promise<void>) | null;
+    requestTcpChange(tcpId: string): Promise<void>;
+    rotationVelocityDegPerSec: number;
+    get rotationVelocityRadsPerSec(): number;
+    runIncrementalCartesianJog(motion: RobotJogMotion, axis: RobotJogAxis, direction: RobotJogDirection, increment: RobotDiscreteIncrement): Promise<void>;
+    selectedCartesianMotionType: RobotJogMotion;
+    selectedCoordSystemId: string;
+    selectedIncrementId: RobotIncrementOptionId;
+    selectedOrientation: RobotOrientationId;
+    // (undocumented)
+    selectedTabId: RobotJoggingTabId;
+    selectedTcpId: string;
+    // (undocumented)
+    setCurrentIncrementJog(incrementJog: RobotIncrementJogInProgress | null): void;
+    setJointAngleUnit(unit: "deg" | "rad"): void;
+    // (undocumented)
+    setLastJogError(message: string | null): void;
+    setMoveRelativeToCoordSystem(coordSystemId: string): void;
+    setMoveRelativeToSelectedTcp(): void;
+    // (undocumented)
+    setSelectedCartesianMotionType(type: RobotJogMotion): void;
+    // (undocumented)
+    setSelectedCoordSystemId(id: string): void;
+    // (undocumented)
+    setSelectedIncrementId(id: RobotIncrementOptionId): void;
+    // (undocumented)
+    setSelectedOrientation(orientation: RobotOrientationId): void;
+    setVelocityFromSlider(velocity: number, useDegree: boolean): void;
+    startCartesianJogging(motion: RobotJogMotion, axis: RobotJogAxis, direction: RobotJogDirection): Promise<void>;
+    startJointJogging(joint: number, direction: RobotJogDirection): Promise<void>;
+    stopJogging(): Promise<void>;
+    get tabs(): [RobotJoggingTab, ...RobotJoggingTab[]];
+    // (undocumented)
+    get tabsById(): Record<string, RobotJoggingTab>;
+    tcpChangeInProgress: boolean;
+    tcpPoseIn(tcpId: string, coordinateSystemId: string): Pose | undefined;
+    get tcpPoseInSelectedCoordSystem(): Pose | undefined;
+    // (undocumented)
+    readonly tcps: RobotTcp[];
+    // (undocumented)
+    get tcpsById(): Record<string, RobotTcp>;
+    translationVelocityMmPerSec: number;
+    unblock(): void;
+    // (undocumented)
+    unlock(id: string): void;
+    velocityInDisplayUnits(useDegree: boolean): number;
+}
+
+// @public
+export type RobotJoggingStorage = Pick<Storage, "getItem" | "setItem">;
+
+// @public
+export class RobotLiveState {
+    // (undocumented)
+    get connectionQuality(): "good" | "struggling" | "critical";
+    get controllerState(): RobotControllerState;
+    get displayedTcpPose(): TcpReferencedPose["pose"] | null;
+    get displayedTcpPoseReference(): TcpReferencedPose;
+    isAt(pose: RobotPose): boolean;
+    get jointPose(): number[];
+    // (undocumented)
+    get lastInvalidStateMessage(): {
+        receivedAt: number;
+        data: unknown;
+    } | null;
+    // (undocumented)
+    get lastValidStateMessage(): {
+        receivedAt: number;
+        data: RobotControllerState;
+    };
+    get measuredTcpPoseReference(): TcpReferencedPose;
+    nextMotionState(): Promise<MotionGroupState>;
+    get rapidlyChangingMotionState(): MotionGroupState;
+    get readoutState(): MotionStateReadout;
+    readonly stream: ControllerStateStream;
+    waitUntilStopped(): Promise<void>;
+}
+
+// @public
+export class RobotLoadProgress {
+    constructor(motionGroupId?: string | null, controllerId?: string | null);
+    beginRetry(attempt: number): void;
+    // (undocumented)
+    controllerId: string | null;
+    currentStepStartedAt: number | null;
+    // (undocumented)
+    get failedStep(): RobotLoadStep | undefined;
+    // (undocumented)
+    failStep(id: RobotLoadStepId, error: unknown): void;
+    failWith(error: unknown): void;
+    fatalError: unknown;
+    // (undocumented)
+    get isComplete(): boolean;
+    // (undocumented)
+    get isFailed(): boolean;
+    motionGroupId: string | null;
+    retryAttempt: number;
+    // (undocumented)
+    get runningStep(): RobotLoadStep | undefined;
+    // (undocumented)
+    startStep(id: RobotLoadStepId, url: string | null): void;
+    // (undocumented)
+    steps: RobotLoadStep[];
+    // (undocumented)
+    get succeededCount(): number;
+    // (undocumented)
+    succeedStep(id: RobotLoadStepId): void;
+    // (undocumented)
+    get totalCount(): number;
+    // (undocumented)
+    updateStepUrl(id: RobotLoadStepId, url: string): void;
+}
+
+// @public (undocumented)
+export type RobotLoadStep = {
+    id: RobotLoadStepId;
+    status: RobotLoadStepStatus;
+    url: string | null;
+    error: unknown;
+};
+
+// @public
+export class RobotLoadStepError extends Error {
+    constructor(stepId: RobotLoadStepId, cause: unknown, message: string);
+    // (undocumented)
+    readonly cause: unknown;
+    // (undocumented)
+    readonly stepId: RobotLoadStepId;
+}
+
+// @public (undocumented)
+export type RobotLoadStepId = (typeof ROBOT_LOAD_STEP_IDS)[number];
+
+// @public (undocumented)
+export type RobotLoadStepStatus = "pending" | "running" | "succeeded" | "failed";
+
+// @public
+export class RobotModeChangeError extends Error {
+    // (undocumented)
+    readonly cause: unknown;
+    // (undocumented)
+    readonly url: string;
+}
+
+// @public
+export type RobotModelSource = {
+    modelFromController?: string;
+    dhParameters?: DHParameter[];
+    inverseSolver?: string | null;
+    serialNumber?: string;
+    kinematicChainOffset?: Pose | null;
+    rapidlyChangingMotionState: MotionGroupState;
+    mountingPosition?: [number, number, number];
+    mountingQuaternion?: Quaternion;
+    nova?: NovaConnection;
+};
+
+// @public
+export class RobotMotionStream {
+    // (undocumented)
+    readonly cellId: string;
+    // (undocumented)
+    readonly controller: RobotControllerState;
+    // (undocumented)
+    get controllerId(): string;
+    // (undocumented)
+    readonly description: MotionGroupDescription;
+    // (undocumented)
+    dispose(): void;
+    // (undocumented)
+    readonly initialMotionState: MotionGroupState;
+    // (undocumented)
+    get joints(): {
+        index: number;
+    }[];
+    // (undocumented)
+    readonly motionGroup: MotionGroupState;
+    // (undocumented)
+    get motionGroupId(): string;
+    // (undocumented)
+    readonly motionStateSocket: AutoReconnectingWebsocket;
+    // (undocumented)
+    rapidlyChangingMotionState: MotionGroupState;
+    get readoutState(): MotionStateReadout;
+}
+
+// @public
+export type RobotNotMoveableReason =
+/** The live state stopped coming */
+    {
+    code: "disconnected";
+}
+/** The safety state does not allow movement, e.g. an emergency stop */
+| {
+    code: "safety_state";
+    value: string;
+}
+/** The operation mode does not allow movement */
+| {
+    code: "operation_mode";
+    value: string;
+}
+/** The robot is not activated (the controller is not in control mode) */
+| {
+    code: "deactivated";
+};
+
+// @public
+export type RobotPose = {
+    type: "joint";
+    motionGroupId: string;
+    joints: number[];
+} | {
+    type: "cartesian";
+    motionGroupId: string;
+    tcpPose: {
+        pose: {
+            position: number[];
+            orientation?: number[];
+        };
+        coordSystemId: string;
+        tcpId: string;
+    };
+};
 
 // @public (undocumented)
 export type RobotProps = {
@@ -646,6 +1554,150 @@ export type RobotProps = {
     postModelRender?: () => void;
 } & ThreeElements["group"];
 
+// @public
+export class RobotSafety {
+    get activationBlockedReason(): string | null;
+    get canBeActive(): boolean;
+    get canBeMoved(): boolean;
+    get isActivatableSafetyState(): boolean;
+    get isEstopActive(): boolean;
+    get isMoveableOperationMode(): boolean;
+    get isMoveableSafetyState(): boolean;
+    get notMoveableReason(): RobotNotMoveableReason | null;
+}
+
+// @public
+export const RobotSafetyBar: ((props: RobotSafetyBarProps) => JSX.Element | null) & {
+    displayName: string;
+};
+
+// @public
+export type RobotSafetyBarProps = Partial<SafetyBarProps> & {
+    session?: RobotSession | null;
+};
+
+// @public
+export const RobotScene: FunctionComponent<RobotSceneProps>;
+
+// @public
+export type RobotSceneProps = Partial<Omit<RobotSceneViewProps, "robot">> & {
+    session: RobotSession;
+    robot?: Partial<RobotModelSource>;
+};
+
+// @public
+export function RobotSceneView(input: RobotSceneViewProps): JSX.Element | null;
+
+// @public
+export type RobotSceneViewProps = {
+    robot: RobotModelSource;
+    getModel?: (modelFromController: string, instanceUrl?: string, serialNumber?: string) => Promise<string> | undefined;
+    safetyZones?: MotionGroupDescription["safety_zones"];
+    plannedJoints?: number[] | null;
+    jogAxes?: JoggingAxesProps;
+    robotVisible?: boolean;
+    robotRef?: Ref<Group>;
+    onModelDrawn?: () => void;
+    lighting?: boolean;
+    children?: ReactNode;
+};
+
+// @public
+export class RobotSession {
+    readonly activation: RobotActivation;
+    // (undocumented)
+    readonly cellId: string;
+    // (undocumented)
+    readonly controllerId: string;
+    readonly description: RobotDescription;
+    dispose(): void;
+    ensureMovementOwnership(target: Exclude<JoggerMode, "off">): Promise<void>;
+    readonly jogging: RobotJogging;
+    // (undocumented)
+    readonly motionGroupId: string;
+    get movementOwner(): JoggerMode;
+    readonly safety: RobotSafety;
+    readonly state: RobotLiveState;
+    readonly targetPose: RobotTargetPose;
+    readonly trajectory: TrajectoryExecutionStore;
+}
+
+// @public
+export type RobotSessionError = {
+    kind: "mode" | "jog" | "stream";
+    message: string;
+    url?: string;
+    cause?: unknown;
+};
+
+// @public
+export type RobotSessionEvent = {
+    type: "loadFailed";
+    motionGroupId: string;
+    step: RobotLoadStepId | "unknown";
+    message: string;
+    attempts: number;
+};
+
+// @public
+export class RobotSessionLoad {
+    dispose(): void;
+    error: unknown;
+    // (undocumented)
+    readonly motionGroupId: string;
+    readonly progress: RobotLoadProgress;
+    get ready(): Promise<RobotSession>;
+    retry(): void;
+    session: RobotSession | null;
+    state: RobotSessionLoadState;
+}
+
+// @public (undocumented)
+export type RobotSessionLoadState = "loading" | "ready" | "failed";
+
+// @public
+export type RobotSessionOptions = {
+    isLocked?: () => boolean;
+    onError?: (error: RobotSessionError) => void;
+    storage?: RobotJoggingStorage;
+    logger?: ConnectionLogger;
+    autoActivateVirtual?: boolean;
+};
+
+// @public
+export class RobotTargetPose {
+    // (undocumented)
+    beginEdit(): void;
+    // (undocumented)
+    cancelEdit(): void;
+    clear(): void;
+    confirmEdit(): Promise<void>;
+    confirming: boolean;
+    get displayString(): string;
+    // (undocumented)
+    dispose(): void;
+    draft: string;
+    // (undocumented)
+    get draftValid(): boolean;
+    editing: boolean;
+    handOver(): void;
+    handOvers: number;
+    holdMove(pose: RobotPose): boolean;
+    get isRobotAtStagedPose(): boolean;
+    get liveDisplayString(): string;
+    onBeforePlan?: () => Promise<void>;
+    // (undocumented)
+    get phase(): "view" | "editing" | "staged" | "error";
+    plan(pose: RobotPose): Promise<void>;
+    releaseMove(): Promise<void>;
+    resetToLive(): Promise<void>;
+    // (undocumented)
+    setDraft(text: string): void;
+    // (undocumented)
+    staged: StagedTargetPose | null;
+    get stagedPose(): RobotPose | null;
+}
+
 // @public (undocumented)
 export type RobotTcpLike = {
     id: string;
@@ -653,6 +1705,12 @@ export type RobotTcpLike = {
     position: Vector3Simple;
     orientation: Vector3Simple;
 };
+
+// @public
+export const RobotView: FunctionComponent<RobotViewProps>;
+
+// @public
+export type RobotViewProps = RobotSceneProps & Omit<RobotCanvasProps, "orbitTarget">;
 
 // @public (undocumented)
 export const SafetyBar: ((input: SafetyBarProps) => JSX.Element) & {
@@ -685,6 +1743,14 @@ export type SafetyZonesRendererProps = {
     safetyZones: MotionGroupDescription["safety_zones"];
     dhParameters?: DHParameter[];
 } & ThreeElements["group"];
+
+// @public
+export type StagedTargetPose = {
+    pose: RobotPose;
+    displayString: string;
+    errorKey: string | null;
+    errorMessage?: string;
+};
 
 // @public
 export const SupportedLinearAxis: (input: SupportedLinearAxisProps) => JSX.Element;
@@ -729,6 +1795,30 @@ export type SupportedRobotProps = {
 // @public (undocumented)
 export function tcpMotionEqual(oldMotionState: MotionGroupState, newMotionState: MotionGroupState, changeDeltaThreshold: number): boolean;
 
+// @public
+export type TcpReferencedPose = ReferencedPose & {
+    tcpId: string;
+};
+
+// @public
+export class TrajectoryExecutionStore {
+    clearError(): void;
+    dispose(): void;
+    get executionState(): "PAUSED_BY_USER" | "PAUSED_NEAR_COLLISION" | "PAUSED_NEAR_JOINT_LIMIT" | "PAUSED_NEAR_SINGULARITY" | "PAUSED_ON_IO" | "RUNNING" | "END_OF_TRAJECTORY" | "WAIT_FOR_IO" | undefined;
+    hold(to?: TrajectoryTarget | RobotPose): boolean;
+    get holdsExecutionSession(): boolean;
+    get isPlanOutdated(): boolean;
+    lastError: string | null;
+    pause(): Promise<void>;
+    plannedTrajectory: PlannedTrajectory | null;
+    planTrajectory(to: TrajectoryTarget | RobotPose): Promise<PlanTrajectoryResult>;
+    release(): Promise<void>;
+    reset(): void;
+    start(): void;
+    stopAndReset(): Promise<void>;
+    trajectoryState: TrajectoryState;
+}
+
 // @public (undocumented)
 export function TrajectoryRenderer(input: TrajectoryRendererProps): JSX.Element;
 
@@ -736,6 +1826,23 @@ export function TrajectoryRenderer(input: TrajectoryRendererProps): JSX.Element;
 export type TrajectoryRendererProps = {
     trajectory: Pose[];
 } & React.JSX.IntrinsicElements["group"];
+
+// @public
+export type TrajectoryState = "idle" | "planning" | "planned" | "moving" | "stopping";
+
+// @public
+export type TrajectoryTarget = {
+    type: "cartesian";
+    pose: Pose;
+    coordinateSystemId?: string;
+    tcpId?: string;
+} | {
+    type: "joint";
+    joints: number[];
+};
+
+// @public
+export function transformPoseToCoordinateSystem<T extends ReferencedPose>(inputPose: T, targetCoordinateSystemId: string, coordinateSystems: CoordinateSystem[]): T;
 
 // @public (undocumented)
 export function unwrapRotationVector(newRotationVectorApi: Vector3Simple, currentRotationVectorApi: Vector3Simple): Vector3Simple;

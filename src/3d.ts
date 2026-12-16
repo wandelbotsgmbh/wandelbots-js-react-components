@@ -11,6 +11,67 @@ export * from "./components/3d-viewport/PresetEnvironment"
 export * from "./components/3d-viewport/SafetyZonesRenderer"
 export * from "./components/3d-viewport/TrajectoryRenderer"
 export * from "./JoggingGizmo"
+export {
+  type JogMotion,
+  RobotControlPanel,
+  type RobotControlAngleUnit,
+  type RobotControlIncrements,
+  type RobotControlJogMode,
+  type RobotControlJoint,
+  type RobotControlJoints,
+  type RobotControlJointTarget,
+  type RobotControlMoveState,
+  type RobotControlMoveTo,
+  type RobotControlOption,
+  type RobotControlPanelProps,
+  type RobotControlPose,
+  type RobotControlSelect,
+  type RobotControlTab,
+  type RobotControlTarget,
+  type RobotControlVelocity,
+} from "./components/robotControl/RobotControlPanel"
+// The panel of a robot session, ready to use, and its props
+export {
+  RobotControl,
+  type RobotControlProps,
+} from "./components/robotControl/RobotControl"
+export type { RobotControlOptions } from "./components/robotControl/useRobotControlProps"
+// The 3D scene of a robot session, ready to use, its props and its parts
+export {
+  JoggingAxes,
+  type JoggingAxesProps,
+} from "./components/robotScene/JoggingAxes"
+// A robot at given joints as a ghost, as many as the app wants
+export {
+  RobotGhost,
+  type RobotGhostProps,
+  type RobotGhostRobot,
+} from "./components/robotScene/RobotGhost"
+export {
+  RobotScene,
+  type RobotSceneProps,
+} from "./components/robotScene/RobotScene"
+export {
+  RobotSceneView,
+  type RobotSceneViewProps,
+} from "./components/robotScene/RobotSceneView"
+// What RobotSceneView draws, and the joint naming for apps that read the
+// drawn chain
+export type { RobotModelSource } from "./components/robotScene/model/robotModelSource"
+export {
+  FLANGE_NODE_SUFFIX,
+  JOINT_REST_SUFFIX,
+  jointIndexOf,
+} from "./components/robotScene/model/sceneModelLogic"
+// The 3D view of a robot session, ready to use, and its canvas
+export {
+  RobotCanvas,
+  type RobotCanvasProps,
+} from "./components/robotView/RobotCanvas"
+export {
+  RobotView,
+  type RobotViewProps,
+} from "./components/robotView/RobotView"
 export * from "./components/robots/LinearAxis"
 export * from "./components/robots/MotionGroupVisualizer"
 export * from "./components/robots/Robot"
@@ -23,3 +84,6 @@ export {
   type InterpolationOptions,
 } from "./components/utils/interpolation"
 export * from "./components/utils/useSmoothedMotionState"
+// Pose math with three.js objects; the plain-number transforms are in /core
+export { Pose3 } from "./lib/Pose3"
+export { parseRotationToQuaternion } from "./lib/rotation"

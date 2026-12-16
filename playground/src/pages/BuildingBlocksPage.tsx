@@ -22,30 +22,43 @@ import { ElevationCard, PrimaryButton, SecondaryButton } from "@wandelbots/mui"
 import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import {
   type AxisControlComponentColors,
+  JoggingButtons,
   JoggingCartesianAxisControl,
   JoggingGizmo,
   JoggingGizmoOrientation,
+  JoggingJointSlider,
   JoggingJointValueControl,
   type JoggingStore,
   LoadingCover,
   LoadingErrorMessage,
   NoMotionGroupModal,
+  type RobotJogging,
+  RobotScene,
+  type RobotSession,
   VelocitySlider,
   VelocitySliderLabel,
 } from "@wandelbots/wandelbots-js-react-components"
 import { observer } from "mobx-react-lite"
-import { type ReactNode, useMemo, useRef, useState } from "react"
-import { Quaternion, Vector3 } from "three"
-import { startJogging, stopJogging, useJoggingStore } from "../connections"
-import { FitCamera, MotionGroupModel, Viewport } from "../scene"
+import { type ReactNode, useRef, useState } from "react"
+import type { Quaternion } from "three"
+import { startJogging, stopJogging } from "../connections"
+import { cannotJog, cannotJogCartesian, useToolFrame } from "../jogging"
+import {
+  startStoreJogging,
+  stopStoreJogging,
+  useJoggingStore,
+} from "../olderConnections"
+import { FitCamera, NovaCoordinates, Viewport } from "../scene"
 import type { PageProps } from "."
 
 /**
- * The small parts alone, to check their look. The parts that move the robot
- * or show its values use a JoggingStore of the selected motion group.
+ * The small parts alone, to check their look. The sliders, the gizmo and the
+ * buttons jog with the session (its RobotJogging), which moves only a robot
+ * that may move: activate it with the switch of the top bar. The older
+ * controls have a JoggingStore of their own, as JoggingPanel has.
  */
-export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
-  const jogging = useJoggingStore(instance, motionGroup.motionGroupId)
+export function BuildingBlocksPage({ instance, session }: PageProps) {
+  const jogging = useJoggingStore(instance, session.motionGroupId)
   const store = jogging.value
 
   function withStore(render: (store: JoggingStore) => ReactNode) {
@@ -68,16 +81,6 @@ export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
       ))}
     </Section>
   )
-  const gizmo = (
-    <Section
-      title="JoggingGizmo and JoggingGizmoOrientation"
-      description="Moves the TCP along an axis while a handle is held (Translate), or turns it about one (Rotate): an axis of the world, or of the tool. JoggingGizmoOrientation in the 3D view turns the gizmo like the camera: orbit the view, and the gizmo turns with it."
-    >
-      {withStore((store) => (
-        <Gizmos store={store} motionGroup={motionGroup} />
-      ))}
-    </Section>
-  )
   const joint = (
     <Section
       title="JoggingJointValueControl"
@@ -86,6 +89,30 @@ export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
       {withStore((store) => (
         <JointValueControls store={store} />
       ))}
+    </Section>
+  )
+  const jointSliders = (
+    <Section
+      title="JoggingJointSlider"
+      description="Joint 1 as a slider across its limits; an app shows one per joint. Hover the track to see the goal under the pointer. Drag the knob to jog the joint toward where you drag it, until it gets there or you let go; a press on the track beside the knob does nothing. A pointer that leaves the slider stops the joint, as letting go does. Below it, joint 2, disabled."
+    >
+      <JointSliders session={session} />
+    </Section>
+  )
+  const gizmo = (
+    <Section
+      title="JoggingGizmo and JoggingGizmoOrientation"
+      description="Moves the TCP along an axis while a handle is held (Translate), or turns it about one (Rotate): an axis of the world frame, or of the tool. JoggingGizmoOrientation in the 3D view turns the gizmo like the camera, and its frameQuaternion like the tool when it jogs along the tool's axes: orbit the view or turn the tool, and the gizmo turns with it."
+    >
+      <Gizmos session={session} />
+    </Section>
+  )
+  const buttons = (
+    <Section
+      title="JoggingButtons"
+      description="Moves the TCP along an axis while a button is held (Translate), or turns it about one (Rotate): an axis of the world frame, or of the tool. It takes the same props as JoggingGizmo, but does not turn with the 3D view: X+ is X+ of the frame, wherever the camera looks from."
+    >
+      <Buttons session={session} />
     </Section>
   )
   const velocity = (
@@ -129,12 +156,14 @@ export function BuildingBlocksPage({ instance, motionGroup }: PageProps) {
       >
         <Stack gap={3}>
           {cartesian}
-          {gizmo}
           {velocity}
+          {jointSliders}
           {modal}
         </Stack>
         <Stack gap={3}>
           {joint}
+          {gizmo}
+          {buttons}
           {loadingCover}
         </Stack>
       </Box>
@@ -240,11 +269,17 @@ const AXES = [
   },
 ] as const
 
+/** The props of a section that jogs the session's robot */
+type OfSession = { session: RobotSession }
+
+/** The props of a section of the older controls */
+type OfStore = { store: JoggingStore }
+
 function AxisLabel({ children }: { children: ReactNode }) {
   return <Typography sx={{ fontSize: 24 }}>{children}</Typography>
 }
 
-const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
+const CartesianAxisControls = observer(({ store }: OfStore) => {
   // Without an inverse solver (a linear axis or a turntable), the TCP cannot
   // move along an axis: JoggingPanel then has no cartesian tab
   const disabled = store.isLocked || store.inverseSolver === null
@@ -266,9 +301,9 @@ const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
             label={<AxisLabel>{axis.toUpperCase()}</AxisLabel>}
             getDisplayedValue={() => tcpPosition(index)}
             startJogging={(direction) =>
-              startJogging(store, { axis, direction })
+              startStoreJogging(store, { axis, direction })
             }
-            stopJogging={() => stopJogging(store)}
+            stopJogging={() => stopStoreJogging(store)}
             disabled={disabled}
           />
         ))}
@@ -298,145 +333,7 @@ const CartesianAxisControls = observer(({ store }: { store: JoggingStore }) => {
   )
 })
 
-type Motion = "translate" | "rotate"
-type Frame = "world" | "tool"
-
-/**
- * The orientation of the TCP, the frame of jogging along the tool's axes.
- * JoggingGizmo calls it every animation frame, so it turns with the tool
- * while it jogs. NOVA gives it as a rotation vector in the world frame, the
- * frame of the gizmo's frameQuaternion.
- */
-function useToolFrame(store: JoggingStore) {
-  return useMemo(() => {
-    const turn = new Quaternion()
-    const axis = new Vector3()
-    return () => {
-      const [x = 0, y = 0, z = 0] =
-        store.jogger.motionStream.rapidlyChangingMotionState.tcp_pose
-          ?.orientation ?? []
-      const angle = Math.hypot(x, y, z)
-      if (angle < 1e-9) return turn.identity()
-      return turn.setFromAxisAngle(
-        axis.set(x / angle, y / angle, z / angle),
-        angle,
-      )
-    }
-  }, [store])
-}
-
-const Gizmos = observer(
-  ({
-    store,
-    motionGroup,
-  }: {
-    store: JoggingStore
-    motionGroup: PageProps["motionGroup"]
-  }) => {
-    const orientation = useRef<Quaternion | null>(null)
-    const [motion, setMotion] = useState<Motion>("translate")
-    const [frame, setFrame] = useState<Frame>("world")
-    const toolFrame = useToolFrame(store)
-    // Without an inverse solver, the TCP cannot move along an axis
-    const disabled = store.isLocked || store.inverseSolver === null
-
-    return (
-      <Stack gap={2}>
-        <Stack direction="row" gap={3} alignItems="center" flexWrap="wrap">
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={motion}
-            onChange={(_, value) => value && setMotion(value)}
-            aria-label="Motion"
-          >
-            <ToggleButton value="translate">Translate</ToggleButton>
-            <ToggleButton value="rotate">Rotate</ToggleButton>
-          </ToggleButtonGroup>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={frame}
-            onChange={(_, value) => value && setFrame(value)}
-            aria-label="Move along the axes of"
-          >
-            <ToggleButton value="world">World</ToggleButton>
-            <ToggleButton value="tool">Tool</ToggleButton>
-          </ToggleButtonGroup>
-        </Stack>
-        <Stack direction="row" gap={3} flexWrap="wrap" alignItems="flex-start">
-          <Box
-            sx={{
-              position: "relative",
-              width: 260,
-              height: 260,
-              border: 1,
-              borderColor: "divider",
-              borderRadius: 1,
-              overflow: "hidden",
-            }}
-          >
-            <Viewport>
-              <FitCamera>
-                {(refit) => (
-                  <MotionGroupModel
-                    motionGroup={motionGroup}
-                    onModelLoaded={refit}
-                  />
-                )}
-              </FitCamera>
-              {/* Anywhere in the 3D view: it translates NOVA's Z up itself */}
-              <JoggingGizmoOrientation target={orientation} />
-            </Viewport>
-          </Box>
-          {/* The gizmo fills the box around it */}
-          <Box sx={{ width: 200, height: 200 }}>
-            <JoggingGizmo
-              orientation={orientation}
-              frameQuaternion={frame === "tool" ? toolFrame : undefined}
-              motion={motion}
-              onJogStart={(axis, direction) =>
-                startJogging(store, {
-                  axis,
-                  direction,
-                  rotate: motion === "rotate",
-                  tool: frame === "tool",
-                })
-              }
-              onJogStop={() => stopJogging(store)}
-              disabled={disabled}
-            />
-          </Box>
-          <Stack gap={1}>
-            <Typography variant="caption" color="text.secondary">
-              Disabled, and with activeHandle X+ (Rx+ when rotating)
-            </Typography>
-            <Box sx={{ width: 120, height: 120 }}>
-              <JoggingGizmo
-                orientation={orientation}
-                motion={motion}
-                onJogStart={() => {}}
-                onJogStop={() => {}}
-                disabled
-              />
-            </Box>
-            <Box sx={{ width: 120, height: 120 }}>
-              <JoggingGizmo
-                orientation={orientation}
-                motion={motion}
-                onJogStart={() => {}}
-                onJogStop={() => {}}
-                activeHandle={{ axis: "x", direction: "+" }}
-              />
-            </Box>
-          </Stack>
-        </Stack>
-      </Stack>
-    )
-  },
-)
-
-const JointValueControls = observer(({ store }: { store: JoggingStore }) => {
+const JointValueControls = observer(({ store }: OfStore) => {
   const revolute = store.jointType === JointTypeEnum.RevoluteJoint
 
   function jointProps(index: number) {
@@ -463,9 +360,9 @@ const JointValueControls = observer(({ store }: { store: JoggingStore }) => {
         <JoggingJointValueControl
           {...jointProps(0)}
           startJogging={(direction) =>
-            startJogging(store, { joint: 0, direction })
+            startStoreJogging(store, { joint: 0, direction })
           }
-          stopJogging={() => stopJogging(store)}
+          stopJogging={() => stopStoreJogging(store)}
           disabled={store.isLocked}
         />
       </Stack>
@@ -484,7 +381,300 @@ const JointValueControls = observer(({ store }: { store: JoggingStore }) => {
   )
 })
 
-const VelocitySliders = observer(({ store }: { store: JoggingStore }) => (
+const JointSliders = observer(({ session }: OfSession) => {
+  const store = session.jogging
+  const [angleUnit, setAngleUnit] = useState<"deg" | "rad">("deg")
+  // A prismatic joint (a linear axis) is in mm
+  const linear = store.jointType !== JointTypeEnum.RevoluteJoint
+  const limits = (index: number) =>
+    store.motionGroupDescription.operation_limits.auto_limits?.joints?.[index]
+      ?.position
+  const values =
+    store.jogger.motionStream.rapidlyChangingMotionState.joint_position
+  const sixAxis = values.length === 6
+
+  return (
+    <Stack gap={2}>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={angleUnit}
+        onChange={(_, value) => value && setAngleUnit(value)}
+        aria-label="Angle unit"
+        sx={{ alignSelf: "flex-start" }}
+      >
+        <ToggleButton value="deg">Degrees</ToggleButton>
+        <ToggleButton value="rad">Radians</ToggleButton>
+      </ToggleButtonGroup>
+      <JoggingJointSlider
+        label="J1"
+        name={sixAxis ? "Base" : undefined}
+        value={values[0] ?? 0}
+        min={limits(0)?.lower_limit}
+        max={limits(0)?.upper_limit}
+        linear={linear}
+        angleUnit={angleUnit}
+        onJogStart={(direction) => startJogging(store, { joint: 0, direction })}
+        onJogStop={() => stopJogging(store)}
+        // Joints jog without the inverse solver
+        disabled={cannotJog(session)}
+      />
+      <Stack gap={1}>
+        <Typography variant="caption" color="text.secondary">
+          Joint 2, disabled
+        </Typography>
+        <JoggingJointSlider
+          label="J2"
+          name={sixAxis ? "Shoulder" : undefined}
+          value={values[1] ?? 0}
+          min={limits(1)?.lower_limit}
+          max={limits(1)?.upper_limit}
+          linear={linear}
+          angleUnit={angleUnit}
+          onJogStart={() => {}}
+          onJogStop={() => {}}
+          disabled
+        />
+      </Stack>
+    </Stack>
+  )
+})
+
+const Gizmos = observer(({ session }: OfSession) => {
+  const store = session.jogging
+  const orientation = useRef<Quaternion | null>(null)
+  const [motion, setMotion] = useState<Motion>("translate")
+  const [frame, setFrame] = useState<Frame>("world")
+  const toolFrame = useToolFrame(store)
+  const disabled = cannotJogCartesian(session)
+
+  return (
+    <Stack gap={2}>
+      <JogOptions
+        motion={motion}
+        onMotion={setMotion}
+        frame={frame}
+        onFrame={setFrame}
+      >
+        <TcpOrientation store={store} />
+      </JogOptions>
+      <Stack direction="row" gap={3} flexWrap="wrap" alignItems="flex-start">
+        <Box
+          sx={{
+            position: "relative",
+            width: 260,
+            height: 260,
+            border: 1,
+            borderColor: "divider",
+            borderRadius: 1,
+            overflow: "hidden",
+          }}
+        >
+          <Viewport>
+            <FitCamera>
+              {(refit) => (
+                <NovaCoordinates>
+                  <RobotScene
+                    session={session}
+                    lighting={false}
+                    onModelDrawn={refit}
+                  />
+                </NovaCoordinates>
+              )}
+            </FitCamera>
+            {/* Anywhere in the 3D view: it translates NOVA's Z up itself */}
+            <JoggingGizmoOrientation target={orientation} />
+          </Viewport>
+        </Box>
+        {/* The gizmo fills the box around it */}
+        <Box sx={{ width: 200, height: 200 }}>
+          <JoggingGizmo
+            orientation={orientation}
+            frameQuaternion={frame === "tool" ? toolFrame : undefined}
+            motion={motion}
+            onJogStart={(axis, direction) =>
+              startJogging(store, {
+                axis,
+                direction,
+                rotate: motion === "rotate",
+                tool: frame === "tool",
+              })
+            }
+            onJogStop={() => stopJogging(store)}
+            disabled={disabled}
+          />
+        </Box>
+        <Stack gap={1}>
+          <Typography variant="caption" color="text.secondary">
+            Disabled, and with activeHandle X+ (Rx+ when rotating)
+          </Typography>
+          <Box sx={{ width: 120, height: 120 }}>
+            <JoggingGizmo
+              orientation={orientation}
+              motion={motion}
+              onJogStart={() => {}}
+              onJogStop={() => {}}
+              disabled
+            />
+          </Box>
+          <Box sx={{ width: 120, height: 120 }}>
+            <JoggingGizmo
+              orientation={orientation}
+              motion={motion}
+              onJogStart={() => {}}
+              onJogStop={() => {}}
+              activeHandle={{ axis: "x", direction: "+" }}
+            />
+          </Box>
+        </Stack>
+        <Stack gap={1}>
+          <Typography variant="caption" color="text.secondary">
+            Fills its box: drag the box's corner (jogs nothing)
+          </Typography>
+          <Box
+            data-testid="gizmo-box"
+            sx={{
+              width: 200,
+              height: 300,
+              resize: "both",
+              overflow: "hidden",
+              border: 1,
+              borderStyle: "dashed",
+              borderColor: "divider",
+              borderRadius: 1,
+            }}
+          >
+            <JoggingGizmo
+              orientation={orientation}
+              motion={motion}
+              onJogStart={() => {}}
+              onJogStop={() => {}}
+            />
+          </Box>
+        </Stack>
+      </Stack>
+    </Stack>
+  )
+})
+
+const Buttons = observer(({ session }: OfSession) => {
+  const store = session.jogging
+  const [motion, setMotion] = useState<Motion>("translate")
+  const [frame, setFrame] = useState<Frame>("world")
+
+  return (
+    <Stack gap={2}>
+      <JogOptions
+        motion={motion}
+        onMotion={setMotion}
+        frame={frame}
+        onFrame={setFrame}
+      />
+      <JoggingButtons
+        motion={motion}
+        onJogStart={(axis, direction) =>
+          startJogging(store, {
+            axis,
+            direction,
+            rotate: motion === "rotate",
+            tool: frame === "tool",
+          })
+        }
+        onJogStop={() => stopJogging(store)}
+        disabled={cannotJogCartesian(session)}
+      />
+      <Typography variant="caption" color="text.secondary">
+        Disabled, and disabled with activeHandle X+ (Rx+ when rotating), as
+        while a step runs
+      </Typography>
+      <Stack direction="row" gap={3} flexWrap="wrap">
+        <JoggingButtons
+          motion={motion}
+          onJogStart={() => {}}
+          onJogStop={() => {}}
+          disabled
+        />
+        <JoggingButtons
+          motion={motion}
+          onJogStart={() => {}}
+          onJogStop={() => {}}
+          disabled
+          activeHandle={{ axis: "x", direction: "+" }}
+        />
+      </Stack>
+    </Stack>
+  )
+})
+
+type Motion = "translate" | "rotate"
+type Frame = "world" | "tool"
+
+/**
+ * Translate or rotate, along the world's or the tool's axes: what an app's
+ * jogging panel lets pick for the gizmo and the buttons
+ */
+function JogOptions({
+  motion,
+  onMotion,
+  frame,
+  onFrame,
+  children,
+}: {
+  motion: Motion
+  onMotion: (motion: Motion) => void
+  frame: Frame
+  onFrame: (frame: Frame) => void
+  children?: ReactNode
+}) {
+  return (
+    <Stack direction="row" gap={3} alignItems="center" flexWrap="wrap">
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={motion}
+        onChange={(_, value) => value && onMotion(value)}
+        aria-label="Motion"
+      >
+        <ToggleButton value="translate">Translate</ToggleButton>
+        <ToggleButton value="rotate">Rotate</ToggleButton>
+      </ToggleButtonGroup>
+      <Stack direction="row" gap={1} alignItems="center">
+        <Typography variant="body2" color="text.secondary">
+          Move along the axes of
+        </Typography>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={frame}
+          onChange={(_, value) => value && onFrame(value)}
+          aria-label="Move along the axes of"
+        >
+          <ToggleButton value="world">World</ToggleButton>
+          <ToggleButton value="tool">Tool</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
+      {children}
+    </Stack>
+  )
+}
+
+/** The TCP's orientation, as NOVA gives it: a rotation vector, in degrees */
+const TcpOrientation = observer(({ store }: { store: RobotJogging }) => {
+  const orientation =
+    store.jogger.motionStream.rapidlyChangingMotionState.tcp_pose?.orientation
+  const degrees = (value: number | undefined) =>
+    value === undefined ? "–" : `${((value * 180) / Math.PI).toFixed(1)}°`
+  return (
+    <Typography variant="body2" color="text.secondary">
+      TCP orientation:{" "}
+      <span data-testid="tcp-orientation">
+        {[0, 1, 2].map((i) => degrees(orientation?.[i])).join(" ")}
+      </span>
+    </Typography>
+  )
+})
+
+const VelocitySliders = observer(({ store }: OfStore) => (
   <Stack gap={2} sx={{ maxWidth: 480 }}>
     <VelocitySlider
       store={store}

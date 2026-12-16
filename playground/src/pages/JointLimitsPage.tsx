@@ -13,7 +13,12 @@ import {
 } from "@wandelbots/wandelbots-js-react-components"
 import { observer } from "mobx-react-lite"
 import { useMemo } from "react"
-import { startJogging, stopJogging, useJoggingStore } from "../connections"
+import {
+  startStoreJogging,
+  stopStoreJogging,
+  useConnectedMotionGroup,
+  useJoggingStore,
+} from "../olderConnections"
 import {
   FitCamera,
   MotionGroupModel,
@@ -28,29 +33,38 @@ import type { PageProps } from "."
  * of the motion group), next to a JoggingJointValueControl per joint and the
  * VelocitySlider.
  */
-export function JointLimitsPage({ instance, motionGroup }: PageProps) {
-  const jogging = useJoggingStore(instance, motionGroup.motionGroupId)
+export function JointLimitsPage({ instance, session }: PageProps) {
+  const jogging = useJoggingStore(instance, session.motionGroupId)
+  const connection = useConnectedMotionGroup(instance, session.motionGroupId)
+  const motionGroup = connection.value
 
   return (
     <ViewWithSidePanel
       view={
         <Viewport>
-          <FitCamera>
-            {(refit) => (
-              <MotionGroupModel
-                motionGroup={motionGroup}
-                onModelLoaded={refit}
-              />
-            )}
-          </FitCamera>
-          <MotionGroupJointLimits motionGroup={motionGroup} />
+          {motionGroup && (
+            <>
+              <FitCamera>
+                {(refit) => (
+                  <MotionGroupModel
+                    motionGroup={motionGroup}
+                    onModelLoaded={refit}
+                  />
+                )}
+              </FitCamera>
+              <MotionGroupJointLimits motionGroup={motionGroup} />
+            </>
+          )}
         </Viewport>
       }
       panel={
         jogging.value ? (
           <JointControls store={jogging.value} />
         ) : (
-          <LoadingCover message="Loading jogging" error={jogging.error} />
+          <LoadingCover
+            message="Loading jogging"
+            error={jogging.error ?? connection.error}
+          />
         )
       }
     />
@@ -147,9 +161,9 @@ const JointControls = observer(({ store }: { store: JoggingStore }) => {
                   .joint_position[index]
               }
               startJogging={(direction) =>
-                startJogging(store, { joint: index, direction })
+                startStoreJogging(store, { joint: index, direction })
               }
-              stopJogging={() => stopJogging(store)}
+              stopJogging={() => stopStoreJogging(store)}
             />
           </Stack>
         )
