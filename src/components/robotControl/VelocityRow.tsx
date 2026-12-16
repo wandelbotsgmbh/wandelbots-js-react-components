@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography"
 import { AdornedTextField } from "@wandelbots/mui"
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { INLINE_CONTROL_WIDTH } from "./PanelSelect"
 import type {
   JogMotion,
   RobotControlAngleUnit,
@@ -115,7 +116,7 @@ export function VelocityRow({
         <Typography id={labelId} variant="body2" color="text.secondary">
           {t("RobotControl.Velocity.lb")}
         </Typography>
-        {/* As wide as three digits and the unit, not more */}
+        {/* As high and as wide as the step size select above it */}
         <Box>
           <AdornedTextField
             adornedSize="small"
@@ -137,7 +138,10 @@ export function VelocityRow({
             slotProps={{
               input: {
                 endAdornment: (
-                  <InputAdornment style={{ padding: "6px" }} position="end">
+                  <InputAdornment
+                    style={{ padding: 0, marginLeft: "6px" }}
+                    position="end"
+                  >
                     {unit}
                   </InputAdornment>
                 ),
@@ -149,15 +153,20 @@ export function VelocityRow({
               },
             }}
             sx={{
+              "& .MuiInputBase-root": {
+                width: INLINE_CONTROL_WIDTH,
+                // As far from the edge as the select's text
+                paddingRight: "12px",
+              },
               "& input": {
-                padding: "8px 8px !important",
+                // 36 px with the 20 px of the text. The input takes the
+                // width that the unit leaves: room for three digits (the
+                // panel's top velocities are 250 mm/s and 60°/s), or for
+                // "0.52" in rad/s.
+                height: "20px",
+                padding: "8px 0 8px 12px !important",
                 textAlign: "right",
                 fontVariantNumeric: "tabular-nums",
-                // Three digits (1ch is a digit's width): the panel's top
-                // velocities are 250 mm/s and 60°/s; in rad/s four, as
-                // "0.52". Without it the input takes the browser's 20
-                // characters.
-                width: unit === "rad/s" ? "4ch" : "3ch",
               },
             }}
           />

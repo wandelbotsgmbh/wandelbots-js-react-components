@@ -52,6 +52,13 @@ export function PanelSelect({
   )
 }
 
+/**
+ * The width of the controls with their label to the left of them: the step
+ * size and the velocity below it are one column, on every tab and in every
+ * unit
+ */
+export const INLINE_CONTROL_WIDTH = "104px"
+
 /** A select with its label to the left of it, e.g. the step size */
 export function InlineSelect({
   label,
@@ -61,8 +68,9 @@ export function InlineSelect({
   disabled,
 }: SelectProps) {
   const labelId = useId()
-  // As wide as the longest option (1ch is a digit's width), so that the
-  // select keeps its width when another one is chosen
+  // Wider than the other inline controls only for an option that needs it
+  // (1ch is a digit's width): as wide as the longest, so that the select
+  // keeps its width when another one is chosen
   const longest = Math.max(0, ...options.map((option) => option.label.length))
 
   return (
@@ -87,6 +95,7 @@ export function InlineSelect({
         renderValue={(id) => labelOf(options, id)}
         onChange={(event) => onChange(String(event.target.value))}
         sx={{
+          minWidth: INLINE_CONTROL_WIDTH,
           fontSize: "14px",
           lineHeight: "20px",
           "& .MuiSelect-select.MuiSelect-select": {
