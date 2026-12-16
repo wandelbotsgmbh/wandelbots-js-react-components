@@ -28,6 +28,18 @@ function section(page: Page, title: string) {
     .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
 }
 
+/**
+ * Opens the page, and waits for the older controls: they load on their own,
+ * after the rest, and move the sections below them when they show. A slider
+ * that moves away from under the pointer stops its joint, as it should.
+ */
+async function openBuildingBlocks(page: Page) {
+  await openPage(page, "building-blocks")
+  await expect(
+    section(page, "JoggingCartesianAxisControl").getByRole("button").first(),
+  ).toBeVisible()
+}
+
 /** The center of an element on the page, in px */
 async function centerOf(locator: Locator) {
   const box = await locator.boundingBox()
@@ -36,7 +48,7 @@ async function centerOf(locator: Locator) {
 }
 
 test("shows the sections and the states of LoadingCover", async ({ page }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   for (const title of [
     "JoggingCartesianAxisControl",
     "JoggingJointValueControl",
@@ -80,7 +92,7 @@ test("shows the sections and the states of LoadingCover", async ({ page }) => {
 test("shows the jog controls as off until the robot is activated, and leaves its controller in monitor mode", async ({
   page,
 }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   const zPlus = section(page, "JoggingButtons")
     .getByRole("button", { name: "Jog Z+" })
     .first()
@@ -98,7 +110,7 @@ test("shows the jog controls as off until the robot is activated, and leaves its
 })
 
 test("jogs the TCP with JoggingCartesianAxisControl", async ({ page }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   // The buttons of the controls of X, Y and Z come first: X-, X+, Y-, ...
   const xPlus = section(page, "JoggingCartesianAxisControl")
     .getByRole("button")
@@ -118,7 +130,7 @@ test("jogs the TCP with JoggingCartesianAxisControl", async ({ page }) => {
 })
 
 test("jogs the TCP up along Z with JoggingGizmo", async ({ page }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   await activateRobot(page)
   // The gizmo section's 3D view: the RobotControlPanel section has one too
   await expectModelDrawn(
@@ -150,7 +162,7 @@ test("jogs the TCP up along Z with JoggingGizmo", async ({ page }) => {
 test("jogs a joint toward where JoggingJointSlider's knob is dragged, turns it around when the goal passes it, and stops it on release", async ({
   page,
 }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   await activateRobot(page)
   const j1 = section(page, "JoggingJointSlider").getByRole("slider", {
     name: "J1 Base",
@@ -206,7 +218,7 @@ test("jogs a joint toward where JoggingJointSlider's knob is dragged, turns it a
 })
 
 test("jogs the TCP up along Z with JoggingButtons", async ({ page }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   await activateRobot(page)
   // The first buttons jog; the two sets below show the disabled and the
   // active state
@@ -239,7 +251,7 @@ function numbersOf(text: string) {
 test("turns the TCP about Z with JoggingGizmo in rotate mode", async ({
   page,
 }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   await activateRobot(page)
   // The gizmo section's 3D view: the RobotControlPanel section has one too
   await expectModelDrawn(
@@ -270,7 +282,7 @@ test("turns the TCP about Z with JoggingGizmo in rotate mode", async ({
 test("turns JoggingGizmo like the tool when it jogs along the tool's axes", async ({
   page,
 }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   await activateRobot(page)
   // The gizmo section's 3D view: the RobotControlPanel section has one too
   await expectModelDrawn(
@@ -344,7 +356,7 @@ test("turns JoggingGizmo like the tool when it jogs along the tool's axes", asyn
 })
 
 test("turns JoggingGizmo with the camera of the 3D view", async ({ page }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   // The gizmo section's 3D view: the RobotControlPanel section has one too
   await expectModelDrawn(
     section(page, "JoggingGizmo and JoggingGizmoOrientation"),
@@ -383,7 +395,7 @@ test("turns JoggingGizmo with the camera of the 3D view", async ({ page }) => {
 test("fills the box around JoggingGizmo with the largest square that fits, and follows the box's size", async ({
   page,
 }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   const box = section(
     page,
     "JoggingGizmo and JoggingGizmoOrientation",
@@ -417,7 +429,7 @@ test("fills the box around JoggingGizmo with the largest square that fits, and f
 })
 
 test("opens and closes NoMotionGroupModal", async ({ page }) => {
-  await openPage(page, "building-blocks")
+  await openBuildingBlocks(page)
   await page.getByRole("button", { name: "Show NoMotionGroupModal" }).click()
   const modal = page.getByRole("dialog", { name: "No motion group found" })
   await expect(modal).toBeVisible()
