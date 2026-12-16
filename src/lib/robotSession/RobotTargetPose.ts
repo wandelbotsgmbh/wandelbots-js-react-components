@@ -91,6 +91,13 @@ export class RobotTargetPose {
   staged: StagedTargetPose | null = null
 
   /**
+   * How often another flow took over from the typed pose, see
+   * {@link RobotTargetPose.handOver}: a pose field plans no text that was
+   * typed before the last one
+   */
+  handOvers = 0
+
+  /**
    * Runs before a confirmed pose is planned, e.g. to release another flow
    * that holds the trajectory (RobotPad: a selected saved pose). It also
    * runs between two plans, for the pose asked for while the one before was
@@ -474,9 +481,22 @@ export class RobotTargetPose {
   }
 
   /**
+   * The user chose another flow's move (RobotPad: selected a saved pose):
+   * {@link RobotTargetPose.clear}, and a text that was typed before and is
+   * not planned yet stays unplanned, as the newer choice wins. Call it when
+   * the user chooses, not when the other flow plans: by then the user may be
+   * typing the next pose.
+   */
+  handOver() {
+    this.clear()
+    this.handOvers += 1
+  }
+
+  /**
    * Drops the staged pose and the edit without touching the trajectory: for
-   * when another flow has just planned its own (RobotPad: a saved pose that
-   * the user selected)
+   * when another flow plans its own (RobotPad: each plan of the selected
+   * saved pose). A text that is being typed is planned still, see
+   * {@link RobotTargetPose.handOver}.
    */
   clear() {
     this.editing = false

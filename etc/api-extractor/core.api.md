@@ -1117,6 +1117,8 @@ export class RobotTargetPose {
     // (undocumented)
     get draftValid(): boolean;
     editing: boolean;
+    handOver(): void;
+    handOvers: number;
     holdMove(pose: RobotPose): boolean;
     get isRobotAtStagedPose(): boolean;
     get liveDisplayString(): string;

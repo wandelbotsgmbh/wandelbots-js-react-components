@@ -238,6 +238,58 @@ describe("RobotControl", () => {
 
   // A held jog stops when its control goes away with the panel; NOVA runs
   // a step to its end, a 10 mm step at 1 mm/s for 10 s
+  // RobotPad: a saved pose is selected and plans its own trajectory
+  describe("when another flow takes over from the typed pose", () => {
+    const TYPED = "(400, 0, 310, 3.1416, 0, 0)"
+
+    async function openMoveTo() {
+      const harness = makeHarness()
+      const session = await harness.load().ready
+      onTestFinished(() => session.dispose())
+      act(() => harness.source.send(controllerState({ mode: "MODE_CONTROL" })))
+      const execution = await fakeExecution(session)
+      render(<RobotControl session={session} />)
+      fireEvent.click(screen.getByRole("tab", { name: "Move to" }))
+      const field = screen.getByRole("textbox", { name: /^Coordinates/ })
+      return { harness, session, execution, field }
+    }
+
+    it("plans no pose that was typed less than the pause before", async () => {
+      const { session, execution, field } = await openMoveTo()
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
+
+      fireEvent.change(field, { target: { value: TYPED } })
+      act(() => session.targetPose.handOver())
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+      await act(flush)
+
+      expect(execution.planTrajectory).not.toHaveBeenCalled()
+      expect(field).toHaveValue(TYPED)
+    })
+
+    it("does not plan the typed pose by itself once the robot may move again", async () => {
+      const { harness, session, execution, field } = await openMoveTo()
+      fireEvent.change(field, { target: { value: TYPED } })
+      fireEvent.keyDown(field, { key: "Enter" })
+      await act(flush)
+      expect(execution.planTrajectory).toHaveBeenCalledOnce()
+
+      act(() => session.targetPose.handOver())
+      act(() => harness.source.send(controllerState({ mode: "MODE_MONITOR" })))
+      expect(session.safety.canBeMoved).toBe(false)
+      act(() => harness.source.send(controllerState({ mode: "MODE_CONTROL" })))
+      expect(session.safety.canBeMoved).toBe(true)
+      await act(flush)
+
+      expect(execution.planTrajectory).toHaveBeenCalledOnce()
+    })
+  })
+
   it("stops the step that it started when it is closed", async () => {
     const harness = makeHarness()
     const session = await harness.load().ready

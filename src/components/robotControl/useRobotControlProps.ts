@@ -322,6 +322,17 @@ export function useRobotControlProps(
     [session],
   )
 
+  // Another flow took over: the typed pose is no target to plan by itself
+  // any more, e.g. once the robot may move again
+  useEffect(
+    () =>
+      reaction(
+        () => session.targetPose.handOvers,
+        () => setTarget(null),
+      ),
+    [session],
+  )
+
   // Why the robot may not move now, in the library's words. A robot that
   // is activating or deactivating has no reason of its own: it is not
   // activated, as the session tells a jog that it refuses then.
@@ -518,6 +529,7 @@ export function useRobotControlProps(
         : targetIsStaged
           ? trajectory.trajectoryState
           : "idle",
+      handOvers: targetPose.handOvers,
       error:
         target && notMoveableReason
           ? notMoveableReason

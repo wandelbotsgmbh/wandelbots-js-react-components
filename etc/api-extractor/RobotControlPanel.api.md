@@ -74,6 +74,7 @@ export type RobotControlMoveTo = {
     frame?: RobotControlSelect;
     onTargetChange: (target: RobotControlTarget | null) => void;
     state: RobotControlMoveState;
+    handOvers?: number;
     error?: string | null;
     notMoveableReason?: string | null;
     onMoveStart: (target: RobotControlTarget) => void;

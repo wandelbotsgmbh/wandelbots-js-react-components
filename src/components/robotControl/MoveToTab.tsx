@@ -66,6 +66,8 @@ const isJointTarget = (
  * only. Enter plans the text again, e.g. after the app could not plan it,
  * or dropped its plan. Another TCP or frame makes the typed numbers a
  * different pose: the tab plans them again. Another tab drops the target.
+ * When another flow of the app takes over (`handOvers`), a text typed
+ * before that is planned only on Enter.
  *
  * The target is a pose of the TCP, or joint values in square brackets,
  * which RobotPad's field took on its Joint tab. A robot that takes no TCP
@@ -233,6 +235,19 @@ export function MoveToTab({
     if (showsTarget && submitted) submit(submitted.target, submitted.text)
     else if (pristine) setText(currentText())
   }, [frameKey])
+
+  // Another flow took over: the newer choice, so a text typed before it is
+  // not planned once the pause ends. A typed pose stays as a target whose
+  // plan was dropped: the field says that Enter plans it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a hand-over only
+  useEffect(() => {
+    if (!pending) return
+    cancelCheck()
+    if (parsed === null) return
+    planSeen.current = true
+    submittedFrame.current = frameKey
+    setSubmitted({ target: parsed, text })
+  }, [moveTo.handOvers])
 
   // Another tab: the plan is of no use there
   const latest = useRef({ submitted, onTargetChange: moveTo.onTargetChange })

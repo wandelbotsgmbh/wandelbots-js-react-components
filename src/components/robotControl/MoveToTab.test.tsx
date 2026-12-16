@@ -320,6 +320,50 @@ describe("RobotControlPanel's Move to tab", () => {
       expect(onTargetChange).toHaveBeenCalledTimes(2)
       expect(coordinates()).toHaveAccessibleDescription("")
     })
+
+    // RobotPad: a saved pose is selected right after a pose was typed. The
+    // selection is what the user did last, so the typed pose must not take
+    // the trajectory back once its pause ends.
+    it("does not plan what was typed before another flow took over, and says that Enter plans it", () => {
+      const { onTargetChange, rerender } = setup({ handOvers: 0 })
+      fireEvent.click(tab("Move to"))
+
+      type(TARGET_TEXT)
+      wait(200)
+      rerender({ handOvers: 1 })
+      expect(coordinates()).toHaveAccessibleDescription(NOT_PLANNED)
+      wait(500)
+      expect(onTargetChange).not.toHaveBeenCalled()
+      expect(coordinates()).toHaveValue(TARGET_TEXT)
+      expect(moveButton()).toBeDisabled()
+
+      fireEvent.keyDown(coordinates(), { key: "Enter" })
+      expect(onTargetChange).toHaveBeenCalledTimes(1)
+      expect(onTargetChange).toHaveBeenLastCalledWith(TARGET)
+    })
+
+    it("says that the text is no pose when another flow took over while it was typed", () => {
+      const { onTargetChange, rerender } = setup({ handOvers: 0 })
+      fireEvent.click(tab("Move to"))
+
+      type("(1, 2")
+      rerender({ handOvers: 1 })
+      expect(coordinates()).toHaveAccessibleDescription(INVALID)
+      wait(500)
+      expect(onTargetChange).not.toHaveBeenCalled()
+    })
+
+    it("plans what is typed after another flow took over", () => {
+      const { onTargetChange, rerender } = setup({ handOvers: 0 })
+      fireEvent.click(tab("Move to"))
+
+      rerender({ handOvers: 1 })
+      expect(coordinates()).toHaveAccessibleDescription("")
+      type(TARGET_TEXT)
+      wait(500)
+      expect(onTargetChange).toHaveBeenCalledTimes(1)
+      expect(onTargetChange).toHaveBeenLastCalledWith(TARGET)
+    })
   })
 
   it("starts the move after 200 ms of holding, and a shorter click moves nothing", async () => {

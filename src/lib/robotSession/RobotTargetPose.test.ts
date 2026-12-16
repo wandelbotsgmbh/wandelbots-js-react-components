@@ -542,6 +542,24 @@ describe("RobotTargetPose", () => {
     expect(stopAndReset).not.toHaveBeenCalled()
   })
 
+  // RobotPad: a saved pose was selected. Its plans clear the typed pose too,
+  // at a time when the user may be typing the next one already: only the
+  // selection itself counts.
+  test("handOver drops the staged pose as clear does, and counts; clear does not count", async () => {
+    const { store, stopAndReset } = makeStore()
+    await store.plan(cartesianPose([1, 2, 3]))
+    expect(store.staged).not.toBeNull()
+    expect(store.handOvers).toBe(0)
+
+    store.handOver()
+    expect(store.staged).toBeNull()
+    expect(stopAndReset).not.toHaveBeenCalled()
+    expect(store.handOvers).toBe(1)
+
+    store.clear()
+    expect(store.handOvers).toBe(1)
+  })
+
   test("switching the jogging tab discards the staged pose", async () => {
     const { store, robot, stopAndReset } = makeStore()
     store.beginEdit()

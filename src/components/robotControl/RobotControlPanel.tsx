@@ -167,6 +167,14 @@ export type RobotControlMoveTo = {
   onTargetChange: (target: RobotControlTarget | null) => void
   /** Where the move is: the button waits, says Moving… or Stopping… */
   state: RobotControlMoveState
+  /**
+   * Counts how often the user chose another move in the app instead, e.g. a
+   * saved pose. When it goes up, a text typed before that is no longer sent
+   * once typing pauses: the choice made last wins. The field says that the
+   * move is not planned, and Enter sends it. Leave it out if nothing else
+   * plans moves.
+   */
+  handOvers?: number
   /** Why the robot cannot move to the target, e.g. it is out of reach */
   error?: string | null
   /**
