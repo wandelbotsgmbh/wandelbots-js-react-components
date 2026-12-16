@@ -10,7 +10,7 @@ import { type ReactNode, useEffect, useRef } from "react"
 import type { Group } from "three"
 import { Pose3 } from "../../lib/Pose3"
 import { parseRotationToQuaternion } from "../../lib/rotation"
-import type { OrientationId } from "../jogging/JoggingStore"
+import type { RobotOrientationId } from "../../lib/robotSession/RobotJogging"
 import { ValueInterpolator } from "../utils/interpolation"
 
 /** Props of {@link JoggingAxes} */
@@ -31,7 +31,7 @@ export type JoggingAxesProps = {
    * The axes jogging moves along: the coordinate system's ("coordsys") or the
    * tool's. The other ones are grey.
    */
-  orientation: OrientationId
+  orientation: RobotOrientationId
   /** Whether the TCP's axes show the rings of rotation */
   rotate?: boolean
 }

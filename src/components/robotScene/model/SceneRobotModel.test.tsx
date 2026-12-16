@@ -2,7 +2,7 @@ import { act, createRoot, extend } from "@react-three/fiber"
 import type { ReactNode } from "react"
 import * as THREE from "three"
 import { afterEach, describe, expect, test, vi } from "vitest"
-import { GenericRobot } from "./GenericRobot"
+import { SceneRobotModel } from "./SceneRobotModel"
 
 // useGLTF of drei downloads, parses and caches the model file: here, the
 // test gives the cached model
@@ -73,14 +73,14 @@ afterEach(async () => {
   }
 })
 
-describe("GenericRobot", () => {
+describe("SceneRobotModel", () => {
   test("frees the renderer's copy of the cached model when it unmounts", async () => {
     // Else each renderer that drew the model stays in memory with its
     // canvas and the page around it: the cache keeps the model forever
     const { model, disposed } = cachedModel()
     gltf.load = () => model
 
-    const root = await renderInCanvas(<GenericRobot modelURL="blob:robot" />)
+    const root = await renderInCanvas(<SceneRobotModel modelURL="blob:robot" />)
     expect(disposed).toEqual([])
 
     await act(async () => {
@@ -96,9 +96,9 @@ describe("GenericRobot", () => {
     const second = cachedModel()
     gltf.load = (url) => (url === "blob:first" ? first.model : second.model)
 
-    const root = await renderInCanvas(<GenericRobot modelURL="blob:first" />)
+    const root = await renderInCanvas(<SceneRobotModel modelURL="blob:first" />)
     await act(async () => {
-      root.render(<GenericRobot modelURL="blob:second" />)
+      root.render(<SceneRobotModel modelURL="blob:second" />)
       await nextTask()
     })
 

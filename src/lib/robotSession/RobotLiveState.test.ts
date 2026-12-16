@@ -1,6 +1,6 @@
 import type { CoordinateSystem } from "@wandelbots/nova-js/v2"
 import { describe, expect, test } from "vitest"
-import type { JoggingStore } from "../../components/jogging/JoggingStore"
+import type { RobotJogging } from "./RobotJogging"
 import type { ControllerStateStream } from "../ControllerStateStream"
 import type { RobotDescription } from "./RobotDescription"
 import { RobotLiveState } from "./RobotLiveState"
@@ -65,7 +65,7 @@ function liveState(
       coordSystems: jogging.coordSystems ?? [],
       selectedTcpId: "Flange",
       selectedCoordSystemId: jogging.selectedCoordSystemId ?? "world",
-    } as unknown as JoggingStore,
+    } as unknown as RobotJogging,
   )
 }
 

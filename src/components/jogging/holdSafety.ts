@@ -1,7 +1,6 @@
 import { useEffect } from "react"
 
-// The safety rules of every hold-to-move control: the gizmo, the buttons and
-// Move to (useHold) and the joint slider (useJointJogHold). A motion runs
+// The safety rules of a hold-to-move control (useHold): a motion runs
 // exactly as long as the user holds the control with a pointer. A hold ends
 // when the pointer is let go, anywhere, or leaves the control, as in
 // RobotPad; each rule below ends a hold the user can no longer end, or keeps
@@ -79,24 +78,6 @@ export function isPointerOn(
   if (typeof root.elementFromPoint !== "function") return true
   const under = root.elementFromPoint(event.clientX, event.clientY)
   return under !== null && isControl(under)
-}
-
-/**
- * As {@link isPointerOn}, for a control that is a plain box and lets the
- * holding pointer stray a little: whether the pointer of a move is within
- * `marginPx` of the element that handles it
- */
-export function isPointerWithin(
-  event: { clientX: number; clientY: number; currentTarget: Element },
-  marginPx: number,
-): boolean {
-  const box = event.currentTarget.getBoundingClientRect()
-  return (
-    event.clientX >= box.left - marginPx &&
-    event.clientX <= box.right + marginPx &&
-    event.clientY >= box.top - marginPx &&
-    event.clientY <= box.bottom + marginPx
-  )
 }
 
 /** The context menu of a control would swallow the release of a hold */

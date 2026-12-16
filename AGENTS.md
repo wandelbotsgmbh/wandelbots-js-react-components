@@ -48,15 +48,23 @@ the migration from 6.x are in [README.md](README.md).
   three.js either. `pnpm run test:consumer` checks all of this on the built
   files.
 - A UI component takes props and reports through callbacks: it never imports
-  a store (such as `JoggingStore`), the connection code in `src/lib/` or a
+  a store (such as `RobotJogging`), the connection code in `src/lib/` or a
   provider. So an app can use any one of them without the library's stores,
   e.g. only the gizmo or only a joint slider. Each one is importable on its
-  own: add it to `componentNames` in `scripts/entry-points.ts`. The older
-  parts (`JoggingPanel` and its tabs, `JoggingCartesianAxisControl`,
-  `JoggingJointValueControl`, `VelocitySlider`, `VelocitySliderLabel`,
-  `ConnectedMotionGroup`) are deprecated, each with what to use instead:
-  build nothing new on them. `Robot` and `LinearAxis` take the robot as data
-  (`RobotModelSource`).
+  own: add it to `componentNames` in `scripts/entry-points.ts`. 
+- Two engines, on purpose: the older parts and the parts of a robot session
+  share no jogging, motion stream, robot drawing or safety bar, so a change
+  for the new ones cannot change an app that uses the old ones. A fix that
+  both need goes into both, each with its own test.
+  - Older parts: `JoggingPanel` and what it is built from, `SafetyBar`,
+    `Robot`, `LinearAxis`, `MotionGroupVisualizer` and the `Supported…`
+    parts, with `JoggingStore`, `JoggerConnection`, `MotionStreamConnection`,
+    `ConnectedMotionGroup` and `src/components/robots/`. Change them only to
+    fix a bug of theirs, and build nothing new on them.
+  - Parts of a robot session: `RobotControl`, `RobotScene`, `RobotView`,
+    `RobotHeader`, `CurrentPose`, with `src/lib/robotSession/`
+    (`RobotJogging`, `RobotJogger`, `RobotMotionStream`),
+    `src/components/robotScene/model/` and `RobotSafetyBar`.
 - A connected component, one that reads a store or session, is only its UI
   component plus a hook that turns the session into that component's props:
   `<RobotControl session={session} />` is
@@ -70,10 +78,10 @@ the migration from 6.x are in [README.md](README.md).
 - Nothing assumes one app (RobotPad, the teaching app): no `localStorage`,
   no `window` globals, no app's translation keys, routes or framework. What
   to keep comes in as a storage adapter, errors and events go out through
-  callbacks, and a lock comes in as a `disabled` flag. One exception: a
-  `JoggingStore` made on its own keeps its settings in `localStorage` unless
-  it gets a `storage`. A robot session passes its own `storage` to its
-  store, and without one nothing is kept.
+  callbacks, and a lock comes in as a `disabled` flag. A robot
+  session keeps its jogging settings in the `storage` that the app gives it,
+  and without one nothing is kept. Only the older parts use `localStorage`
+  themselves (`JoggingStore`, the language of `i18n`).
 - `/search` has a plain style with a few small parts of its own (key hints,
   status chips, icon tiles) until its design exists. Then its look moves into
   `@wandelbots/mui`.

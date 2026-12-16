@@ -16,17 +16,8 @@ export type WebGLUnavailableContext = "preflight" | "renderer"
  * and a renderer that still cannot be made sets `unavailable` too.
  */
 export function useWebGLRenderer({
-  antialias = true,
-  onContextLost,
   onWebGLUnavailable,
 }: {
-  /** Whether edges are smoothed */
-  antialias?: boolean
-  /**
-   * Called when the canvas loses its WebGL context while it is shown (not
-   * when it is removed, which loses it too)
-   */
-  onContextLost?: () => void
   /**
    * Called once when the browser cannot draw 3D: found before the canvas
    * mounts ("preflight"), or when its renderer cannot be made ("renderer")
@@ -44,22 +35,10 @@ export function useWebGLRenderer({
     if (unavailable) callback.current?.(unavailable)
   }, [unavailable])
 
-  // Removing the canvas loses its context too: no loss to report
-  const shown = useRef(true)
-  useEffect(() => {
-    shown.current = true
-    return () => {
-      shown.current = false
-    }
-  }, [])
-  const contextLost = useRef(onContextLost)
-  contextLost.current = onContextLost
-
   // React Three Fiber calls it once, when it makes the canvas
   const makeRenderer = (defaults: WebGLRendererParameters) => {
-    let renderer: WebGLRenderer
     try {
-      renderer = new WebGLRenderer({ ...defaults, antialias, alpha: true })
+      return new WebGLRenderer({ ...defaults, antialias: true, alpha: true })
     } catch (error) {
       // The context can still fail here, though the check passed (lost
       // between the two, say)
@@ -67,11 +46,6 @@ export function useWebGLRenderer({
       setUnavailable("renderer")
       throw error
     }
-    renderer.domElement.addEventListener("webglcontextlost", (event) => {
-      event.preventDefault()
-      if (shown.current) contextLost.current?.()
-    })
-    return renderer
   }
 
   return { unavailable, makeRenderer }

@@ -21,6 +21,7 @@ import {
   type NovaSession,
   useNovaApps,
 } from "@wandelbots/wandelbots-js-react-components/search"
+import { observer } from "mobx-react-lite"
 import { useCallback, useState } from "react"
 import { useAsync } from "../connections"
 import type { PageProps } from "."
@@ -104,7 +105,7 @@ function Search({
             fetch={fetch}
           />
         }
-        end={<SafetyBar session={robot} />}
+        end={<MotionGroupSafetyBar robot={robot} />}
       />
       <Stack sx={{ p: 2, gap: 2, alignItems: "flex-start" }}>
         <Stack direction="row" sx={{ gap: 3, alignItems: "center" }}>
@@ -217,3 +218,19 @@ function Value({ label, value }: { label: string; value: string }) {
     </Typography>
   )
 }
+
+/** The SafetyBar of the motion group of the page */
+const MotionGroupSafetyBar = observer(function MotionGroupSafetyBar({
+  robot,
+}: {
+  robot: RobotSession
+}) {
+  return (
+    <SafetyBar
+      isVirtual={robot.description.isVirtual}
+      motionGroupId={robot.motionGroupId}
+      operationMode={robot.state.controllerState.operation_mode}
+      safetyState={robot.state.controllerState.safety_state}
+    />
+  )
+})

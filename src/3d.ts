@@ -10,20 +10,7 @@ export {
 export * from "./components/3d-viewport/PresetEnvironment"
 export * from "./components/3d-viewport/SafetyZonesRenderer"
 export * from "./components/3d-viewport/TrajectoryRenderer"
-export {
-  JoggingGizmo,
-  type JoggingGizmoProps,
-} from "./components/jogging/gizmo/JoggingGizmo"
-export {
-  JoggingGizmoOrientation,
-  type JoggingGizmoOrientationProps,
-} from "./components/jogging/gizmo/JoggingGizmoOrientation"
-export type {
-  JogAxis,
-  JogDirection,
-  JogHandle,
-} from "./components/jogging/jogHandle"
-export type { JogControlsProps } from "./components/jogging/useJogControls"
+export * from "./JoggingGizmo"
 export {
   type JogMotion,
   RobotControlPanel,
@@ -68,6 +55,14 @@ export {
   RobotSceneView,
   type RobotSceneViewProps,
 } from "./components/robotScene/RobotSceneView"
+// What RobotSceneView draws, and the joint naming for apps that read the
+// drawn chain
+export type { RobotModelSource } from "./components/robotScene/model/robotModelSource"
+export {
+  FLANGE_NODE_SUFFIX,
+  JOINT_REST_SUFFIX,
+  jointIndexOf,
+} from "./components/robotScene/model/sceneModelLogic"
 // The 3D view of a robot session, ready to use, and its canvas
 export {
   RobotCanvas,
@@ -77,20 +72,10 @@ export {
   RobotView,
   type RobotViewProps,
 } from "./components/robotView/RobotView"
-// Where the 3D views found that the browser cannot draw 3D
-export type { WebGLUnavailableContext } from "./components/utils/useWebGLRenderer"
 export * from "./components/robots/LinearAxis"
 export * from "./components/robots/MotionGroupVisualizer"
 export * from "./components/robots/Robot"
-// The model download, and the joint naming for apps that read the drawn chain
-export {
-  defaultGetModel,
-  FLANGE_NODE_SUFFIX,
-  JOINT_REST_SUFFIX,
-  jointIndexOf,
-} from "./components/robots/robotModelLogic"
-// What Robot and LinearAxis draw (a session's robot: RobotScene)
-export type { RobotModelSource } from "./components/robots/robotModelSource"
+export { defaultGetModel } from "./components/robots/robotModelLogic"
 export * from "./components/robots/SupportedLinearAxis"
 export * from "./components/robots/SupportedRobot"
 // Opt-in joint-stream smoothing to feed the (as-is) robot visualizer.

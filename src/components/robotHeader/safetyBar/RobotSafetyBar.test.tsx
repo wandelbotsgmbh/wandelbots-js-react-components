@@ -5,18 +5,18 @@ import { describe, expect, it, onTestFinished } from "vitest"
 import {
   controllerState,
   makeHarness,
-} from "../lib/robotSession/__fixtures__/robotSessionHarness"
-import { SafetyBar, type SafetyBarProps } from "./SafetyBar"
+} from "../../../lib/robotSession/__fixtures__/robotSessionHarness"
+import { RobotSafetyBar, type RobotSafetyBarProps } from "./RobotSafetyBar"
 
 // What a test of an app holds on to: the compact bar shows three icons, and
 // the text of an icon only in a popover while the mouse is over it
 
 const theme = createNovaMuiTheme()
 
-function setup(props: Partial<SafetyBarProps> = {}) {
-  const bar = (p: Partial<SafetyBarProps>) => (
+function setup(props: Partial<RobotSafetyBarProps> = {}) {
+  const bar = (p: Partial<RobotSafetyBarProps>) => (
     <ThemeProvider theme={theme}>
-      <SafetyBar
+      <RobotSafetyBar
         isVirtual
         motionGroupId="0@ur5e"
         operationMode="OPERATION_MODE_AUTO"
@@ -27,14 +27,16 @@ function setup(props: Partial<SafetyBarProps> = {}) {
     </ThemeProvider>
   )
   const view = render(bar({}))
-  return { rerender: (p: Partial<SafetyBarProps>) => view.rerender(bar(p)) }
+  return {
+    rerender: (p: Partial<RobotSafetyBarProps>) => view.rerender(bar(p)),
+  }
 }
 
 const safetyState = () => screen.getByTestId("safety-state-indicator")
 const operationMode = () => screen.getByTestId("operation-mode-indicator")
 const controllerType = () => screen.getByTestId("controller-type-indicator")
 
-describe("SafetyBar", () => {
+describe("RobotSafetyBar", () => {
   it("names its three indicators, which show only icons", () => {
     setup()
 
@@ -80,14 +82,14 @@ describe("SafetyBar", () => {
 
 // A real session on a fake NOVA: the bar reads the robot itself, so an app
 // that builds its own header cannot forget to follow it
-describe("SafetyBar for a robot session", () => {
+describe("RobotSafetyBar for a robot session", () => {
   it("shows the robot's safety state, and an emergency stop as soon as NOVA reports it", async () => {
     const { load, source } = makeHarness()
     const session = await load().ready
     onTestFinished(() => session.dispose())
     render(
       <ThemeProvider theme={theme}>
-        <SafetyBar session={session} />
+        <RobotSafetyBar session={session} />
       </ThemeProvider>,
     )
 
@@ -109,7 +111,7 @@ describe("SafetyBar for a robot session", () => {
   it("shows nothing without a robot", () => {
     const { container } = render(
       <ThemeProvider theme={theme}>
-        <SafetyBar session={null} />
+        <RobotSafetyBar session={null} />
       </ThemeProvider>,
     )
     expect(container).toBeEmptyDOMElement()

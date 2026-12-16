@@ -7,14 +7,13 @@ import { type ReactNode, type Ref, useCallback, useMemo } from "react"
 import type { Group } from "three"
 import { PresetEnvironment } from "../3d-viewport/PresetEnvironment"
 import { SafetyZonesRenderer } from "../3d-viewport/SafetyZonesRenderer"
-import { MODEL_ROTATION } from "../robots/modelRotation"
+import { MODEL_ROTATION } from "./model/modelRotation"
 import {
-  MotionGroupVisualizer,
-  MotionGroupVisualizerExact,
-} from "../robots/MotionGroupVisualizer"
-import { defaultGetModel } from "../robots/robotModelLogic"
-import type { RobotModelSource } from "../robots/robotModelSource"
-import type { SupportedRobotProps } from "../robots/SupportedRobot"
+  SceneMotionGroup,
+  SceneMotionGroupExact,
+} from "./model/SceneMotionGroup"
+import { getSceneModel } from "./model/sceneModelLogic"
+import type { RobotModelSource } from "./model/robotModelSource"
 import { JoggingAxes, type JoggingAxesProps } from "./JoggingAxes"
 
 /** Props of {@link RobotSceneView} */
@@ -22,10 +21,15 @@ export type RobotSceneViewProps = {
   /** The robot, drawn at its mounting; see `RobotModelSource` */
   robot: RobotModelSource
   /**
-   * Gives the URL of the model file. Defaults to `defaultGetModel`,
-   * downloading from the robot's `nova` connection.
+   * Gives the URL of the model file. By default it is downloaded from the
+   * robot's `nova` connection: the copy registered for the robot's serial
+   * number, if there is one.
    */
-  getModel?: SupportedRobotProps["getModel"]
+  getModel?: (
+    modelFromController: string,
+    instanceUrl?: string,
+    serialNumber?: string,
+  ) => Promise<string> | undefined
   /** The safety zones of the robot's controller; none if left out */
   safetyZones?: MotionGroupDescription["safety_zones"]
   /**
@@ -93,11 +97,11 @@ export function RobotSceneView({
   const theme = useTheme()
 
   // The model from the robot's instance; made again only for another
-  // connection, as Robot does
+  // connection
   const nova = robot.nova
   const getModelOfConnection = useCallback(
     (model: string, _instanceUrl?: string, serialNumber?: string) =>
-      defaultGetModel(model, nova, serialNumber),
+      getSceneModel(model, nova, serialNumber),
     [nova],
   )
   const loadModel = getModel ?? getModelOfConnection
@@ -137,7 +141,7 @@ export function RobotSceneView({
       >
         <group rotation={MODEL_ROTATION}>
           <group visible={robotVisible}>
-            <MotionGroupVisualizer
+            <SceneMotionGroup
               {...model}
               rapidlyChangingMotionState={robot.rapidlyChangingMotionState}
               postModelRender={onModelDrawn}
@@ -145,7 +149,7 @@ export function RobotSceneView({
           </group>
 
           {ghostState && (
-            <MotionGroupVisualizerExact
+            <SceneMotionGroupExact
               {...model}
               rapidlyChangingMotionState={ghostState}
               transparentColor={theme.palette.success.main}

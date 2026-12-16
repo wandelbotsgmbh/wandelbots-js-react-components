@@ -347,6 +347,9 @@ describe("RobotSession", () => {
         step: vi
           .spyOn(jogger, "runIncrementalCartesianMotion")
           .mockResolvedValue(undefined as never),
+        translateTCP: vi
+          .spyOn(jogger, "translateTCP")
+          .mockResolvedValue(undefined as never),
       }
     }
 
@@ -383,7 +386,11 @@ describe("RobotSession", () => {
       expect(
         await refusalOf(session.jogging.startJointJogging(0, "+")),
       ).toEqual({ code: "deactivated" })
-      expect(await refusalOf(session.jogging.activate())).toEqual({
+      expect(
+        await refusalOf(
+          session.jogging.startCartesianJogging("translate", "x", "+"),
+        ),
+      ).toEqual({
         code: "deactivated",
       })
 
@@ -412,7 +419,11 @@ describe("RobotSession", () => {
           safety_state: "SAFETY_STATE_STOP",
         }),
       )
-      expect(await refusalOf(session.jogging.activate())).toEqual({
+      expect(
+        await refusalOf(
+          session.jogging.startCartesianJogging("translate", "x", "+"),
+        ),
+      ).toEqual({
         code: "safety_state",
         value: "SAFETY_STATE_STOP",
       })
@@ -438,8 +449,9 @@ describe("RobotSession", () => {
 
       harness.source.send(controllerState({ mode: "MODE_CONTROL" }))
       expect(session.activation.state).toBe("active")
-      await session.jogging.activate()
+      await session.jogging.startCartesianJogging("translate", "x", "+")
       expect(jogger.setJoggingMode).toHaveBeenCalledOnce()
+      expect(jogger.translateTCP).toHaveBeenCalledOnce()
       session.dispose()
     })
 
@@ -515,7 +527,11 @@ describe("RobotSession", () => {
       await session.activation.deactivate()
       expect(session.activation.state).toBe("deactivating")
 
-      expect(await refusalOf(session.jogging.activate())).toEqual({
+      expect(
+        await refusalOf(
+          session.jogging.startCartesianJogging("translate", "x", "+"),
+        ),
+      ).toEqual({
         code: "deactivated",
       })
       expect(jogger.setJoggingMode).not.toHaveBeenCalled()

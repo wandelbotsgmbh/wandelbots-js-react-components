@@ -1,10 +1,10 @@
 import { makeAutoObservable } from "mobx"
-import type { JoggingStore } from "../../components/jogging/JoggingStore"
+import type { RobotJogging } from "./RobotJogging"
 import {
   type ControllerStateStream,
   MOTION_DELTA_THRESHOLD,
 } from "../ControllerStateStream"
-import { jointValuesEqual, type MotionStateReadout } from "../motionStateUpdate"
+import { jointValuesEqual, type MotionStateReadout } from "./robotMotionState"
 import {
   deriveSelectedTcpPose,
   type TcpReferencedPose,
@@ -41,7 +41,7 @@ export class RobotLiveState {
     /** The stream the state comes from */
     readonly stream: ControllerStateStream,
     private readonly description: RobotDescription,
-    private readonly jogging: JoggingStore,
+    private readonly jogging: RobotJogging,
   ) {
     makeAutoObservable<this, "description" | "jogging">(
       this,

@@ -3,11 +3,10 @@ import { observer } from "mobx-react-lite"
 import { type Ref, useCallback, useMemo } from "react"
 import type { Group } from "three"
 import type { RobotSession } from "../../lib/robotSession/RobotSession"
-import { MODEL_ROTATION } from "../robots/modelRotation"
-import { MotionGroupVisualizerExact } from "../robots/MotionGroupVisualizer"
-import { defaultGetModel } from "../robots/robotModelLogic"
-import { type RobotModelSource, robotModelOf } from "../robots/robotModelSource"
-import type { SupportedRobotProps } from "../robots/SupportedRobot"
+import { MODEL_ROTATION } from "./model/modelRotation"
+import { SceneMotionGroupExact } from "./model/SceneMotionGroup"
+import { getSceneModel } from "./model/sceneModelLogic"
+import { type RobotModelSource, robotModelOf } from "./model/robotModelSource"
 
 /** The robot of a {@link RobotGhost}: a session's, or the app's own data */
 export type RobotGhostRobot =
@@ -42,10 +41,15 @@ export type RobotGhostProps = RobotGhostRobot & {
    */
   flangeRef?: Ref<Group>
   /**
-   * Gives the URL of the model file. Defaults to `defaultGetModel`,
-   * downloading from the robot's `nova` connection.
+   * Gives the URL of the model file. By default it is downloaded from the
+   * robot's `nova` connection: the copy registered for the robot's serial
+   * number, if there is one.
    */
-  getModel?: SupportedRobotProps["getModel"]
+  getModel?: (
+    modelFromController: string,
+    instanceUrl?: string,
+    serialNumber?: string,
+  ) => Promise<string> | undefined
 }
 
 /** What the ghost needs of a motion state: its joints */
@@ -86,11 +90,11 @@ export const RobotGhost = observer(function RobotGhost({
   const robot = session ? robotModelOf(session) : robotOfApp
 
   // The model from the robot's instance; made again only for another
-  // connection, as Robot does
+  // connection
   const nova = robot?.nova
   const getModelOfConnection = useCallback(
     (model: string, _instanceUrl?: string, serialNumber?: string) =>
-      defaultGetModel(model, nova, serialNumber),
+      getSceneModel(model, nova, serialNumber),
     [nova],
   )
 
@@ -107,7 +111,7 @@ export const RobotGhost = observer(function RobotGhost({
       quaternion={robot.mountingQuaternion}
     >
       <group rotation={MODEL_ROTATION}>
-        <MotionGroupVisualizerExact
+        <SceneMotionGroupExact
           // The model comes from getModel
           instanceUrl=""
           getModel={getModel ?? getModelOfConnection}

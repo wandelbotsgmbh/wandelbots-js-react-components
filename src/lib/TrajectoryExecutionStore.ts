@@ -19,7 +19,7 @@ import {
   runInAction,
   when,
 } from "mobx"
-import type { JoggingStore } from "../components/jogging/JoggingStore"
+import type { RobotJogging } from "./robotSession/RobotJogging"
 import type { ConnectionLogger } from "./connectionLogger"
 import { transformPoseToCoordinateSystem } from "./PoseTransformer"
 import { type RobotPose, trajectoryTargetOf } from "./robotSession/robotPose"
@@ -119,7 +119,7 @@ export type TrajectoryExecutionStoreOptions = {
    * The jogging store of the motion group: its jogger's connection, the
    * selected TCP, the coordinate systems and the velocities
    */
-  joggingStore: JoggingStore
+  joggingStore: RobotJogging
 
   /**
    * Whether the app locks the robot. `planTrajectory`, `start` and `hold`
@@ -749,7 +749,7 @@ export class TrajectoryExecutionStore {
     switch (data.kind) {
       case "INITIALIZE_RECEIVED":
         // NOVA refuses with add_trajectory_error, or with a message for an
-        // invalid request, as JoggerConnection's steps read it too
+        // invalid request, as RobotJogger's steps read it too
         if (data.add_trajectory_error || data.message) {
           this.lastError =
             data.add_trajectory_error?.message ??

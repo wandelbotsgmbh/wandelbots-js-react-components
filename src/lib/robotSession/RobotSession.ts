@@ -1,13 +1,11 @@
 import { makeErrorMessage } from "@wandelbots/nova-js"
 import type { Nova } from "@wandelbots/nova-js/v2"
-import {
-  JoggingStore,
-  type JoggingStoreStorage,
-} from "../../components/jogging/JoggingStore"
+import { RobotJogging, type RobotJoggingStorage } from "./RobotJogging"
 import type { ConnectionLogger } from "../connectionLogger"
 import { ControllerStateStream } from "../ControllerStateStream"
-import { JoggerConnection, type JoggerMode } from "../JoggerConnection"
-import { MotionStreamConnection } from "../MotionStreamConnection"
+import type { JoggerMode } from "../JoggerConnection"
+import { RobotJogger } from "./RobotJogger"
+import { RobotMotionStream } from "./RobotMotionStream"
 import { TrajectoryExecutionStore } from "../TrajectoryExecutionStore"
 import type { RobotLoadResources } from "./loadRobotResources"
 import { RobotActivation, RobotModeChangeError } from "./RobotActivation"
@@ -45,7 +43,7 @@ export type RobotSessionOptions = {
    * Where to keep the user's jogging settings, e.g. `localStorage`. Without
    * it nothing is kept.
    */
-  storage?: JoggingStoreStorage
+  storage?: RobotJoggingStorage
   /** Where the session's connections log. Defaults to the console. */
   logger?: ConnectionLogger
   /** Activate a virtual robot once it is loaded. Defaults to false. */
@@ -53,7 +51,7 @@ export type RobotSessionOptions = {
 }
 
 /** A storage that keeps nothing */
-const NO_STORAGE: JoggingStoreStorage = {
+const NO_STORAGE: RobotJoggingStorage = {
   getItem: () => null,
   setItem: () => {},
 }
@@ -88,7 +86,7 @@ export class RobotSession {
    * while the robot may not move ({@link RobotSafety.canBeMoved}): the start
    * rejects with a `JoggingRefusedError` that says why.
    */
-  readonly jogging: JoggingStore
+  readonly jogging: RobotJogging
   /**
    * Moving the robot to a pose along a planned trajectory (Move to). Its
    * `hold` starts nothing while the robot may not move, as jogging.
@@ -123,7 +121,7 @@ export class RobotSession {
     this.stateSource = resources.stateSource
     this.motionStateSocket = resources.motionStateSocket
 
-    const motionStream = new MotionStreamConnection(
+    const motionStream = new RobotMotionStream(
       nova,
       resources.controllerState,
       resources.motionGroupState,
@@ -133,7 +131,7 @@ export class RobotSession {
       ids.cellId,
       { logger },
     )
-    const jogger = new JoggerConnection(motionStream, {
+    const jogger = new RobotJogger(motionStream, {
       cellId: ids.cellId,
       motionGroupModel: resources.motionGroupModelName,
       logger,
@@ -145,7 +143,7 @@ export class RobotSession {
           cause: error,
         }),
     })
-    this.jogging = JoggingStore.create(
+    this.jogging = RobotJogging.create(
       jogger,
       {
         coordinateSystems: resources.coordinateSystems,

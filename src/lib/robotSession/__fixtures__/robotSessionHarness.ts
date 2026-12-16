@@ -118,7 +118,7 @@ export function makeHarness() {
   }
 
   const nova = {
-    // MotionStreamConnection makes its own client from the instance URL
+    // RobotMotionStream makes its own client from the instance URL
     config: { instanceUrl: "http://nova.test" },
     api,
     openReconnectingWebsocket: vi.fn().mockReturnValue(socket),

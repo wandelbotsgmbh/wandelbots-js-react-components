@@ -12,22 +12,23 @@ import { Vector3 } from "three"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import deTranslations from "../../i18n/locales/de/translations.json"
 import enTranslations from "../../i18n/locales/en/translations.json"
-import type { JoggerConnection, JoggerMode } from "../../lib/JoggerConnection"
-import type { MotionStreamConnection } from "../../lib/MotionStreamConnection"
-import { Pose3 } from "../../lib/Pose3"
+import type { JoggerMode } from "../JoggerConnection"
+import type { RobotJogger } from "./RobotJogger"
+import type { RobotMotionStream } from "./RobotMotionStream"
+import { Pose3 } from "../Pose3"
 import {
   ur5eDescription,
   ur5eMotionGroupState,
-} from "./__fixtures__/motionStreamMockData"
+} from "../../components/jogging/__fixtures__/motionStreamMockData"
 import {
   JoggingRefusedError,
   type JoggingRefusedReason,
-} from "./JoggingRefusedError"
+} from "../../components/jogging/JoggingRefusedError"
 import {
-  JoggingStore,
-  type JoggingStoreOptions,
-  type JoggingStoreStorage,
-} from "./JoggingStore"
+  RobotJogging,
+  type RobotJoggingOptions,
+  type RobotJoggingStorage,
+} from "./RobotJogging"
 
 const HALF_PI = Math.PI / 2
 
@@ -61,7 +62,7 @@ const chainedFrame: CoordinateSystem = {
 
 function createMockMotionStream(
   state: MotionGroupState = ur5eMotionGroupState,
-): MotionStreamConnection {
+): RobotMotionStream {
   const motionState = structuredClone(state)
   return {
     nova: {},
@@ -76,12 +77,12 @@ function createMockMotionStream(
     cellId: "cell",
     joints: state.joint_position.map((_, index) => ({ index })),
     dispose: vi.fn(),
-  } as unknown as MotionStreamConnection
+  } as unknown as RobotMotionStream
 }
 
 function createMockJogger(
-  motionStream: MotionStreamConnection = createMockMotionStream(),
-): JoggerConnection {
+  motionStream: RobotMotionStream = createMockMotionStream(),
+): RobotJogger {
   // With a prototype of its own, as the jogger: MobX would make the store's
   // `jogger` an observable copy of a plain object, with a mode of its own
   const jogger = Object.assign(Object.create({}), {
@@ -105,7 +106,7 @@ function createMockJogger(
     }),
     initializeJoggingWebsocket: vi.fn().mockResolvedValue(undefined),
   })
-  return jogger as unknown as JoggerConnection
+  return jogger as unknown as RobotJogger
 }
 
 /** A promise that the test settles */
@@ -125,7 +126,7 @@ async function flush() {
 }
 
 /** The jogger's mode changes that ask for `mode` */
-function modeChangesTo(jogger: JoggerConnection, mode: JoggerMode) {
+function modeChangesTo(jogger: RobotJogger, mode: JoggerMode) {
   return vi
     .mocked(jogger.setJoggingMode)
     .mock.calls.filter(([asked]) => asked === mode)
@@ -142,13 +143,13 @@ function createStore({
 }: {
   coordinateSystems?: CoordinateSystem[]
   description?: MotionGroupDescription
-  jogger?: JoggerConnection
+  jogger?: RobotJogger
   tcps?: RobotTcp[]
   inverseSolver?: string | null | undefined
-  storage?: JoggingStoreStorage
-  notMoveableReason?: JoggingStoreOptions["notMoveableReason"]
+  storage?: RobotJoggingStorage
+  notMoveableReason?: RobotJoggingOptions["notMoveableReason"]
 } = {}) {
-  return new JoggingStore(
+  return new RobotJogging(
     jogger,
     structuredClone(coordinateSystems),
     description,
@@ -295,12 +296,12 @@ describe("jog error", () => {
     expect(store.lastJogError).toBe("boom")
   })
 
-  it("clears the latched error when activate() is called", async () => {
+  it("clears the latched error when a jog starts", async () => {
     const store = createStore()
     store.jogger.onError?.({ message: "Something went wrong" })
     expect(store.lastJogError).toBe("Something went wrong")
 
-    await store.activate()
+    await store.startCartesianJogging("translate", "x", "+")
     expect(store.lastJogError).toBeNull()
   })
 })
@@ -402,15 +403,18 @@ describe("move relative to", () => {
     expect(store.selectedCoordSystemId).toBe("world")
   })
 
-  it("restores the jog coordinate system from local storage", () => {
-    createStore().setMoveRelativeToCoordSystem("rotated-90-z")
-    expect(createStore().jogCoordSystemId).toBe("rotated-90-z")
+  it("restores the jog coordinate system from the app's storage", () => {
+    const storage = memoryStorage()
+    createStore({ storage }).setMoveRelativeToCoordSystem("rotated-90-z")
+    expect(createStore({ storage }).jogCoordSystemId).toBe("rotated-90-z")
   })
 
   it("ignores a saved jog coordinate system that the robot does not have", () => {
-    createStore().setMoveRelativeToCoordSystem("chained")
+    const storage = memoryStorage()
+    createStore({ storage }).setMoveRelativeToCoordSystem("chained")
     const store = createStore({
       coordinateSystems: [worldFrame, rotatedFrame],
+      storage,
     })
     expect(store.jogCoordSystemId).toBe("world")
   })
@@ -418,7 +422,7 @@ describe("move relative to", () => {
   it("jogs along world when the controller lists no coordinate systems", async () => {
     const store = createStore({ coordinateSystems: [] })
 
-    await store.activate()
+    await store.startCartesianJogging("translate", "x", "+")
 
     const coordinateSystem = store.jogger.coordinateSystem
     expect(coordinateSystem?.coordinate_system).toBe("world")
@@ -429,7 +433,7 @@ describe("move relative to", () => {
     const store = createStore()
     store.setMoveRelativeToCoordSystem("chained")
 
-    await store.activate()
+    await store.startCartesianJogging("translate", "x", "+")
 
     const coordinateSystem = store.jogger.coordinateSystem
     expect(coordinateSystem?.coordinate_system).toBe("chained")
@@ -442,7 +446,7 @@ describe("move relative to", () => {
     const store = createStore({ jogger })
     store.setMoveRelativeToSelectedTcp()
 
-    await store.activate()
+    await store.startCartesianJogging("translate", "x", "+")
 
     expect(jogger.setOptions).toHaveBeenCalledWith(
       expect.objectContaining({ orientation: "tool" }),
@@ -620,7 +624,7 @@ describe("onBeforeActivate", () => {
         release = resolve
       })
 
-    const activation = store.activate()
+    const activation = store.startCartesianJogging("translate", "x", "+")
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(jogger.setJoggingMode).not.toHaveBeenCalled()
 
@@ -634,7 +638,9 @@ describe("onBeforeActivate", () => {
     const store = createStore({ jogger })
     store.onBeforeActivate = () => Promise.reject(new Error("still moving"))
 
-    await expect(store.activate()).rejects.toThrow("still moving")
+    await expect(
+      store.startCartesianJogging("translate", "x", "+"),
+    ).rejects.toThrow("still moving")
     expect(jogger.setJoggingMode).not.toHaveBeenCalled()
   })
 })
@@ -690,15 +696,16 @@ describe("jogging while a control is held", () => {
     })
   })
 
-  // activate() opens a trajectory while an increment is selected, and sets
-  // the TCP's frame only on the Cartesian tab: a held jog needs neither
-  // setting to be right
+  // A held jog is continuous, also while an increment or the Joint tab is
+  // selected for the steps and the view
   it("opens the jogging connection for a held jog whatever tab and increment are selected", async () => {
     const jogger = createMockJogger()
     const store = createStore({ jogger })
     store.setSelectedIncrementId("1")
     store.setMoveRelativeToSelectedTcp()
-    store.onTabChange({} as React.SyntheticEvent, 1)
+    runInAction(() => {
+      store.selectedTabId = "joint"
+    })
     expect(store.currentTab.id).toBe("joint")
 
     await store.startCartesianJogging("translate", "y", "+")
@@ -709,7 +716,9 @@ describe("jogging while a control is held", () => {
     expect(modeChangesTo(jogger, "trajectory")).toHaveLength(0)
     expect(jogger.translateTCP).toHaveBeenCalledOnce()
 
-    store.onTabChange({} as React.SyntheticEvent, 0)
+    runInAction(() => {
+      store.selectedTabId = "cartesian"
+    })
     await store.stopJogging()
     await store.startJointJogging(0, "+")
 
@@ -748,13 +757,13 @@ describe("jogging while a control is held", () => {
   it.each([
     [
       "another motion ends",
-      (store: JoggingStore, wait: Promise<void>) => {
+      (store: RobotJogging, wait: Promise<void>) => {
         store.onBeforeActivate = () => wait
       },
     ],
     [
       "the orientation is set",
-      (store: JoggingStore, wait: Promise<void>) => {
+      (store: RobotJogging, wait: Promise<void>) => {
         store.setMoveRelativeToSelectedTcp()
         vi.mocked(store.jogger.setOptions).mockReturnValue(wait)
       },
@@ -914,14 +923,16 @@ describe("a step", () => {
     )
   })
 
-  // activate() opens the jogging connection while Continuous is selected:
-  // a step needs no setting to be right
+  // The step is the one it is given, also while Continuous or the Joint tab
+  // is selected
   it("runs as a trajectory whatever tab and increment are selected", async () => {
     const jogger = createMockJogger()
     const store = createStore({ jogger })
     store.setSelectedIncrementId("continuous")
     store.setMoveRelativeToSelectedTcp()
-    store.onTabChange({} as React.SyntheticEvent, 1)
+    runInAction(() => {
+      store.selectedTabId = "joint"
+    })
 
     await store.runIncrementalCartesianJog("translate", "x", "+", tenMm)
 
@@ -1011,7 +1022,7 @@ describe("a step", () => {
 // for as long as it is open.
 describe("a held jog that the robot may no longer make", () => {
   /** Every held jog */
-  const holds: [string, (store: JoggingStore) => Promise<void>][] = [
+  const holds: [string, (store: RobotJogging) => Promise<void>][] = [
     [
       "a held jog of the TCP",
       (store) => store.startCartesianJogging("translate", "x", "+"),
@@ -1020,7 +1031,7 @@ describe("a held jog that the robot may no longer make", () => {
   ]
 
   /** The velocity requests the jogger got */
-  const velocities = (jogger: JoggerConnection) =>
+  const velocities = (jogger: RobotJogger) =>
     vi.mocked(jogger.translateTCP).mock.calls.length +
     vi.mocked(jogger.rotateJoints).mock.calls.length
 
@@ -1054,11 +1065,11 @@ describe("a held jog that the robot may no longer make", () => {
   it.each([
     [
       "something else locks the store",
-      (store: JoggingStore) => store.lock("external"),
+      (store: RobotJogging) => store.lock("external"),
     ],
     [
       "another client takes the jogging connection",
-      (store: JoggingStore) => store.block(),
+      (store: RobotJogging) => store.block(),
     ],
   ])("stops when %s", async (_name, interrupt) => {
     const jogger = createMockJogger()
@@ -1143,7 +1154,7 @@ describe("a step that the robot may no longer make", () => {
   const tenMm = { id: "10", mm: 10, degrees: 5 }
 
   /** A step that runs until the test ends it, and what the jogger got */
-  async function runningStep(store: JoggingStore) {
+  async function runningStep(store: RobotJogging) {
     const { jogger } = store
     const moving = deferred()
     vi.mocked(jogger.runIncrementalCartesianMotion).mockReturnValue(
@@ -1205,11 +1216,11 @@ describe("a step that the robot may no longer make", () => {
   it.each([
     [
       "something else locks the store",
-      (store: JoggingStore) => store.lock("external"),
+      (store: RobotJogging) => store.lock("external"),
     ],
     [
       "another client takes the jogging connection",
-      (store: JoggingStore) => store.block(),
+      (store: RobotJogging) => store.block(),
     ],
   ])("is stopped while it runs when %s", async (_name, interrupt) => {
     const jogger = createMockJogger()
@@ -1313,8 +1324,7 @@ describe("a start that is refused", () => {
   const tenMm = { id: "10", mm: 10, degrees: 5 }
 
   /** Every way to start a jog */
-  const starts: [string, (store: JoggingStore) => Promise<unknown>][] = [
-    ["activate", (store) => store.activate()],
+  const starts: [string, (store: RobotJogging) => Promise<unknown>][] = [
     [
       "a held jog of the TCP",
       (store) => store.startCartesianJogging("translate", "x", "+"),
@@ -1326,7 +1336,7 @@ describe("a start that is refused", () => {
     ],
   ]
 
-  function expectNothingSent(jogger: JoggerConnection) {
+  function expectNothingSent(jogger: RobotJogger) {
     expect(jogger.setOptions).not.toHaveBeenCalled()
     expect(jogger.setJoggingMode).not.toHaveBeenCalled()
     expect(jogger.translateTCP).not.toHaveBeenCalled()
@@ -1412,7 +1422,9 @@ describe("a start that is refused", () => {
     })
     store.lock("external")
 
-    const error = await store.activate().catch((e: unknown) => e)
+    const error = await store
+      .startCartesianJogging("translate", "x", "+")
+      .catch((e: unknown) => e)
 
     expect((error as JoggingRefusedError).reason).toEqual({
       code: "safety_state",
@@ -1463,7 +1475,7 @@ describe("a start that is refused", () => {
     store.jogger.onError?.({ message: "Collision" })
     store.lock("external")
 
-    await store.activate().catch(() => {})
+    await store.startCartesianJogging("translate", "x", "+").catch(() => {})
 
     expect(store.lastJogError).toBe("Collision")
   })
@@ -1682,12 +1694,12 @@ describe("a TCP change", () => {
   it.each([
     [
       "the store's owner says the robot may not move",
-      (store: JoggingStore) => store,
+      (store: RobotJogging) => store,
       { code: "deactivated" } as JoggingRefusedReason,
     ],
     [
       "the store is locked",
-      (store: JoggingStore) => {
+      (store: RobotJogging) => {
         store.lock("external")
         return store
       },
@@ -1833,9 +1845,13 @@ describe("the connection that another client blocked", () => {
     store.block()
     store.lock("external")
 
-    expect(await refusalOf(store.activate())).toEqual({ code: "deactivated" })
+    expect(
+      await refusalOf(store.startCartesianJogging("translate", "x", "+")),
+    ).toEqual({ code: "deactivated" })
     reason = null
-    expect(await refusalOf(store.activate())).toEqual({ code: "blocked" })
+    expect(
+      await refusalOf(store.startCartesianJogging("translate", "x", "+")),
+    ).toEqual({ code: "blocked" })
   })
 
   // unblock() opens the jogging websocket again for a jogger that an app
@@ -1862,7 +1878,7 @@ describe("the connection that another client blocked", () => {
 
 describe("create", () => {
   it("makes a store from data that was loaded before", () => {
-    const store = JoggingStore.create(createMockJogger(), {
+    const store = RobotJogging.create(createMockJogger(), {
       coordinateSystems: [worldFrame, rotatedFrame],
       description: {
         ...ur5eDescription,
@@ -1894,7 +1910,7 @@ describe("create", () => {
 
   it("keeps the jogging settings in the storage it is given", () => {
     const storage = memoryStorage()
-    const store = JoggingStore.create(
+    const store = RobotJogging.create(
       createMockJogger(),
       {
         coordinateSystems: [worldFrame],
@@ -1941,15 +1957,12 @@ describe("jogging settings", () => {
     expect(localStorage.getItem("joggingToolStore")).toBeNull()
   })
 
-  it("are kept in localStorage when the app gives no storage", () => {
+  it("are kept nowhere when the app gives no storage", () => {
     const store = createStore()
+    store.setJointAngleUnit("rad")
 
-    store.setSelectedOrientation("tool")
-
-    expect(
-      JSON.parse(localStorage.getItem("joggingToolStore") ?? "{}")
-        .selectedOrientation,
-    ).toBe("tool")
+    expect(localStorage.length).toBe(0)
+    expect(createStore().jointAngleUnit).toBe("deg")
   })
 
   it("the store puts nothing on window", () => {

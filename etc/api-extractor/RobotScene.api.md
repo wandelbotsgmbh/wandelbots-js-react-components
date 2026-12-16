@@ -25,8 +25,6 @@ import { RobotControllerConfiguration } from '@wandelbots/nova-js/v2';
 import { RobotControllerState } from '@wandelbots/nova-js/v2';
 import { RobotTcp } from '@wandelbots/nova-js/v2';
 import { TcpOffset } from '@wandelbots/nova-js/v2';
-import type * as THREE from 'three';
-import type { ThreeElements } from '@react-three/fiber';
 
 // @public
 export function JoggingAxes(input: JoggingAxesProps): JSX.Element;
@@ -36,7 +34,7 @@ export type JoggingAxesProps = {
     base?: CoordinateSystem;
     tcpOffset?: Pose;
     rapidlyChangingMotionState: MotionGroupState;
-    orientation: OrientationId;
+    orientation: RobotOrientationId;
     rotate?: boolean;
 };
 
@@ -49,7 +47,7 @@ export type RobotGhostProps = RobotGhostRobot & {
     color: string;
     opacity?: number;
     flangeRef?: Ref<Group>;
-    getModel?: SupportedRobotProps["getModel"];
+    getModel?: (modelFromController: string, instanceUrl?: string, serialNumber?: string) => Promise<string> | undefined;
 };
 
 // @public
@@ -78,7 +76,7 @@ export function RobotSceneView(input: RobotSceneViewProps): JSX.Element | null;
 // @public
 export type RobotSceneViewProps = {
     robot: RobotModelSource;
-    getModel?: SupportedRobotProps["getModel"];
+    getModel?: (modelFromController: string, instanceUrl?: string, serialNumber?: string) => Promise<string> | undefined;
     safetyZones?: MotionGroupDescription["safety_zones"];
     plannedJoints?: number[] | null;
     jogAxes?: JoggingAxesProps;

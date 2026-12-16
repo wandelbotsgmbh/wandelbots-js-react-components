@@ -4,10 +4,8 @@ import { Grid, OrbitControls } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
 import type { ReactNode } from "react"
 import { externalizeComponent } from "../../externalizeComponent"
-import {
-  useWebGLRenderer,
-  type WebGLUnavailableContext,
-} from "../utils/useWebGLRenderer"
+import type { WebGLUnavailableContext } from "../utils/useWebGLRenderer"
+import { useRobotCanvasRenderer } from "./useRobotCanvasRenderer"
 import { WebGLUnavailable } from "./WebGLUnavailable"
 
 /** Props of {@link RobotCanvas} */
@@ -70,7 +68,7 @@ export const RobotCanvas = externalizeComponent(function RobotCanvas({
   sx,
 }: RobotCanvasProps) {
   const theme = useTheme()
-  const { unavailable, makeRenderer } = useWebGLRenderer({
+  const { unavailable, makeRenderer } = useRobotCanvasRenderer({
     antialias,
     onContextLost,
     onWebGLUnavailable,

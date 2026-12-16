@@ -8,16 +8,10 @@ import { observable, runInAction } from "mobx"
 import type { ReactNode } from "react"
 import * as THREE from "three"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import { ValueInterpolator } from "../utils/interpolation"
-import {
-  MotionGroupVisualizer,
-  MotionGroupVisualizerExact,
-} from "./MotionGroupVisualizer"
-import {
-  SupportedLinearAxis,
-  SupportedLinearAxisExact,
-} from "./SupportedLinearAxis"
-import { SupportedRobot, SupportedRobotExact } from "./SupportedRobot"
+import { ValueInterpolator } from "../../utils/interpolation"
+import { SceneMotionGroup, SceneMotionGroupExact } from "./SceneMotionGroup"
+import { SceneLinearAxis, SceneLinearAxisExact } from "./SceneLinearAxis"
+import { SceneRobot, SceneRobotExact } from "./SceneRobot"
 import { useFrameSmoothedMotionState } from "./useFrameSmoothedMotionState"
 
 // useGLTF of drei downloads and parses the model file: here, the test gives
@@ -218,24 +212,24 @@ const axis = {
 
 const smoothedVisualizers: Visualizer[] = [
   {
-    name: "SupportedRobot",
+    name: "SceneRobot",
     ...robot,
     render: (state) => (
-      <SupportedRobot {...robotProps} rapidlyChangingMotionState={state} />
+      <SceneRobot {...robotProps} rapidlyChangingMotionState={state} />
     ),
   },
   {
-    name: "SupportedLinearAxis",
+    name: "SceneLinearAxis",
     ...axis,
     render: (state) => (
-      <SupportedLinearAxis {...axisProps} rapidlyChangingMotionState={state} />
+      <SceneLinearAxis {...axisProps} rapidlyChangingMotionState={state} />
     ),
   },
   {
-    name: "MotionGroupVisualizer",
+    name: "SceneMotionGroup",
     ...robot,
     render: (state) => (
-      <MotionGroupVisualizer
+      <SceneMotionGroup
         {...robotProps}
         instanceUrl=""
         inverseSolver="TestSolver"
@@ -247,27 +241,24 @@ const smoothedVisualizers: Visualizer[] = [
 
 const exactVisualizers: Visualizer[] = [
   {
-    name: "SupportedRobotExact",
+    name: "SceneRobotExact",
     ...robot,
     render: (state) => (
-      <SupportedRobotExact {...robotProps} rapidlyChangingMotionState={state} />
+      <SceneRobotExact {...robotProps} rapidlyChangingMotionState={state} />
     ),
   },
   {
-    name: "SupportedLinearAxisExact",
+    name: "SceneLinearAxisExact",
     ...axis,
     render: (state) => (
-      <SupportedLinearAxisExact
-        {...axisProps}
-        rapidlyChangingMotionState={state}
-      />
+      <SceneLinearAxisExact {...axisProps} rapidlyChangingMotionState={state} />
     ),
   },
   {
-    name: "MotionGroupVisualizerExact",
+    name: "SceneMotionGroupExact",
     ...robot,
     render: (state) => (
-      <MotionGroupVisualizerExact
+      <SceneMotionGroupExact
         {...robotProps}
         instanceUrl=""
         inverseSolver="TestSolver"

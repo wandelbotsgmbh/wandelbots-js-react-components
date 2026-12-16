@@ -2,7 +2,7 @@ import { computed } from "mobx"
 import { useMemo } from "react"
 import { resolveCoordinateSystemInWorld } from "../../lib/PoseTransformer"
 import type { RobotSession } from "../../lib/robotSession/RobotSession"
-import { robotModelOf } from "../robots/robotModelSource"
+import { robotModelOf } from "./model/robotModelSource"
 import type { RobotSceneViewProps } from "./RobotSceneView"
 
 /**

@@ -1,11 +1,11 @@
-import type { RobotSession } from "../lib/robotSession/RobotSession"
-import type { SafetyBarProps } from "./SafetyBar"
+import type { RobotSession } from "../../../lib/robotSession/RobotSession"
+import type { SafetyBarProps } from "../../../SafetyBar/SafetyBar"
 
 // Ported from RobotPad (src/RobotPadAppBar.tsx)
 
 /**
  * @internal The robot's safety state, operation mode and controller type,
- * as SafetyBar shows them for its `session`. It reads the session's MobX
+ * as RobotSafetyBar shows them for its `session`. It reads the session's MobX
  * state, so only an `observer` may call it: any other component keeps what
  * it read at its last render, e.g. no emergency stop after one was pressed.
  */

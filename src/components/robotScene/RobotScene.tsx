@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite"
 import type { RobotSession } from "../../lib/robotSession/RobotSession"
-import type { RobotModelSource } from "../robots/robotModelSource"
+import type { RobotModelSource } from "./model/robotModelSource"
 import { RobotSceneView, type RobotSceneViewProps } from "./RobotSceneView"
 import { useRobotSceneProps } from "./useRobotSceneProps"
 

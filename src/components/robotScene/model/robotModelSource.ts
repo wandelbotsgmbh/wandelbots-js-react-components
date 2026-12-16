@@ -4,14 +4,13 @@ import type {
   Pose,
 } from "@wandelbots/nova-js/v2"
 import type { Quaternion } from "three"
-import type { NovaConnection } from "../../lib/novaConnection"
-import type { RobotSession } from "../../lib/robotSession/RobotSession"
-import { parseRotationToQuaternion } from "../../lib/rotation"
+import type { NovaConnection } from "../../../lib/novaConnection"
+import type { RobotSession } from "../../../lib/robotSession/RobotSession"
+import { parseRotationToQuaternion } from "../../../lib/rotation"
 
 /**
- * What {@link Robot} and {@link LinearAxis} draw of a robot, as plain data:
- * a `ConnectedMotionGroup` as it is, or an app's own state. A
- * `RobotSession`'s robot is drawn by `RobotScene`.
+ * What `RobotSceneView` draws of a robot, as plain data: an app's own state.
+ * A `RobotSession`'s robot is drawn by `RobotScene`.
  */
 export type RobotModelSource = {
   /** The model's name as the controller reports it, e.g. "UniversalRobots_UR5e" */
@@ -19,9 +18,8 @@ export type RobotModelSource = {
   /** The joints' DH parameters; without them nothing is drawn */
   dhParameters?: DHParameter[]
   /**
-   * The model's inverse solver; null for a linear axis or a turntable.
-   * `RobotSceneView` draws the motion group by it, as `MotionGroupVisualizer`
-   * does; `Robot` and `LinearAxis` leave the choice to the app.
+   * The model's inverse solver; null for a linear axis or a turntable. The
+   * motion group is drawn by it.
    */
   inverseSolver?: string | null
   /** The robot's serial number, for a copy of its model registered for it */
@@ -48,8 +46,8 @@ export type RobotModelSource = {
 }
 
 /**
- * The robot of a session as {@link Robot} and {@link LinearAxis} draw it,
- * with its mounting in 3D units. Cheap to call at every render.
+ * The robot of a session as `RobotSceneView` draws it, with its mounting in
+ * 3D units. Cheap to call at every render.
  *
  * @internal An app draws a session's robot with `<RobotScene session={session} />`.
  */

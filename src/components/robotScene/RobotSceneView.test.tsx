@@ -3,13 +3,13 @@ import type { MotionGroupState } from "@wandelbots/nova-js/v2"
 import { createRef, type ReactNode } from "react"
 import * as THREE from "three"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { MODEL_ROTATION } from "../robots/modelRotation"
-import type { RobotModelSource } from "../robots/robotModelSource"
+import { MODEL_ROTATION } from "./model/modelRotation"
+import type { RobotModelSource } from "./model/robotModelSource"
 import { RobotSceneView } from "./RobotSceneView"
 
 // The robot as a group that tells what it was given: its model is tested
 // with the robots
-vi.mock("../robots/MotionGroupVisualizer", () => {
+vi.mock("./model/SceneMotionGroup", () => {
   const drawn = (name: string) =>
     function Drawn(props: {
       rapidlyChangingMotionState: MotionGroupState
@@ -23,8 +23,8 @@ vi.mock("../robots/MotionGroupVisualizer", () => {
       )
     }
   return {
-    MotionGroupVisualizer: drawn("robot"),
-    MotionGroupVisualizerExact: drawn("robot (exact)"),
+    SceneMotionGroup: drawn("robot"),
+    SceneMotionGroupExact: drawn("robot (exact)"),
   }
 })
 // Its light needs WebGL

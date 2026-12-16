@@ -44,8 +44,8 @@ export type JoggingGizmoProps = JogControlsProps & {
   frameQuaternion?: Quaternion | (() => Quaternion)
   /**
    * Called when the browser cannot draw the gizmo (no WebGL), which then
-   * says so instead of offering handles nobody sees: jog with
-   * `JoggingButtons` then
+   * says so instead of offering handles nobody sees: the app can offer
+   * other jog controls then
    */
   onWebGLUnavailable?: (context: WebGLUnavailableContext) => void
 }

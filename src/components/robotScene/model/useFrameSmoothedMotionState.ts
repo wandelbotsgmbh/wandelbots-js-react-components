@@ -2,11 +2,11 @@ import { useFrame, useThree } from "@react-three/fiber"
 import type { MotionGroupState } from "@wandelbots/nova-js/v2"
 import { autorun, observable, runInAction } from "mobx"
 import { useEffect, useRef, useState } from "react"
-import { ValueInterpolator } from "../utils/interpolation"
+import { ValueInterpolator } from "../../utils/interpolation"
 
 /**
- * The smoothing of the visualizers that draw in a canvas (`SupportedRobot`,
- * `SupportedLinearAxis`, `MotionGroupVisualizer`): the spring of
+ * The smoothing of the visualizers that draw in a canvas (`SceneRobot`,
+ * `SceneLinearAxis`, `SceneMotionGroup`): the spring of
  * `useSmoothedMotionState`, stepped in React Three Fiber's frame loop instead
  * of a `requestAnimationFrame` loop of its own.
  *

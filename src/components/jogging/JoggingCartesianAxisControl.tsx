@@ -22,13 +22,7 @@ type JoggingCartesianAxisControlProps = {
   activeJoggingDirection?: JoggingDirection
 } & React.ComponentProps<typeof Stack>
 
-/**
- * A input widget to control an individual cartesian axis
- *
- * @deprecated Use `JoggingButtons`: a minus and a plus button per axis, held
- * to jog, taking props only (`motion`, `onJogStart`, `onJogStop`), with the
- * colors of the design system. `JoggingGizmo` jogs by the same props.
- */
+/** A input widget to control an individual cartesian axis */
 export const JoggingCartesianAxisControl = externalizeComponent(
   observer(
     ({

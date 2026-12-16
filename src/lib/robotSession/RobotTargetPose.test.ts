@@ -2,7 +2,7 @@ import { observable, reaction, runInAction } from "mobx"
 import { describe, expect, onTestFinished, test, vi } from "vitest"
 import deTranslations from "../../i18n/locales/de/translations.json"
 import enTranslations from "../../i18n/locales/en/translations.json"
-import { jointValuesEqual } from "../motionStateUpdate"
+import { jointValuesEqual } from "./robotMotionState"
 import type {
   PlanTrajectoryResult,
   TrajectoryExecutionStore,

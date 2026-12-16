@@ -8,7 +8,7 @@ import {
   type JogHandle,
   jogHandleName,
 } from "./jogHandle"
-import { jogButtonColors } from "./joggingColors"
+import { jogButtonColors } from "./jogButtonColors"
 import { type JogControlsProps, useJogControls } from "./useJogControls"
 
 /**

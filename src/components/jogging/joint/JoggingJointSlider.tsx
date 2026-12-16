@@ -17,11 +17,11 @@ import {
 } from "./jointJog"
 import {
   capturePointer,
-  isPointerWithin,
   preventContextMenu,
   primaryReleased,
   startsPointerHold,
 } from "../holdSafety"
+import { isPointerWithin } from "./isPointerWithin"
 import {
   JointSliderTrack,
   KNOB_CLASS,

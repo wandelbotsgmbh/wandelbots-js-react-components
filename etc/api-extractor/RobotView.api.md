@@ -27,8 +27,6 @@ import { RobotTcp } from '@wandelbots/nova-js/v2';
 import { SxProps } from '@mui/material/styles';
 import { TcpOffset } from '@wandelbots/nova-js/v2';
 import { Theme } from '@mui/material/styles';
-import type * as THREE from 'three';
-import type { ThreeElements } from '@react-three/fiber';
 
 // @public
 export const RobotCanvas: (input: RobotCanvasProps) => JSX.Element;

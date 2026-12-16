@@ -9,6 +9,7 @@ import {
 } from "@wandelbots/wandelbots-js-react-components"
 import { useState } from "react"
 import { useAsync } from "../connections"
+import { useConnectedMotionGroup } from "../olderConnections"
 import {
   FitCamera,
   MotionGroupModel,
@@ -25,6 +26,8 @@ import type { PageProps } from "."
  */
 export function SafetyPage({ instance, session }: PageProps) {
   const { description } = session
+  const connection = useConnectedMotionGroup(instance, session.motionGroupId)
+  const motionGroup = connection.value
   const theme = useTheme()
   const collisionSetups = useAsync(instance.cellId, (cellId) =>
     instance.nova.api.storeCollisionSetups.listStoredCollisionSetups(cellId),
@@ -53,7 +56,12 @@ export function SafetyPage({ instance, session }: PageProps) {
         <FitCamera>
           {(refit) => (
             <>
-              <MotionGroupModel session={session} onModelLoaded={refit} />
+              {motionGroup && (
+                <MotionGroupModel
+                  motionGroup={motionGroup}
+                  onModelLoaded={refit}
+                />
+              )}
               <NovaCoordinates>
                 <SafetyZonesRenderer
                   safetyZones={description.safetyZones}

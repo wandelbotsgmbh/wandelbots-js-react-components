@@ -2,19 +2,23 @@ import Stack from "@mui/material/Stack"
 import Typography from "@mui/material/Typography"
 import { JointTypeEnum } from "@wandelbots/nova-js/v2"
 import {
+  type ConnectedMotionGroup,
   JoggingJointValueControl,
+  type JoggingStore,
   JointLimitGizmo,
-  type RobotSession,
+  LoadingCover,
   useSmoothedMotionState,
   VelocitySlider,
   VelocitySliderLabel,
 } from "@wandelbots/wandelbots-js-react-components"
-// Internal: the robot's mounting in 3D units
-import { robotModelOf } from "../../../src/components/robots/robotModelSource"
 import { observer } from "mobx-react-lite"
 import { useMemo } from "react"
-import { startJogging, stopJogging } from "../connections"
-import { cannotJog } from "../jogging"
+import {
+  startStoreJogging,
+  stopStoreJogging,
+  useConnectedMotionGroup,
+  useJoggingStore,
+} from "../olderConnections"
 import {
   FitCamera,
   MotionGroupModel,
@@ -29,20 +33,40 @@ import type { PageProps } from "."
  * of the motion group), next to a JoggingJointValueControl per joint and the
  * VelocitySlider.
  */
-export function JointLimitsPage({ session }: PageProps) {
+export function JointLimitsPage({ instance, session }: PageProps) {
+  const jogging = useJoggingStore(instance, session.motionGroupId)
+  const connection = useConnectedMotionGroup(instance, session.motionGroupId)
+  const motionGroup = connection.value
+
   return (
     <ViewWithSidePanel
       view={
         <Viewport>
-          <FitCamera>
-            {(refit) => (
-              <MotionGroupModel session={session} onModelLoaded={refit} />
-            )}
-          </FitCamera>
-          <MotionGroupJointLimits session={session} />
+          {motionGroup && (
+            <>
+              <FitCamera>
+                {(refit) => (
+                  <MotionGroupModel
+                    motionGroup={motionGroup}
+                    onModelLoaded={refit}
+                  />
+                )}
+              </FitCamera>
+              <MotionGroupJointLimits motionGroup={motionGroup} />
+            </>
+          )}
         </Viewport>
       }
-      panel={<JointControls session={session} />}
+      panel={
+        jogging.value ? (
+          <JointControls store={jogging.value} />
+        ) : (
+          <LoadingCover
+            message="Loading jogging"
+            error={jogging.error ?? connection.error}
+          />
+        )
+      }
     />
   )
 }
@@ -53,28 +77,35 @@ export function JointLimitsPage({ session }: PageProps) {
  * inside the mounting of the robot (see the documentation of JointLimitGizmo).
  */
 const MotionGroupJointLimits = observer(
-  ({ session }: { session: RobotSession }) => {
-    const { description } = session
+  ({ motionGroup }: { motionGroup: ConnectedMotionGroup }) => {
     // Robot smooths the joint positions in the same way
     const smoothed = useSmoothedMotionState(
-      session.state.rapidlyChangingMotionState,
+      motionGroup.rapidlyChangingMotionState,
+    )
+    const dhParameters = useMemo(
+      () => motionGroup.dhParameters ?? [],
+      [motionGroup],
     )
     const limits = useMemo(
       () =>
-        description.dhParameters.map(
-          (_, index) => description.jointLimits[index]?.position ?? null,
+        dhParameters.map(
+          (_, index) =>
+            motionGroup.description.operation_limits.auto_limits?.joints?.[
+              index
+            ]?.position ?? null,
         ),
-      [description],
+      [motionGroup, dhParameters],
     )
-    // The mounting in 3D units
-    const { mountingPosition, mountingQuaternion } = robotModelOf(session)
 
     return (
-      <group position={mountingPosition} quaternion={mountingQuaternion}>
+      <group
+        position={motionGroup.mountingPosition}
+        quaternion={motionGroup.mountingQuaternion}
+      >
         <NovaCoordinates>
           <JointLimitGizmo
-            dhParameters={description.dhParameters}
-            chainOffset={description.kinematicChainOffset}
+            dhParameters={dhParameters}
+            chainOffset={motionGroup.description.kinematic_chain_offset}
             limits={limits}
             jointPositions={[...smoothed.joint_position]}
             size={0.12}
@@ -85,13 +116,8 @@ const MotionGroupJointLimits = observer(
   },
 )
 
-/**
- * The joint jogging of JoggingPanel, built from the public parts. The
- * session's JoggingStore jogs only a robot that may move: activate it with
- * the switch of the top bar.
- */
-const JointControls = observer(({ session }: { session: RobotSession }) => {
-  const store = session.jogging
+/** The joint jogging of JoggingPanel, built from the public parts */
+const JointControls = observer(({ store }: { store: JoggingStore }) => {
   const revolute = store.jointType === JointTypeEnum.RevoluteJoint
 
   return (
@@ -129,15 +155,15 @@ const JointControls = observer(({ session }: { session: RobotSession }) => {
               useDegree={revolute}
               lowerLimit={limits?.lower_limit}
               upperLimit={limits?.upper_limit}
-              disabled={cannotJog(session)}
+              disabled={store.isLocked}
               getValue={() =>
                 store.jogger.motionStream.rapidlyChangingMotionState
                   .joint_position[index]
               }
               startJogging={(direction) =>
-                startJogging(store, { joint: index, direction })
+                startStoreJogging(store, { joint: index, direction })
               }
-              stopJogging={() => stopJogging(store)}
+              stopJogging={() => stopStoreJogging(store)}
             />
           </Stack>
         )

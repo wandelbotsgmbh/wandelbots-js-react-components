@@ -6,7 +6,7 @@ import {
   chainOffsetRestFrame,
   isRootPrismaticJoint,
   prismaticJointRestFrame,
-} from "./robotModelLogic"
+} from "./sceneModelLogic"
 
 /**
  * ABB_IRT710 — a catalog linear axis, and representative of every other one
@@ -57,10 +57,10 @@ function authoredJointNode() {
 
 /**
  * The flange as the app actually renders it, at joint value `q` (meters): the
- * display rotation from `Robot3DCanvas`, the joint node as `GenericRobot`
+ * display rotation from `Robot3DCanvas`, the joint node as `SceneRobotModel`
  * renders it (the chain offset hoisted into a static `_REST` parent and the
  * joint node itself left at the identity), and the joint value as
- * `LinearAxisAnimator` writes it — onto the joint node's `position.y`.
+ * `SceneLinearAxisAnimator` writes it — onto the joint node's `position.y`.
  *
  * `chainOffset` defaults to what the controller publishes for this axis; pass
  * `null` to render the axis as a motion group without an offset.

@@ -3,10 +3,10 @@ import type { RobotNotMoveableReason } from "../../lib/robotSession/RobotSafety"
 /**
  * Why a jogging store starts no jog now, as a code an app can translate: the
  * reason of the store's owner that the robot may not move (see
- * `JoggingStoreOptions.notMoveableReason`), "blocked" after NOVA refused the
+ * `RobotJoggingOptions.notMoveableReason`), "blocked" after NOVA refused the
  * jogging connection because another client jogs (see
- * `JoggingStore.blocked`, until `JoggingStore.unblock`), or "locked" while
- * the store is locked (see `JoggingStore.isLocked`)
+ * `RobotJogging.blocked`, until `RobotJogging.unblock`), or "locked" while
+ * the store is locked (see `RobotJogging.isLocked`)
  */
 export type JoggingRefusedReason =
   | RobotNotMoveableReason
@@ -40,7 +40,7 @@ export class JoggingRefusedError extends Error {
   /** Why the jog did not start: `reason.code` is for the app to translate */
   readonly reason: JoggingRefusedReason
 
-  /** @internal The jogging store makes it, see JoggingStore */
+  /** @internal The jogging store makes it, see RobotJogging */
   constructor(reason: JoggingRefusedReason) {
     super(`Jogging refused: ${refusalText(reason)}`)
     this.name = "JoggingRefusedError"

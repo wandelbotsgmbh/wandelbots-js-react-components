@@ -12,7 +12,7 @@ import {
   readoutOf,
   readoutsEqual,
   unwrapRotationVector,
-} from "./motionStateUpdate"
+} from "./robotSession/robotMotionState"
 
 // Ported from RobotPad (src/util/StateStreamStore.ts)
 
@@ -241,7 +241,7 @@ export class ControllerStateStream {
    * compares with `===`, so each of `flange_pose`, `tcp_pose` and
    * `joint_limit_reached` would notify its observers on every message of a
    * ~134/s stream even while standing still. This mirrors how
-   * MotionStreamConnection guards each of its own field writes.
+   * RobotMotionStream guards each of its own field writes.
    *
    * Fields the message does not carry are removed rather than left behind: a
    * merge must not make a stale pose read as the current one, which replacing

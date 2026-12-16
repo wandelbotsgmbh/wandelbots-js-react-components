@@ -19,10 +19,10 @@ export {
   type ActivationSwitchOfSessionProps,
 } from "../components/robotHeader/ActivationSwitch"
 export {
-  SafetyBar,
-  type SafetyBarOfSessionProps,
-  type SafetyBarProps,
-} from "../SafetyBar/SafetyBar"
+  RobotSafetyBar,
+  type RobotSafetyBarProps,
+} from "../components/robotHeader/safetyBar/RobotSafetyBar"
+export type { SafetyBarProps } from "../SafetyBar/SafetyBar"
 // For the header's actions: a warning that the live state stopped arriving
 export {
   type ConnectionQuality,

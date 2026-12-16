@@ -45,7 +45,7 @@ You can also import from the top-level package, but then you'll need to provide 
 
 An app that installs no three.js imports from `/session` and from the entry points of single components instead of `/core`, see [Without three.js or without React](#without-threejs-or-without-react).
 
-The parts use the theme of your app. Without the Nova theme the simple parts still work, in the default colours of MUI; only `SafetyBar`, and `RobotHeader`, which shows it, still need it. For the Nova look, create the theme with `createNovaMuiTheme` of `@wandelbots/mui`:
+The parts use the theme of your app. Without the Nova theme the simple parts still work, in the default colours of MUI; only `SafetyBar`, `RobotSafetyBar` and `RobotHeader`, which shows it, still need it. For the Nova look, create the theme with `createNovaMuiTheme` of `@wandelbots/mui`:
 
 ```tsx
 import { ThemeProvider } from "@mui/material/styles"
@@ -70,12 +70,12 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 **Available Entry Points:**
 
 - **`.`** (Main) — All components. Requires the peer dependencies of `/core` and `/3d`.
-- **`/core`** — The parts without 3D (jogging, `RobotHeader`, `CurrentPose`, `SafetyBar`, `AppHeader`, `LoadingCover`, `NoMotionGroupModal`), everything of `/session` (the robot session, `JoggingStore`, the NOVA connections, the motion state helpers), the deprecated `ConnectedMotionGroup` and `i18n`. Draws nothing in 3D, but still needs three.js installed (see [Without three.js or without React](#without-threejs-or-without-react)).
-- **`/session`** (beta) — The library without React: a robot of a NOVA cell, loaded and connected (`loadRobotSession`, `RobotSession` with its description, live state, safety, activation, jogging and Move to), `JoggingStore`, the NOVA connections (`JoggerConnection`, `MotionStreamConnection`), the pose math and the motion state helpers. Loads no React, no MUI and no three.js. `/core` exports all of it as well.
+- **`/core`** — The parts without 3D (jogging, `RobotHeader`, `CurrentPose`, `SafetyBar`, `AppHeader`, `LoadingCover`, `NoMotionGroupModal`), everything of `/session` (the robot session), what the older parts work with (`ConnectedMotionGroup`, `JoggingStore`, `JoggerConnection`, `MotionStreamConnection`) and `i18n`. Draws nothing in 3D, but still needs three.js installed (see [Without three.js or without React](#without-threejs-or-without-react)).
+- **`/session`** (beta) — The library without React: a robot of a NOVA cell, loaded and connected (`loadRobotSession`, `RobotSession` with its description, live state, safety, activation, jogging and Move to), the types of its parts (`RobotJogging`, `RobotJogger`, `RobotMotionStream`, …) and the pose math. Loads no React, no MUI and no three.js. `/core` exports all of it as well.
 - **`/3d`** — The 3D parts (`Robot`, `MotionGroupVisualizer`, `SafetyZonesRenderer`, …). Requires in addition three, three-stdlib, @react-three/fiber and @react-three/drei.
 - **`/nats`** — A robot's live controller state over NOVA's NATS server (`natsControllerStateSource`, `natsUrlOf`): the `stateSource` of `loadRobotSession` instead of NOVA's websocket. Requires in addition nats.ws; no other entry point loads it.
 - **`/search`** — The system search and the header for NOVA apps with React and MUI (`NovaSearchField`, `NovaHeader`, `useNovaSearch`, …), the format of the search index, and `i18n`. Not in `.`. See [The system search](#the-system-search-search).
-- **`/SafetyBar`** — Only `SafetyBar` (also as the default export), also for a robot session (`session`).
+- **`/SafetyBar`** — Only `SafetyBar` (also as the default export).
 - **`/JoggingGizmo`** — Only `JoggingGizmo` (also as the default export) and `JoggingGizmoOrientation`. Requires in addition three and @react-three/fiber.
 - **`/JoggingButtons`** — Only `JoggingButtons` (also as the default export). No 3D packages needed.
 - **`/JoggingJointSlider`** — Only `JoggingJointSlider` (also as the default export). No 3D packages needed.
@@ -85,7 +85,7 @@ Browse the full icon set at https://wandelbotsgmbh.github.io/nova-design-system/
 - **`/RobotScene`** — `RobotScene` (also as the default export), the 3D scene of a robot session for the app's own `<Canvas>`, `RobotSceneView`, `JoggingAxes` and `RobotGhost`. Requires in addition three, three-stdlib, @react-three/fiber and @react-three/drei.
 - **`/CurrentPose`** — `CurrentPose` (also as the default export), the current pose bar of a robot session. No 3D packages needed.
 - **`/CurrentPoseBar`** — Only `CurrentPoseBar` (also as the default export). No 3D packages needed.
-- **`/RobotHeader`** — `RobotHeader` (also as the default export), and its parts for an app's own header: `SafetyBar`, `ActivationSwitch` and `ConnectionWarning`. No 3D packages needed.
+- **`/RobotHeader`** — `RobotHeader` (also as the default export), and its parts for an app's own header: `RobotSafetyBar`, `ActivationSwitch` and `ConnectionWarning`. No 3D packages needed.
 
 Each part of a robot session (`RobotControl`, `RobotView`, `RobotScene`, `CurrentPose`, and `RobotHeader` with its parts) takes its robot as `session` and follows it by itself: the app passes the session, nothing else. Several robots on a page: each part gets its own.
 
@@ -107,7 +107,7 @@ What each one loads, besides `react` and `@mui/material` (checked by `src/test/b
 | `/JoggingButtons` | `@wandelbots/mui`, `@wandelbots/icons`, `@wandelbots/design-tokens` |
 | `/JoggingJointSlider` | nothing else |
 | `/CurrentPoseBar` | `@wandelbots/mui`, `@wandelbots/icons` |
-| `/SafetyBar` | `mobx-react-lite`, `axios` |
+| `/SafetyBar` | `three`, `mobx-react-lite`, `axios` |
 | `/RobotControlPanel` | `three`, `@react-three/fiber`, `@wandelbots/mui`, `@wandelbots/icons`, `@wandelbots/design-tokens` |
 
 All of them load i18next and react-i18next, which come with the library.
@@ -118,8 +118,8 @@ All of them load i18next and react-i18next, which come with the library.
 
 ### Without three.js or without React
 
-- **An app without a 3D view** needs no three.js. It takes the robot from `/session` and its parts from the component entry points that draw nothing in 3D: `/RobotHeader`, `/CurrentPose`, `/CurrentPoseBar`, `/SafetyBar`, `/JoggingButtons` and `/JoggingJointSlider`.
-- **`/core` needs three.js installed**, although it draws nothing in 3D: the deprecated `ConnectedMotionGroup` that it exports gives a three.js quaternion (`mountingQuaternion`). That ends when `ConnectedMotionGroup` is removed.
+- **An app without a 3D view** needs no three.js. It takes the robot from `/session` and its parts from the component entry points that draw nothing in 3D: `/RobotHeader` (with `RobotSafetyBar`), `/CurrentPose`, `/CurrentPoseBar`, `/JoggingButtons` and `/JoggingJointSlider`. `/SafetyBar` loads three.js.
+- **`/core` needs three.js installed**, although it draws nothing in 3D: what the older parts work with (`ConnectedMotionGroup`, `JoggerConnection`) calculates with three.js.
 - **An app without React**, or with a UI of its own, uses `/session` alone (and `/nats`). Of the peer dependencies it needs only `mobx` (see [Peer dependencies](#peer-dependencies)). The parts of a session are MobX stores: such an app follows them with `autorun` or `reaction` of MobX. What it calls returns a promise that rejects when it fails (a jog that may not start rejects with a `JoggingRefusedError`); what fails in the background goes to `onError`. `load.dispose()` closes the session's connections.
 
 ```typescript
@@ -156,7 +156,7 @@ load.dispose()
 | `@emotion/react`, `@emotion/styled` | ^11 | Every entry point with UI |
 | `@wandelbots/mui` | ^2 | Every entry point with UI (each simple part's needs are in [The simple parts on their own](#the-simple-parts-on-their-own)) |
 | `mobx-react-lite` | ^4.1.0 | Every entry point with UI |
-| `three` | >=0.182 | `.`, `/3d`, `/JoggingGizmo`, `/RobotControlPanel`, `/RobotControl`, `/RobotScene`, `/RobotView`, and `/core` until `ConnectedMotionGroup` is removed |
+| `three` | >=0.182 | `.`, `/3d`, `/JoggingGizmo`, `/RobotControlPanel`, `/RobotControl`, `/RobotScene`, `/RobotView`, `/SafetyBar` and `/core` |
 | `@react-three/fiber` | ^9 | `.`, `/3d`, `/JoggingGizmo`, `/RobotControlPanel`, `/RobotControl`, `/RobotScene`, `/RobotView` |
 | `three-stdlib` | >=2 | `.`, `/3d`, `/RobotScene`, `/RobotView` |
 | `@react-three/drei` | ^10 | `.`, `/3d`, `/RobotScene`, `/RobotView` |
@@ -252,7 +252,7 @@ The texts are in English and German, in the language of the library's `i18n`, wh
 
 ### From ConnectedMotionGroup to RobotSession
 
-`ConnectedMotionGroup` is deprecated. `RobotSession` replaces it: one robot of a cell, loaded and connected, with its description, live state, safety, activation, jogging and Move to. `ConnectedMotionGroup` keeps working until a later major version removes it, and `Robot` and `LinearAxis` still take it.
+`RobotSession` is one robot of a cell, loaded and connected, with its description, live state, safety, activation, jogging and Move to. The newer parts (`RobotControl`, `RobotView`, `RobotHeader`, …) take it. `ConnectedMotionGroup` and the older parts that take it (`Robot`, `LinearAxis`) stay as they are: an app moves over when it wants the newer parts, and both can be on one page.
 
 ```tsx
 // Before
@@ -270,7 +270,7 @@ load.dispose()
 What changes besides the names:
 
 - **Loading:** `loadRobotSession` returns at once. `load.state` ("loading", "ready", "failed") and `load.progress` tell how far it is, `load.retry()` loads again after a failure, `await load.ready` gives the session. A failed step is retried on its own, after 1 and 2 seconds unless `retryDelaysMs` says otherwise.
-- **Jogging comes with it:** `session.jogging` is the robot's `JoggingStore`. An app no longer opens it with `JoggerConnection.open` and `JoggingStore.loadFor`. It starts no jog while the robot may not move (`safety.canBeMoved` is false, so also while the robot is activating): the start rejects with a `JoggingRefusedError`.
+- **Jogging comes with it:** `session.jogging` is the robot's `RobotJogging`, the jogging store of the newer parts (`JoggingStore` is the one of `JoggingPanel`). An app does not open one with `JoggerConnection.open` and `JoggingStore.loadFor`. It starts no jog while the robot may not move (`safety.canBeMoved` is false, so also while the robot is activating): the start rejects with a `JoggingRefusedError`.
 - **The activation follows the controller:** `activation.state` is the mode that the controller reports ("inactive" while its live state does not come), or the mode change in progress. A change that the controller has not confirmed after 30 seconds is over, and can be asked for again.
 - **Nothing happens unasked:** without `storage` the jogging settings are not kept (pass `localStorage` to keep them; a velocity that the user chose is kept for 8 hours, so a visit the next week starts at the default), and a virtual robot is activated only with `autoActivateVirtual: true`.
 - **Errors:** what the app calls rejects (`session.activation.activate()` with a `RobotModeChangeError`); what fails in the background (a jog, a message of the live state) goes to `onError`.
@@ -296,11 +296,11 @@ What changes besides the names:
 | `joggingVelocity`, `joggingVelocityRads`, `setJoggingVelocity()` | The velocities of `jogging`: `rotationVelocityDegPerSec`, `rotationVelocityRadsPerSec`, `translationVelocityMmPerSec`, `setVelocityFromSlider()` |
 | `connectedJoggingSocket`, `planData` | No replacement (unused) |
 | `dispose()` | `load.dispose()`, or `session.dispose()` |
-| `<Robot connectedMotionGroup={…}>`, `<LinearAxis connectedMotionGroup={…}>` | `<RobotScene session={session} />` draws the session's robot or linear axis. `Robot` and `LinearAxis` take `motionGroup`: a `ConnectedMotionGroup`, or the app's own data (see `RobotModelSource`). |
+| `<Robot connectedMotionGroup={…}>`, `<LinearAxis connectedMotionGroup={…}>` | `<RobotScene session={session} />` draws the session's robot or linear axis; `RobotSceneView` draws the app's own data (see `RobotModelSource`) |
 
 ### From JoggingPanel to RobotControl
 
-`JoggingPanel` and the older parts it is built from (`JoggingCartesianAxisControl`, `JoggingJointValueControl`, `VelocitySlider`, which reads a `JoggingStore`, and `VelocitySliderLabel`) are deprecated. They keep working until a later major version removes them. `RobotControl` replaces the panel: the Robot control panel of the design (Translate, Rotate, Joint and Move to) for a [robot session](#from-connectedmotiongroup-to-robotsession).
+`RobotControl` is the Robot control panel of the new design (Translate, Rotate, Joint and Move to) for a [robot session](#from-connectedmotiongroup-to-robotsession). `JoggingPanel` and the parts it is built from (`JoggingCartesianAxisControl`, `JoggingJointValueControl`, `VelocitySlider`, `VelocitySliderLabel`) stay as they are, with a jogging store and a connection of their own (`JoggingStore`, `JoggerConnection`). An app that moves over replaces them as follows.
 
 ```tsx
 // Before
@@ -316,7 +316,7 @@ const session = await load.ready
 | --- | --- |
 | `nova`, `motionGroupId`, `cellId` | `loadRobotSession(nova, motionGroupId, { cellId })`; its session goes to `session` |
 | `locked` | `disabled` |
-| `onSetup(store)`, `store` | `session.jogging`, the session's `JoggingStore`. It lives as long as the session, also while the panel is hidden. |
+| `onSetup(store)`, `store` | `session.jogging`, the session's `RobotJogging`. It lives as long as the session, also while the panel is hidden. |
 | The jogging settings in `localStorage` | Only with `storage: localStorage` (or a storage of the app) for `loadRobotSession`; without it nothing is kept |
 | `sx` | `sx` |
 | `children` | No replacement: the app puts its own parts next to the panel, see [Placing the parts](#placing-the-parts) |
@@ -324,7 +324,7 @@ const session = await load.ready
 | `JoggingCartesianAxisControl` | `JoggingButtons` (a minus and a plus button per axis), or `JoggingGizmo` |
 | `JoggingJointValueControl` | `JoggingJointSlider` |
 | `VelocitySlider`, `VelocitySliderLabel` | The velocity of `RobotControlPanel` |
-| `JoggingStore.activate()` | `startCartesianJogging`, `startJointJogging` and `runIncrementalCartesianJog` of `JoggingStore` activate what they need; `session.ensureMovementOwnership("jogging")` hands the robot to jogging |
+| `JoggingStore.activate()` | `startCartesianJogging`, `startJointJogging` and `runIncrementalCartesianJog` of `RobotJogging` activate what they need; `session.ensureMovementOwnership("jogging")` hands the robot to jogging |
 
 What changes besides the names:
 
@@ -364,9 +364,13 @@ Breaking changes for each major version are documented in the [GitHub Releases](
 
 Manual robot control interfaces.
 
-**JoggingPanel** (deprecated, see [From JoggingPanel to RobotControl](#from-joggingpanel-to-robotcontrol)) - The jogging panel of earlier versions, with cartesian and joint controls. The older parts it is built from are deprecated with it: **JoggingCartesianAxisControl** (use `JoggingButtons`), **JoggingJointValueControl** (use `JoggingJointSlider`), **VelocitySlider** and **VelocitySliderLabel** (use the velocity of `RobotControlPanel`).
+**JoggingPanel** - Complete jogging interface with cartesian and joint controls
 
-**JoggingStore** - The state of the jogging (velocity, coordinate system, the jogging connection). A robot session has one (`session.jogging`), and `JoggingStore.loadFor` creates one for your own controls. It also jogs for them: `startCartesianJogging(motion, axis, direction)` or `startJointJogging(joint, direction)` when a control is pressed and `stopJogging()` when it is let go, and `runIncrementalCartesianJog(motion, axis, direction, increment)` for one step. The store keeps the order that hold-to-jog needs: a press that ends before the jogging connection is ready moves nothing, and one step runs at a time. While the store is locked, or its owner says that the robot may not move (the option `notMoveableReason`, which a `RobotSession` gives its store), or after NOVA refused the jogging connection because another client jogs (`blocked`, until `unblock()`), it starts no jog: the start rejects with a `JoggingRefusedError`, whose `reason.code` says why. The same holds for everything else that opens the jogging connection, a TCP change (`requestTcpChange`) and `session.ensureMovementOwnership("jogging")`: NOVA switches a controller to control mode by itself for it. The store asks again once the connection is open, and closes it when the robot may no longer move by then.
+The newer panel for a robot session is `RobotControl`, see [From JoggingPanel to RobotControl](#from-joggingpanel-to-robotcontrol).
+
+**JoggingStore** - The state of `JoggingPanel` (velocity, coordinate system, the jogging connection); `JoggingStore.loadFor` creates one for your own controls.
+
+**RobotJogging** (`session.jogging`) - The state of a robot session's jogging (velocity, coordinate system, the jogging connection), for `RobotControl` and for your own controls. It also jogs for them: `startCartesianJogging(motion, axis, direction)` or `startJointJogging(joint, direction)` when a control is pressed and `stopJogging()` when it is let go, and `runIncrementalCartesianJog(motion, axis, direction, increment)` for one step. The store keeps the order that hold-to-jog needs: a press that ends before the jogging connection is ready moves nothing, and one step runs at a time. While the store is locked, or the session says that the robot may not move (`session.safety.canBeMoved`), or after NOVA refused the jogging connection because another client jogs (`blocked`, until `unblock()`), it starts no jog: the start rejects with a `JoggingRefusedError`, whose `reason.code` says why. The same holds for everything else that opens the jogging connection, a TCP change (`requestTcpChange`) and `session.ensureMovementOwnership("jogging")`: NOVA switches a controller to control mode by itself for it. The store asks again once the connection is open, and closes it when the robot may no longer move by then.
 
 **JoggingGizmo** and **JoggingGizmoOrientation** (from `/3d` or `/JoggingGizmo`) - Jogging by the axes of the jog frame as the camera of the 3D view sees them: orbit the view and the gizmo turns with it, so the arrow pointing right on screen moves the robot right on screen. Hold a handle to jog.
 
@@ -543,7 +547,7 @@ const [flange, setFlange] = useState<Group | null>(null)
 
 **CurrentPose** (from `/core` or `/CurrentPose`) - The current pose bar of a session: the TCP's pose in a TCP and a coordinate system of the bar's own, the state of the motion stream and the last jog error. `CurrentPoseBar` is its UI component.
 
-**RobotHeader** and **ConnectionWarning** (from `/core` or `/RobotHeader`) - The header of a robot app, as Figma's top bar: the app menu and the app's name, the motion group select, the robot's `SafetyBar` and activation switch, and the app's own `actions`. Given a `session` it shows the robot's safety state, operation mode and controller type and follows them, e.g. an emergency stop as soon as NOVA reports it; its switch is off while NOVA would refuse a mode change, and a refused change goes to the session's `onError`. Without a robot, e.g. while none is loaded, it shows the app's name and menu only. `ConnectionWarning` goes into its `actions`: an icon that shows once the robot's live state stops arriving, also for its `session`. An app that builds its own header places `SafetyBar`, `ActivationSwitch` and `ConnectionWarning` itself, each with `session`; an app without a `RobotSession` gives the header `safety` and `activation` as plain props instead.
+**RobotHeader** and **ConnectionWarning** (from `/core` or `/RobotHeader`) - The header of a robot app, as Figma's top bar: the app menu and the app's name, the motion group select, the robot's `RobotSafetyBar` and activation switch, and the app's own `actions`. Given a `session` it shows the robot's safety state, operation mode and controller type and follows them, e.g. an emergency stop as soon as NOVA reports it; its switch is off while NOVA would refuse a mode change, and a refused change goes to the session's `onError`. Without a robot, e.g. while none is loaded, it shows the app's name and menu only. `ConnectionWarning` goes into its `actions`: an icon that shows once the robot's live state stops arriving, also for its `session`. An app that builds its own header places `RobotSafetyBar`, `ActivationSwitch` and `ConnectionWarning` itself, each with `session`; an app without a `RobotSession` gives the header `safety` and `activation` as plain props instead.
 
 #### Placing the parts
 
@@ -599,13 +603,14 @@ export function RobotApp({ session }: { session: RobotSession }) {
 
 **Robot** - Real-time 3D robot rendering
 
-- Takes the robot as plain data (`RobotModelSource`): a `ConnectedMotionGroup`, or the app's own data. A `RobotSession`'s robot: `RobotScene`
-- Live pose updates from its motion state, at its mounting
+- Live pose updates from a `ConnectedMotionGroup`
 - The model of the motion group from the NOVA instance (`defaultGetModel`)
+
+A `RobotSession`'s robot is drawn by `RobotScene`.
 
 **LinearAxis** - The same for a linear axis
 
-**SupportedRobot**, **SupportedLinearAxis** and **MotionGroupVisualizer** - The same with single props: they take a motion state, the model name and the DH parameters. `MotionGroupVisualizer` picks the robot or the linear axis. The `…Exact` variants show the pose without smoothing. `transparentColor` draws one as a ghost, with `transparentOpacity` (0.3 by default); `flangeRef` gives its flange.
+**SupportedRobot**, **SupportedLinearAxis** and **MotionGroupVisualizer** - The same without a `ConnectedMotionGroup`: they take a motion state, the model name and the DH parameters. `MotionGroupVisualizer` picks the robot or the linear axis. The `…Exact` variants show the pose without smoothing.
 
 **SafetyZonesRenderer** - 3D safety visualization
 
@@ -631,8 +636,12 @@ Safety components for production environments.
 
 - Real-time safety monitoring
 - Emergency stop integration
+
+**RobotSafetyBar** (from `/core` or `/RobotHeader`) - The safety status of a robot session, as `RobotHeader` shows it
+
+- `<RobotSafetyBar session={session} />` shows and follows the robot of the session; an app without a `RobotSession` gives the states as plain props, as for `SafetyBar`
 - Each indicator has a stable `data-testid` (`safety-state-indicator`, `operation-mode-indicator`, `controller-type-indicator`) and, as an image, a name that says its state, e.g. "Safety state: E-Stop", "Operation mode: Manual" or "Controller type: Virtual": the compact bar shows only icons, with their texts in a popover on hover
-- Given a `session` (`<SafetyBar session={session} />`) it shows and follows the robot of that session; an app without a `RobotSession` gives the states as plain props
+- It loads no three.js
 
 ### App Frame
 
@@ -644,9 +653,8 @@ Safety components for production environments.
 
 - **loadRobotSession** and **RobotSession** - A robot of a cell, loaded and connected: its description, live state, safety, activation, jogging and Move to. In a React app, its UI is [the parts of a robot session](#the-parts-of-a-robot-session); without React, see [Without three.js or without React](#without-threejs-or-without-react).
 - **TrajectoryExecutionStore** (`session.trajectory`) and **RobotTargetPose** (`session.targetPose`) - Move to without a UI. `planTrajectory(pose)` plans a trajectory and loads it; `hold(pose)` moves along it while a button is held and `release()` stops the robot, whatever the order of NOVA's messages, and both are safe to repeat. Both take a pose as the app saves it (`RobotPose`: joints, or a TCP pose in a coordinate system, planned for the selected TCP), or a `TrajectoryTarget`; a pose of another motion group is refused. `hold` starts nothing along a trajectory that was planned for another target, or with another velocity than the jogging store has now (`isPlanOutdated`: plan it again). `targetPose.plan(pose)`, `holdMove(pose)` and `releaseMove()` do the same for the typed pose that the Robot control shows, which also keeps why its plan or its move failed (`staged.errorKey`, `staged.errorMessage`); `targetPose.handOver()` is for an app that plans moves of its own: call it when the user chooses one (e.g. a saved pose), so that no pose typed before that is planned after it
-- **ConnectedMotionGroup** (deprecated, see [From ConnectedMotionGroup to RobotSession](#from-connectedmotiongroup-to-robotsession)) - A motion group with its live motion state, safety state and operation mode
+- **ConnectedMotionGroup** - A motion group with its live motion state, safety state and operation mode, for the older parts (a robot session: [From ConnectedMotionGroup to RobotSession](#from-connectedmotiongroup-to-robotsession))
 - **MotionStreamConnection** and **JoggerConnection** - The motion state stream and the jogging connection of a motion group
-- **jointValuesEqual**, **poseEqual**, **tcpMotionEqual**, **unwrapRotationVector** (deprecated) - Helpers of the library's motion stream
 - **ValueInterpolator**, **useInterpolation**, **useSmoothedMotionState** - Smooth joint values for the 3D view
 - **i18n** - The translations of the library
 
@@ -658,7 +666,7 @@ Components integrate with the Wandelbots Nova ecosystem:
 
 - **NovaConnection** - Where the library connects to NOVA (`nova` of `JoggingPanel`, `loadRobotSession`, `ConnectedMotionGroup.connect`, `MotionStreamConnection.open`, `JoggerConnection.open`, `defaultGetModel`), it takes a `NovaConnection`: the URL of the instance, or the NOVA client of the app (`Nova` of `@wandelbots/nova-js`, of any version). The library reads only the URL and the access token of the client, and connects with its own client (nova-js 4.13.0). So the app configures the connection in one place.
 - **Real-time Updates** - WebSocket connections for live robot state updates
-- **Motion Group Management** - One `RobotSession` per robot (`ConnectedMotionGroup` in earlier versions)
+- **Motion Group Management** - One `RobotSession` per robot (`ConnectedMotionGroup` for the older parts)
 - **State Synchronization** - Automatic state management with MobX reactivity
 
 ### Technical Foundation
@@ -714,7 +722,7 @@ Vite reads these values when it starts (see [A NOVA instance](#a-nova-instance))
 
 The server of the playground forwards `/api` and the addresses of the NOVA apps to the instance: the system apps, the apps of each cell, the icons of NOVA's own apps and the files of NovaDeck. The page Search reads and opens them, and the instance sends no CORS headers for them. The server reads the cells of the instance when it starts, and waits up to 5 s for the answer. A new cell needs a restart of the server.
 
-The pages are Jogging, Joint limits, Safety and collisions, Robot models, Ghosts, Layouts, Building blocks and Search (`?page=search`). Each page combines parts that work together. Layouts puts `RobotControlPanel` and `CurrentPoseBar` over the robot's 3D view as the Figma design does; Building blocks shows the smaller parts alone. The app menu of the `AppHeader` switches the pages, and the URL selects the page and the motion group, for example `?page=jogging&motionGroup=0@ur5e`. The top bar has a switch that activates the robot: the parts that jog with the session's `JoggingStore` (on Layouts, Building blocks and Joint limits) move only an activated robot, and show their jog controls as off until then. The dev server uses React StrictMode, so a part that leaves a connection open shows up.
+The pages are Jogging, Joint limits, Safety and collisions, Robot models, Ghosts, Layouts, Building blocks and Search (`?page=search`). Each page combines parts that work together. Layouts puts `RobotControlPanel` and `CurrentPoseBar` over the robot's 3D view as the Figma design does; Building blocks shows the smaller parts alone. The app menu of the `AppHeader` switches the pages, and the URL selects the page and the motion group, for example `?page=jogging&motionGroup=0@ur5e`. The top bar has a switch that activates the robot: the parts that jog with the session (on Layouts and Building blocks) move only an activated robot, and show their jog controls as off until then. The older parts (`JoggingPanel`, `JoggingJointValueControl`, …) have a connection and a jogging store of their own. The dev server uses React StrictMode, so a part that leaves a connection open shows up.
 
 The built playground contains the URL and the access token of the instance: never publish or upload `playground/dist`.
 

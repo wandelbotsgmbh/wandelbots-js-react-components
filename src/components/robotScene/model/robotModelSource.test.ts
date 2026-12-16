@@ -1,7 +1,7 @@
 import type { MotionGroupState } from "@wandelbots/nova-js/v2"
 import * as THREE from "three"
 import { describe, expect, test } from "vitest"
-import type { RobotSession } from "../../lib/robotSession/RobotSession"
+import type { RobotSession } from "../../../lib/robotSession/RobotSession"
 import { robotModelOf } from "./robotModelSource"
 
 const motionState = {

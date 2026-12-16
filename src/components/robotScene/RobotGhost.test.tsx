@@ -4,14 +4,14 @@ import { createRef, type ReactNode, type Ref } from "react"
 import * as THREE from "three"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { RobotSession } from "../../lib/robotSession/RobotSession"
-import { MODEL_ROTATION } from "../robots/modelRotation"
-import type { RobotModelSource } from "../robots/robotModelSource"
+import { MODEL_ROTATION } from "./model/modelRotation"
+import type { RobotModelSource } from "./model/robotModelSource"
 import { RobotGhost } from "./RobotGhost"
 
 // The robot as a group that tells what it was given: its model and its ghost
-// style are tested with the robots (SupportedRobot.test.tsx)
-vi.mock("../robots/MotionGroupVisualizer", () => ({
-  MotionGroupVisualizerExact: (props: {
+// style are tested with the robots (SceneRobot.test.tsx)
+vi.mock("./model/SceneMotionGroup", () => ({
+  SceneMotionGroupExact: (props: {
     rapidlyChangingMotionState: MotionGroupState
     modelFromController: string
     transparentColor?: string

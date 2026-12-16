@@ -4,7 +4,7 @@ import {
   reaction,
   runInAction,
 } from "mobx"
-import type { JoggingStore } from "../../components/jogging/JoggingStore"
+import type { RobotJogging } from "./RobotJogging"
 import {
   jointsToText,
   parseJointsText,
@@ -50,7 +50,7 @@ type TargetPoseParts = {
     RobotLiveState,
     "jointPose" | "displayedTcpPose" | "displayedTcpPoseReference" | "isAt"
   >
-  jogging: Pick<JoggingStore, "selectedTabId">
+  jogging: Pick<RobotJogging, "selectedTabId">
   trajectory: Pick<
     TrajectoryExecutionStore,
     | "planTrajectory"

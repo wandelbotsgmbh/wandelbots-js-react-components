@@ -1,12 +1,12 @@
 import type {
-  JoggingStore,
+  RobotJogging,
   RobotSession,
 } from "@wandelbots/wandelbots-js-react-components"
 import { useMemo } from "react"
 import { Quaternion, Vector3 } from "three"
 
 /**
- * The session's JoggingStore would start no jog: the robot may not move (it
+ * The session's RobotJogging would start no jog: the robot may not move (it
  * is not activated, its safety stopped it, its live state is gone) or the
  * store is locked. The jog controls of a page show as off then, as an app's
  * own controls on a session have to.
@@ -25,7 +25,7 @@ export const cannotJogCartesian = (session: RobotSession) =>
  * the world frame (the response coordinate system of the motion state, not
  * set here), the frame of the gizmo's frameQuaternion.
  */
-export function useToolFrame(store: JoggingStore) {
+export function useToolFrame(store: RobotJogging) {
   return useMemo(() => {
     const turn = new Quaternion()
     const axis = new Vector3()

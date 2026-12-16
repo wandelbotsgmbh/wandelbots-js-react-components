@@ -6,7 +6,7 @@ import {
   chainOffsetRestFrame,
   jointRestFrame,
   revoluteJointRestFrame,
-} from "./robotModelLogic"
+} from "./sceneModelLogic"
 
 const Y_AXIS = new Vector3(0, 1, 0)
 
@@ -210,7 +210,7 @@ describe("revoluteJointRestFrame", () => {
   /**
    * `DHParameter.type` is optional, and an absent one means a revolute joint —
    * the API schema declares that default and the rest of the app reads it that
-   * way (`RobotDescription.jointType`, `MotionGroupVisualizer`,
+   * way (`RobotDescription.jointType`, `SceneMotionGroup`,
    * `computeLinkFrames`).
    * Requiring the field would silently disable the hoist for every controller
    * whose serializer drops default-valued fields.

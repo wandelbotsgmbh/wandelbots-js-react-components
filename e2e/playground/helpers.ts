@@ -143,9 +143,8 @@ export function screenshotOnFailure(pageId: PageId) {
 
 /**
  * Activates the test robot with the switch of the playground's top bar. What
- * jogs with the session's JoggingStore (the pages Building blocks and Joint
- * limits) moves only an activated robot, and shows its jog controls as off
- * before. A test that calls this needs `deactivateRobot` in its afterEach.
+ * jogs with the session (its RobotJogging, on the page Building blocks) moves
+ * only an activated robot, and shows its jog controls as off before. A test that calls this needs `deactivateRobot` in its afterEach.
  */
 export async function activateRobot(page: Page) {
   const activation = page
@@ -231,8 +230,7 @@ export async function grabJointKnob(page: Page, slider: Locator) {
 /**
  * Raises the velocity of a VelocitySlider by 10 with the key Page Up, so
  * that a jog press moves the robot clearly (the JoggingStore starts with
- * 5 °/s and 10 % of the robot's T1 limit, mostly 25 mm/s). Returns the new
- * velocity.
+ * 1 °/s and 10 mm/s). Returns the new velocity.
  */
 export async function raiseVelocity(velocitySlider: Locator) {
   const slider = velocitySlider.getByRole("slider")

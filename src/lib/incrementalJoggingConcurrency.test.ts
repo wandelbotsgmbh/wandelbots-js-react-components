@@ -33,10 +33,10 @@ import {
 } from "../components/jogging/JoggingRefusedError"
 import {
   type IncrementalCartesianMotionRequest,
-  JoggerConnection,
-  type JoggerConnectionOptions,
-} from "./JoggerConnection"
-import { MotionStreamConnection } from "./MotionStreamConnection"
+  RobotJogger,
+  type RobotJoggerOptions,
+} from "./robotSession/RobotJogger"
+import { RobotMotionStream } from "./robotSession/RobotMotionStream"
 
 class FakeSocket {
   listeners: ((ev: MessageEvent) => void)[] = []
@@ -109,7 +109,7 @@ function setup({
   withoutOnError?: boolean
   /** A trajectory websocket is open only once the test calls its `open()` */
   socketsOpenLater?: boolean
-} & JoggerConnectionOptions = {}) {
+} & RobotJoggerOptions = {}) {
   const trajectorySockets: FakeSocket[] = []
   const planRequests: PlanTrajectoryRequest[] = []
   const errors: unknown[] = []
@@ -144,7 +144,7 @@ function setup({
     motion_groups: [motionGroup],
   } as unknown as RobotControllerState
 
-  const motionStream = new MotionStreamConnection(
+  const motionStream = new RobotMotionStream(
     nova,
     controller,
     motionGroup,
@@ -154,7 +154,7 @@ function setup({
     "cell",
   )
 
-  const jogger = new JoggerConnection(motionStream, {
+  const jogger = new RobotJogger(motionStream, {
     mode: "trajectory",
     onError: withoutOnError ? undefined : (err) => errors.push(err),
     ...joggerOptions,

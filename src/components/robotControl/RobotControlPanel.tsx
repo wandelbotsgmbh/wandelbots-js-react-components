@@ -236,7 +236,7 @@ export type RobotControlPanelProps = {
   /**
    * The robot can jog its TCP along axes: the Translate and Rotate tabs.
    * False for a motion group without an inverse solver, e.g. a linear axis
-   * or a turntable (see `JoggingStore.canJogCartesian`). Defaults to true.
+   * or a turntable (see `RobotJogging.canJogCartesian`). Defaults to true.
    */
   cartesian?: boolean
   /** The tab to show. Without it, the panel keeps its own tab. */

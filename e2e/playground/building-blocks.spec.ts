@@ -13,9 +13,10 @@ import {
   screenshotOnFailure,
 } from "./helpers"
 
-// The page Building blocks: the small parts alone. The parts that jog use
-// the session's JoggingStore, which moves only an activated robot: the tests
-// that jog activate it first with the switch of the top bar.
+// The page Building blocks: the small parts alone. The slider, the gizmo and
+// the buttons jog with the session, which moves only an activated robot:
+// their tests activate it first with the switch of the top bar. The older
+// controls have a JoggingStore of their own and need no activation.
 
 test.afterEach(screenshotOnFailure("building-blocks"))
 test.afterEach(deactivateRobot)
@@ -80,31 +81,24 @@ test("shows the jog controls as off until the robot is activated, and leaves its
   page,
 }) => {
   await openPage(page, "building-blocks")
-  // The buttons of the controls of X, Y and Z come first: X-, X+, Y-, ...
-  const xPlus = section(page, "JoggingCartesianAxisControl")
-    .getByRole("button")
-    .nth(1)
   const zPlus = section(page, "JoggingButtons")
     .getByRole("button", { name: "Jog Z+" })
     .first()
   const j1 = section(page, "JoggingJointSlider").getByRole("slider", {
     name: "J1 Base",
   })
-  await expect(xPlus).toBeDisabled()
   await expect(zPlus).toBeDisabled()
   await expect(j1).toHaveAttribute("aria-disabled", "true")
   // NOVA switches a controller to control mode by itself for a jog
   expect((await controllerState()).mode).toBe("MODE_MONITOR")
 
   await activateRobot(page)
-  await expect(xPlus).toBeEnabled()
   await expect(zPlus).toBeEnabled()
   await expect(j1).not.toHaveAttribute("aria-disabled", "true")
 })
 
 test("jogs the TCP with JoggingCartesianAxisControl", async ({ page }) => {
   await openPage(page, "building-blocks")
-  await activateRobot(page)
   // The buttons of the controls of X, Y and Z come first: X-, X+, Y-, ...
   const xPlus = section(page, "JoggingCartesianAxisControl")
     .getByRole("button")
@@ -137,7 +131,7 @@ test("jogs the TCP up along Z with JoggingGizmo", async ({ page }) => {
     .first()
   await expect(zPlus).toBeEnabled()
   // The TCP position in the control of Z (buttons X-, X+, Y-, Y+, Z-, Z+),
-  // which uses the same JoggingStore
+  // which reads the same robot
   const z = section(page, "JoggingCartesianAxisControl")
     .getByRole("button")
     .nth(4)
@@ -220,7 +214,7 @@ test("jogs the TCP up along Z with JoggingButtons", async ({ page }) => {
     .getByRole("button", { name: "Jog Z+" })
     .first()
   await expect(zPlus).toBeEnabled()
-  // The TCP position in the control of Z, which uses the same JoggingStore
+  // The TCP position in the control of Z, which reads the same robot
   const z = section(page, "JoggingCartesianAxisControl")
     .getByRole("button")
     .nth(4)

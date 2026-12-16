@@ -6,8 +6,8 @@ import { AdornedSelect } from "@wandelbots/mui"
 import {
   ActivationSwitch,
   AppHeader,
+  RobotSafetyBar,
   type RobotSession,
-  SafetyBar,
 } from "@wandelbots/wandelbots-js-react-components"
 import { observer } from "mobx-react-lite"
 import type { PlaygroundInstance } from "./instance"
@@ -28,8 +28,8 @@ type TopBarProps = {
 
 /**
  * The top bar of every page: AppHeader (its app menu switches the pages), the
- * motion group select, and the activation switch and the SafetyBar of the
- * selected motion group.
+ * motion group select, and the activation switch and the RobotSafetyBar of
+ * the selected motion group.
  */
 export const TopBar = observer(function TopBar({
   instance,
@@ -89,12 +89,12 @@ export const TopBar = observer(function TopBar({
         ))}
       </AdornedSelect>
 
-      {/* On every page: what jogs with the session's JoggingStore moves only
+      {/* On every page: what jogs with the session's RobotJogging moves only
           an activated robot, and only the Layouts page has RobotHeader */}
       <Box data-testid="playground-activation">
         <ActivationSwitch session={session} />
       </Box>
-      <SafetyBar session={session} />
+      <RobotSafetyBar session={session} />
     </Stack>
   )
 })

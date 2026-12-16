@@ -7,8 +7,9 @@ import {
 } from "@wandelbots/nova-js/v2"
 import { autorun, observable, runInAction } from "mobx"
 import { describe, expect, onTestFinished, test, vi } from "vitest"
-import type { JoggingStore } from "../components/jogging/JoggingStore"
-import type { JoggerConnection, JoggerMode } from "./JoggerConnection"
+import type { RobotJogging } from "./robotSession/RobotJogging"
+import type { JoggerMode } from "./JoggerConnection"
+import type { RobotJogger } from "./robotSession/RobotJogger"
 import type { RobotPose } from "./robotSession/robotPose"
 import type { RobotNotMoveableReason } from "./robotSession/RobotSafety"
 import {
@@ -121,7 +122,7 @@ function makeStore({
     return socket
   })
 
-  // The streamed state is observable, like the one of MotionStreamConnection
+  // The streamed state is observable, like the one of RobotMotionStream
   const motionState = observable({
     joint_position: [0, 0, 0, 0, 0, 0],
     standstill: true,
@@ -158,7 +159,7 @@ function makeStore({
   }
 
   const joggingStore = {
-    jogger: jogger as unknown as JoggerConnection,
+    jogger: jogger as unknown as RobotJogger,
     selectedTcpId: "tcp1",
     selectedCoordSystemId: "world",
     coordSystems: coordinateSystems,
@@ -169,7 +170,7 @@ function makeStore({
   }
 
   const store = new TrajectoryExecutionStore({
-    joggingStore: joggingStore as unknown as JoggingStore,
+    joggingStore: joggingStore as unknown as RobotJogging,
     ...options,
   })
   onTestFinished(() => store.dispose())

@@ -13,7 +13,7 @@ import { type RobotPose, sameRobotPose } from "../../lib/robotSession/robotPose"
 import { parseRotationToQuaternion } from "../../lib/rotation"
 import { coordSystemLabel } from "../jogging/coordSystemLabel"
 import { JoggingRefusedError } from "../jogging/JoggingRefusedError"
-import type { JoggingStore } from "../jogging/JoggingStore"
+import type { RobotJogging } from "../../lib/robotSession/RobotJogging"
 import type {
   JogMotion,
   RobotControlJogMode,
@@ -113,7 +113,7 @@ function notMoveableText(reason: RobotNotMoveableReason, t: TFunction) {
  * The joints' positions, followed every animation frame: the motion state
  * changes too fast to be observed
  */
-function useJointValues(store: JoggingStore): number[] {
+function useJointValues(store: RobotJogging): number[] {
   const text = useEveryFrame(
     () =>
       store.jogger.motionStream.rapidlyChangingMotionState.joint_position.join(

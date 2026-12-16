@@ -8,10 +8,9 @@ export {
   type JoggingRefusedReason,
 } from "./components/jogging/JoggingRefusedError"
 export {
-  JoggingStore,
-  type JoggingStoreOptions,
-  type JoggingStoreStorage,
-} from "./components/jogging/JoggingStore"
+  RobotJogging,
+  type RobotJoggingStorage,
+} from "./lib/robotSession/RobotJogging"
 // A pose or joints as copied: "(x, y, z, rx, ry, rz)", "[j1, …]"
 export {
   jointsToText,
@@ -22,15 +21,11 @@ export type { ConnectionLogger } from "./lib/connectionLogger"
 // makes it
 export { ControllerStateStream } from "./lib/ControllerStateStream"
 export type { ControllerStateSource } from "./lib/controllerStateSource"
-export * from "./lib/JoggerConnection"
-export * from "./lib/MotionStreamConnection"
-export {
-  jointValuesEqual,
-  type MotionStateReadout,
-  poseEqual,
-  tcpMotionEqual,
-  unwrapRotationVector,
-} from "./lib/motionStateUpdate"
+export type {
+  JoggerMode,
+  JoggerOrientation,
+  Vector3Simple,
+} from "./lib/JoggerConnection"
 export type { NovaConnection } from "./lib/novaConnection"
 export { planErrorTranslationKey } from "./lib/planErrorTranslation"
 // Pose math with plain numbers
@@ -55,6 +50,16 @@ export {
   RobotModeChangeError,
 } from "./lib/robotSession/RobotActivation"
 export { RobotDescription } from "./lib/robotSession/RobotDescription"
+// The session's jogging connection and motion state (`session.jogging.jogger`,
+// `.motionStream`)
+export {
+  type IncrementalCartesianMotionRequest,
+  type IncrementalMotion,
+  RobotJogger,
+  type RobotJoggerOptions,
+} from "./lib/robotSession/RobotJogger"
+export { RobotMotionStream } from "./lib/robotSession/RobotMotionStream"
+export type { MotionStateReadout } from "./lib/robotSession/robotMotionState"
 export {
   isRobotLoadStepError,
   ROBOT_LOAD_STEP_IDS,

@@ -40,11 +40,7 @@ export {
   JoggingRefusedError,
   type JoggingRefusedReason,
 } from "./components/jogging/JoggingRefusedError"
-export {
-  JoggingStore,
-  type JoggingStoreOptions,
-  type JoggingStoreStorage,
-} from "./components/jogging/JoggingStore"
+export { JoggingStore } from "./components/jogging/JoggingStore"
 export type {
   JogAxis,
   JogDirection,
@@ -58,12 +54,15 @@ export {
   type RobotHeaderActivationState,
   type RobotHeaderProps,
 } from "./components/robotHeader/RobotHeader"
-// The header's activation switch, also for an app's own header (SafetyBar
-// is below)
+// The header's parts that are the robot's, also for an app's own header
 export {
   ActivationSwitch,
   type ActivationSwitchOfSessionProps,
 } from "./components/robotHeader/ActivationSwitch"
+export {
+  RobotSafetyBar,
+  type RobotSafetyBarProps,
+} from "./components/robotHeader/safetyBar/RobotSafetyBar"
 // The data types of the pose bar, without three.js; also in /3d with the panel
 export type {
   RobotControlOption,
@@ -82,13 +81,7 @@ export { ControllerStateStream } from "./lib/ControllerStateStream"
 export type { ControllerStateSource } from "./lib/controllerStateSource"
 export type { ConnectionLogger } from "./lib/connectionLogger"
 export * from "./lib/JoggerConnection"
-export {
-  jointValuesEqual,
-  type MotionStateReadout,
-  poseEqual,
-  tcpMotionEqual,
-  unwrapRotationVector,
-} from "./lib/motionStateUpdate"
+export * from "./lib/motionStateUpdate"
 export * from "./lib/MotionStreamConnection"
 export type { NovaConnection } from "./lib/novaConnection"
 export { planErrorTranslationKey } from "./lib/planErrorTranslation"
@@ -114,6 +107,19 @@ export {
   RobotModeChangeError,
 } from "./lib/robotSession/RobotActivation"
 export { RobotDescription } from "./lib/robotSession/RobotDescription"
+// The session's jogging (`session.jogging`), its connection and its motion
+// state. JoggingPanel has its own: JoggingStore, JoggerConnection and
+// MotionStreamConnection.
+export {
+  type IncrementalCartesianMotionRequest,
+  type IncrementalMotion,
+  RobotJogger,
+  type RobotJoggerOptions,
+} from "./lib/robotSession/RobotJogger"
+export {
+  RobotJogging,
+  type RobotJoggingStorage,
+} from "./lib/robotSession/RobotJogging"
 export {
   isRobotLoadStepError,
   ROBOT_LOAD_STEP_IDS,
@@ -124,6 +130,8 @@ export {
   type RobotLoadStepStatus,
 } from "./lib/robotSession/RobotLoadProgress"
 export { RobotLiveState } from "./lib/robotSession/RobotLiveState"
+export { RobotMotionStream } from "./lib/robotSession/RobotMotionStream"
+export type { MotionStateReadout } from "./lib/robotSession/robotMotionState"
 export {
   type RobotNotMoveableReason,
   RobotSafety,

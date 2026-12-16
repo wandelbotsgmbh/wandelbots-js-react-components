@@ -1,7 +1,7 @@
 import {
   JoggingRefusedError,
-  type JoggingStore,
   loadRobotSession,
+  type RobotJogging,
   type RobotSession,
 } from "@wandelbots/wandelbots-js-react-components"
 import { useEffect, useState } from "react"
@@ -129,7 +129,7 @@ export type JogCommand =
  * The store jogs the TCP along its "Move relative to": the frame of the press
  * becomes the store's, which the session keeps in its storage.
  */
-export function startJogging(store: JoggingStore, command: JogCommand) {
+export function startJogging(store: RobotJogging, command: JogCommand) {
   if ("joint" in command) {
     follow(store.startJointJogging(command.joint, command.direction))
     return
@@ -153,7 +153,7 @@ export function startJogging(store: JoggingStore, command: JogCommand) {
  * that starts while the stop is under way (a joint slider turning around
  * calls onJogStop and onJogStart in one event) keeps the jogging connection.
  */
-export function stopJogging(store: JoggingStore) {
+export function stopJogging(store: RobotJogging) {
   follow(store.stopJogging())
 }
 

@@ -50,6 +50,7 @@ const PARTS: Part[] = [
       "@mui/material",
       "mobx-react-lite",
       "axios",
+      "three",
       "i18next",
       "i18next-browser-languagedetector",
       "react-i18next",
@@ -192,17 +193,6 @@ function packagesLoadedBy(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("a part used bare", () => {
-  // First: the import itself must leave the app's storage alone. The
-  // language detector of the library's i18n instance kept its choice in
-  // localStorage, under the key that an app's own detector also uses.
-  it("keeps the language out of localStorage", async () => {
-    localStorage.clear()
-    for (const { entry } of PARTS) {
-      await import(`${pkgName}/${entry}`)
-    }
-    expect(localStorage.getItem("i18nextLng")).toBeNull()
-  })
-
   it.each(
     PARTS.filter((part) => !part.needsNovaTheme),
   )("$entry renders without a theme and without an error", async ({

@@ -7,7 +7,7 @@ import {
 import type { ReactNode } from "react"
 import * as THREE from "three"
 import { afterEach, describe, expect, it } from "vitest"
-import LinearAxisAnimator from "./LinearAxisAnimator"
+import SceneLinearAxisAnimator from "./SceneLinearAxisAnimator"
 
 // <Canvas> does this; the test renders with createRoot
 extend({ Group: THREE.Group })
@@ -75,16 +75,16 @@ const MIXED_CHAIN = [
 ]
 
 const axis = (joints: number[]) => (
-  <LinearAxisAnimator
+  <SceneLinearAxisAnimator
     rapidlyChangingMotionState={state(joints)}
     dhParameters={MIXED_CHAIN}
   >
     <group name="axis_J00" />
     <group name="axis_J01" />
-  </LinearAxisAnimator>
+  </SceneLinearAxisAnimator>
 )
 
-describe("LinearAxisAnimator", () => {
+describe("SceneLinearAxisAnimator", () => {
   it("slides the carriage along its axis, in metres", async () => {
     const { scene } = await renderInCanvas(axis([250, 0]))
 

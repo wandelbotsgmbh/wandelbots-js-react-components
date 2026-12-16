@@ -110,13 +110,13 @@ export type RobotHeaderProps = {
 };
 
 // @public
-export const SafetyBar: ((props: SafetyBarProps | SafetyBarOfSessionProps) => JSX.Element | null) & {
+export const RobotSafetyBar: ((props: RobotSafetyBarProps) => JSX.Element | null) & {
     displayName: string;
 };
 
 // @public
-export type SafetyBarOfSessionProps = Partial<SafetyBarProps> & {
-    session: RobotSession | null | undefined;
+export type RobotSafetyBarProps = Partial<SafetyBarProps> & {
+    session?: RobotSession | null;
 };
 
 // @public (undocumented)

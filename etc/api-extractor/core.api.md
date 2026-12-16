@@ -8,6 +8,7 @@ import { AutoReconnectingWebsocket } from '@wandelbots/nova-js';
 import { Collider } from '@wandelbots/nova-js/v2';
 import { CoordinateSystem } from '@wandelbots/nova-js/v2';
 import { DHParameter } from '@wandelbots/nova-js/v2';
+import { Dictionary } from 'lodash';
 import { FunctionComponent } from 'react';
 import type { i18n as i18n_2 } from 'i18next';
 import { IReactionDisposer } from 'mobx';
@@ -67,7 +68,7 @@ export type AppItem = {
     onClick?: () => void;
 };
 
-// @public @deprecated
+// @public (undocumented)
 export interface AxisControlComponentColors {
     // (undocumented)
     backgroundColor?: string;
@@ -86,7 +87,7 @@ export interface AxisControlComponentColors {
     labelColor?: string;
 }
 
-// @public @deprecated
+// @public
 export class ConnectedMotionGroup {
     constructor(connection: NovaConnection, controller: RobotControllerState, motionGroup: MotionGroupState, initialMotionState: MotionGroupState, motionStateSocket: AutoReconnectingWebsocket, isVirtual: boolean, tcps: RobotTcpLike[], description: MotionGroupDescription, initialControllerState: RobotControllerState, controllerStateSocket: AutoReconnectingWebsocket, cellId?: string);
     // (undocumented)
@@ -166,7 +167,7 @@ export class ConnectedMotionGroup {
     toggleActivation(): void;
 }
 
-// @public @deprecated (undocumented)
+// @public (undocumented)
 export type ConnectedMotionGroupOptions = {
     cellId?: string;
 };
@@ -277,7 +278,6 @@ export const i18n: i18n_2;
 export type IncrementalCartesianMotionRequest = {
     currentTcpPose: Pose;
     currentJoints: Vector3Simple;
-    coordSystemId?: string;
     velocityInRelevantUnits: number;
     axis: "x" | "y" | "z";
     direction: "-" | "+";
@@ -326,7 +326,6 @@ export class JoggerConnection {
     constructor(motionStream: MotionStreamConnection, options?: JoggerConnectionOptions | undefined);
     // (undocumented)
     get cellId(): string;
-    coordinateSystem: CoordinateSystem | undefined;
     // (undocumented)
     DEFAULT_INIT_TIMEOUT: number;
     // (undocumented)
@@ -371,7 +370,21 @@ export class JoggerConnection {
         direction: "-" | "+";
         velocityRadsPerSec: number;
     }): Promise<void>;
-    runIncrementalCartesianMotion(request: IncrementalCartesianMotionRequest): Promise<void>;
+    runIncrementalCartesianMotion(input: {
+        currentTcpPose: Pose;
+        currentJoints: Vector3Simple;
+        coordSystemId: string;
+        velocityInRelevantUnits: number;
+        axis: "x" | "y" | "z";
+        direction: "-" | "+";
+        motion: {
+            type: "rotate";
+            distanceRads: number;
+        } | {
+            type: "translate";
+            distanceMm: number;
+        };
+    }): Promise<void>;
     // (undocumented)
     setJoggingMode(mode: JoggerMode, skipReinitializeIfSameMode?: boolean): Promise<void>;
     // (undocumented)
@@ -397,11 +410,8 @@ export type JoggerConnectionOptions = {
     timeout?: number;
     onError?: (err: unknown) => void;
     tcp?: string;
-    coordinateSystem?: CoordinateSystem;
     orientation?: JoggerOrientation;
     cellId?: string;
-    motionGroupModel?: string;
-    logger?: ConnectionLogger;
 };
 
 // @public (undocumented)
@@ -416,7 +426,7 @@ export const JoggingButtons: (props: JoggingButtonsProps) => JSX.Element;
 // @public
 export type JoggingButtonsProps = JogControlsProps;
 
-// @public @deprecated
+// @public
 export const JoggingCartesianAxisControl: ((input: JoggingCartesianAxisControlProps) => JSX.Element) & {
     displayName: string;
 };
@@ -438,17 +448,17 @@ export type JoggingJointSliderProps = {
     disabled?: boolean;
 };
 
-// @public @deprecated
+// @public
 export const JoggingJointValueControl: ((input: JoggingJointValueControlProps) => JSX.Element) & {
     displayName: string;
 };
 
-// @public @deprecated
+// @public
 export const JoggingPanel: ((props: JoggingPanelProps) => JSX.Element) & {
     displayName: string;
 };
 
-// @public @deprecated (undocumented)
+// @public (undocumented)
 export type JoggingPanelProps = {
     nova: NovaConnection;
     motionGroupId: string;
@@ -460,7 +470,7 @@ export type JoggingPanelProps = {
     store?: JoggingStore;
 };
 
-// @public @deprecated (undocumented)
+// @public (undocumented)
 export type JoggingPanelTabId = "cartesian" | "joint";
 
 // @public
@@ -477,11 +487,10 @@ export type JoggingRefusedReason = RobotNotMoveableReason | {
 
 // @public (undocumented)
 export class JoggingStore {
-    constructor(jogger: JoggerConnection, coordSystems: CoordinateSystem[], motionGroupDescription: MotionGroupDescription, tcps: RobotTcp[], inverseSolverValue: string | null | undefined, options?: JoggingStoreOptions);
-    // @deprecated
+    constructor(jogger: JoggerConnection, coordSystems: CoordinateSystem[], motionGroupDescription: MotionGroupDescription, tcps: RobotTcp[], inverseSolverValue: string | null | undefined);
     activate(): Promise<JoggerConnection>;
-    // @deprecated
     get activeCoordSystemId(): string;
+    // (undocumented)
     get activeDiscreteIncrement(): {
         id: string;
         mm: number;
@@ -490,19 +499,17 @@ export class JoggingStore {
     // (undocumented)
     block(): void;
     blocked: boolean;
-    get canJogCartesian(): boolean;
     // (undocumented)
-    get coordSystemCountByName(): Record<string, number>;
+    get coordSystemCountByName(): Dictionary<number>;
     // (undocumented)
     readonly coordSystems: CoordinateSystem[];
     // (undocumented)
-    get coordSystemsById(): Record<string, CoordinateSystem>;
-    static create(jogger: JoggerConnection, data: {
-        coordinateSystems: CoordinateSystem[];
-        description: MotionGroupDescription;
-        kinematicModel: KinematicModel;
-    }, options?: JoggingStoreOptions): JoggingStore;
-    get currentTab(): JoggingTab;
+    get coordSystemsById(): Dictionary<CoordinateSystem>;
+    // (undocumented)
+    get currentTab(): {
+        id: TabType;
+        label: string;
+    };
     // (undocumented)
     deactivate(): Promise<void>;
     // (undocumented)
@@ -511,6 +518,7 @@ export class JoggingStore {
         mm: number;
         degrees: number;
     }[];
+    // (undocumented)
     dispose(): void;
     // (undocumented)
     disposers: IReactionDisposer[];
@@ -524,41 +532,31 @@ export class JoggingStore {
         degrees: number;
     }[]];
     // (undocumented)
-    get incrementOptionsById(): Record<string, (typeof incrementOptions)[number]>;
+    get incrementOptionsById(): Dictionary<    {
+    id: string;
+    mm: number;
+    degrees: number;
+    } | {
+    readonly id: "continuous";
+    }>;
     inverseSolver: string | null | undefined;
     // (undocumented)
     readonly inverseSolverValue: string | null | undefined;
     // (undocumented)
     get isLocked(): boolean;
-    get jogCoordSystem(): CoordinateSystem;
-    jogCoordSystemId: string;
     // (undocumented)
     readonly jogger: JoggerConnection;
-    jointAngleUnit: "deg" | "rad";
     jointType: JointTypeEnum;
-    lastJogError: string | null;
-    get lastJogErrorTranslationKey(): string | null;
-    static loadFor(jogger: JoggerConnection, options?: JoggingStoreOptions): Promise<JoggingStore>;
+    static loadFor(jogger: JoggerConnection): Promise<JoggingStore>;
+    // (undocumented)
     loadFromLocalStorage(): void;
     // (undocumented)
     get localStorageSave(): {
         selectedTabId: TabType;
         selectedCoordSystemId: string;
-        jogCoordSystemId: string;
         selectedOrientation: string;
         selectedIncrementId: string;
         selectedCartesianMotionType: CartesianMotionType;
-        jointAngleUnit: "deg" | "rad";
-        velocities: {
-            translation: {
-                mmPerSec: number;
-                setAt: number;
-            } | undefined;
-            rotation: {
-                degPerSec: number;
-                setAt: number;
-            } | undefined;
-        } | undefined;
     };
     // (undocumented)
     lock(id: string): void;
@@ -571,13 +569,12 @@ export class JoggingStore {
     minVelocityInDisplayUnits(useDegree: boolean): number;
     // (undocumented)
     readonly motionGroupDescription: MotionGroupDescription;
-    onBeforeActivate: (() => void | Promise<void>) | null;
-    // @deprecated
+    // (undocumented)
     onTabChange(_event: React.SyntheticEvent, newValue: number): void;
     requestTcpChange(tcpId: string): Promise<void>;
     rotationVelocityDegPerSec: number;
     get rotationVelocityRadsPerSec(): number;
-    runIncrementalCartesianJog(motion: CartesianMotionType, axis: JoggingAxis, direction: JoggingDirection, increment: DiscreteIncrementOption): Promise<void>;
+    // (undocumented)
     saveToLocalStorage(): void;
     selectedCartesianMotionType: CartesianMotionType;
     selectedCoordSystemId: string;
@@ -586,13 +583,8 @@ export class JoggingStore {
     // (undocumented)
     selectedTabId: TabType;
     selectedTcpId: string;
-    // @deprecated (undocumented)
-    setCurrentIncrementJog(incrementJog: IncrementJogInProgress | null): void;
-    setJointAngleUnit(unit: "deg" | "rad"): void;
     // (undocumented)
-    setLastJogError(message: string | null): void;
-    setMoveRelativeToCoordSystem(coordSystemId: string): void;
-    setMoveRelativeToSelectedTcp(): void;
+    setCurrentIncrementJog(incrementJog: IncrementJogInProgress | null): void;
     // (undocumented)
     setSelectedCartesianMotionType(type: CartesianMotionType): void;
     // (undocumented)
@@ -603,55 +595,41 @@ export class JoggingStore {
     setSelectedOrientation(orientation: OrientationId): void;
     // @deprecated (undocumented)
     setSelectedTcpId(id: string): void;
+    // (undocumented)
     setVelocityFromSlider(velocity: number, useDegree: boolean): void;
-    // @deprecated
     showCoordSystemSelect: boolean;
-    // @deprecated
     showIncrementSelect: boolean;
-    // @deprecated
     showJointsLegend: boolean;
-    // @deprecated
     showOrientationSelect: boolean;
-    // @deprecated
     showTabIcons: boolean;
-    // @deprecated
     showTcpSelect: boolean;
-    // @deprecated
     showVelocityLegend: boolean;
-    // @deprecated
     showVelocitySliderLabel: boolean;
-    startCartesianJogging(motion: CartesianMotionType, axis: JoggingAxis, direction: JoggingDirection): Promise<void>;
-    startJointJogging(joint: number, direction: JoggingDirection): Promise<void>;
-    stopJogging(): Promise<void>;
-    // @deprecated
+    // (undocumented)
     get tabIndex(): number;
-    // @deprecated
-    get tabs(): [JoggingTab, ...JoggingTab[]];
-    // @deprecated (undocumented)
-    get tabsById(): Record<string, JoggingTab>;
+    // (undocumented)
+    get tabs(): {
+        id: TabType;
+        label: string;
+    }[];
+    // (undocumented)
+    get tabsById(): Dictionary<    {
+    id: TabType;
+    label: string;
+    }>;
     tcpChangeInProgress: boolean;
-    tcpPoseIn(tcpId: string, coordinateSystemId: string): Pose | undefined;
-    get tcpPoseInSelectedCoordSystem(): Pose | undefined;
     // (undocumented)
     readonly tcps: RobotTcp[];
     // (undocumented)
-    get tcpsById(): Record<string, RobotTcp>;
+    get tcpsById(): Dictionary<RobotTcp>;
     translationVelocityMmPerSec: number;
+    // (undocumented)
     unblock(): void;
     // (undocumented)
     unlock(id: string): void;
     velocityInDisplayUnits(useDegree: boolean): number;
     withMotionLock(fn: () => Promise<void>): Promise<void>;
 }
-
-// @public
-export type JoggingStoreOptions = {
-    storage?: JoggingStoreStorage;
-    notMoveableReason?: () => RobotNotMoveableReason | null;
-};
-
-// @public
-export type JoggingStoreStorage = Pick<Storage, "getItem" | "setItem">;
 
 // @public
 export type JogHandle = {
@@ -662,7 +640,7 @@ export type JogHandle = {
 // @public
 export function jointsToText(joints: readonly number[]): string;
 
-// @public @deprecated
+// @public (undocumented)
 export function jointValuesEqual(oldJointValues: number[], newJointValues: number[], changeDeltaThreshold: number): boolean;
 
 // @public (undocumented)
@@ -694,7 +672,7 @@ export type LoadRobotSessionOptions = RobotSessionOptions & {
     socketTimeoutMs?: number;
 };
 
-// @public @deprecated (undocumented)
+// @public (undocumented)
 export type MotionGroupOption = {
     selectionId: string;
 };
@@ -704,7 +682,7 @@ export type MotionStateReadout = Pick<MotionGroupState, "joint_position" | "tcp_
 
 // @public (undocumented)
 export class MotionStreamConnection {
-    constructor(connection: NovaConnection, controller: RobotControllerState, motionGroup: MotionGroupState, description: MotionGroupDescription, initialMotionState: MotionGroupState, motionStateSocket: AutoReconnectingWebsocket, cellId?: string, options?: Pick<MotionStreamConnectionOptions, "logger">);
+    constructor(connection: NovaConnection, controller: RobotControllerState, motionGroup: MotionGroupState, description: MotionGroupDescription, initialMotionState: MotionGroupState, motionStateSocket: AutoReconnectingWebsocket, cellId?: string);
     // (undocumented)
     readonly cellId: string;
     // (undocumented)
@@ -731,13 +709,11 @@ export class MotionStreamConnection {
     static open(connection: NovaConnection, motionGroupId: string, options?: MotionStreamConnectionOptions): Promise<MotionStreamConnection>;
     // (undocumented)
     rapidlyChangingMotionState: MotionGroupState;
-    get readoutState(): MotionStateReadout;
 }
 
 // @public
 export type MotionStreamConnectionOptions = {
     cellId?: string;
-    logger?: ConnectionLogger;
 };
 
 // @public (undocumented)
@@ -782,7 +758,7 @@ export type PlanTrajectoryResult = {
     errorFeedbackName: string;
 };
 
-// @public @deprecated (undocumented)
+// @public (undocumented)
 export function poseEqual(oldTcp: Pose | undefined, newTcp: Pose | undefined, changeDeltaThreshold: number): boolean;
 
 // @public
@@ -906,6 +882,202 @@ export type RobotHeaderProps = {
 };
 
 // @public
+export class RobotJogger {
+    // (undocumented)
+    get cellId(): string;
+    coordinateSystem: CoordinateSystem | undefined;
+    // (undocumented)
+    DEFAULT_INIT_TIMEOUT: number;
+    // (undocumented)
+    DEFAULT_MODE: JoggerMode;
+    // (undocumented)
+    DEFAULT_ORIENTATION: JoggerOrientation;
+    // (undocumented)
+    DEFAULT_TCP: string | undefined;
+    dispose(): Promise<void[]>;
+    // (undocumented)
+    getDefaultTcp(motionStream: RobotMotionStream): string | undefined;
+    initializeJoggingWebsocket(): Promise<void>;
+    // (undocumented)
+    joggingSocket: AutoReconnectingWebsocket | null;
+    // (undocumented)
+    mode: JoggerMode;
+    // (undocumented)
+    get motionGroupId(): string;
+    // (undocumented)
+    readonly motionStream: RobotMotionStream;
+    // (undocumented)
+    NO_TCP: string | undefined;
+    // (undocumented)
+    get numJoints(): number;
+    // (undocumented)
+    onBlocked?: () => void;
+    // (undocumented)
+    onError?: (err: unknown) => void;
+    // (undocumented)
+    readonly options: RobotJoggerOptions | undefined;
+    // (undocumented)
+    orientation: JoggerOrientation;
+    rotateJoints(input: {
+        joint: number;
+        direction: "+" | "-";
+        velocityValue: number;
+        velocityUnit: "mm/s" | "rad/s";
+    }): Promise<void>;
+    rotateTCP(input: {
+        axis: "x" | "y" | "z";
+        direction: "-" | "+";
+        velocityRadsPerSec: number;
+    }): Promise<void>;
+    runIncrementalCartesianMotion(request: IncrementalCartesianMotionRequest): Promise<void>;
+    // (undocumented)
+    setJoggingMode(mode: JoggerMode, skipReinitializeIfSameMode?: boolean): Promise<void>;
+    // (undocumented)
+    setOptions(options: Partial<RobotJoggerOptions>): Promise<void>;
+    // (undocumented)
+    stop(): Promise<void>;
+    // (undocumented)
+    tcp: string | undefined;
+    // (undocumented)
+    timeout: number;
+    // (undocumented)
+    trajectorySocket: AutoReconnectingWebsocket | null;
+    translateTCP(input: {
+        axis: "x" | "y" | "z";
+        direction: "-" | "+";
+        velocityMmPerSec: number;
+    }): Promise<void>;
+}
+
+// @public (undocumented)
+export type RobotJoggerOptions = {
+    mode?: JoggerMode;
+    timeout?: number;
+    onError?: (err: unknown) => void;
+    tcp?: string;
+    coordinateSystem?: CoordinateSystem;
+    orientation?: JoggerOrientation;
+    cellId?: string;
+    motionGroupModel?: string;
+    logger?: ConnectionLogger;
+};
+
+// @public
+export class RobotJogging {
+    get activeDiscreteIncrement(): {
+        id: string;
+        mm: number;
+        degrees: number;
+    } | undefined;
+    // (undocumented)
+    block(): void;
+    blocked: boolean;
+    get canJogCartesian(): boolean;
+    // (undocumented)
+    get coordSystemCountByName(): Record<string, number>;
+    // (undocumented)
+    readonly coordSystems: CoordinateSystem[];
+    // (undocumented)
+    get coordSystemsById(): Record<string, CoordinateSystem>;
+    get currentTab(): RobotJoggingTab;
+    // (undocumented)
+    deactivate(): Promise<void>;
+    // (undocumented)
+    get discreteIncrementOptions(): {
+        id: string;
+        mm: number;
+        degrees: number;
+    }[];
+    dispose(): void;
+    // (undocumented)
+    disposers: IReactionDisposer[];
+    incrementJogInProgress: RobotIncrementJogInProgress | null;
+    // (undocumented)
+    get incrementOptions(): readonly [{
+        readonly id: "continuous";
+    }, ...{
+        id: string;
+        mm: number;
+        degrees: number;
+    }[]];
+    // (undocumented)
+    get incrementOptionsById(): Record<string, (typeof incrementOptions)[number]>;
+    inverseSolver: string | null | undefined;
+    // (undocumented)
+    readonly inverseSolverValue: string | null | undefined;
+    // (undocumented)
+    get isLocked(): boolean;
+    get jogCoordSystem(): CoordinateSystem;
+    jogCoordSystemId: string;
+    // (undocumented)
+    readonly jogger: RobotJogger;
+    jointAngleUnit: "deg" | "rad";
+    jointType: JointTypeEnum;
+    lastJogError: string | null;
+    get lastJogErrorTranslationKey(): string | null;
+    // (undocumented)
+    lock(id: string): void;
+    locks: Set<string>;
+    maxRotationVelocityDegPerSec: number;
+    maxTranslationVelocityMmPerSec: number;
+    maxVelocityInDisplayUnits(useDegree: boolean): number;
+    minRotationVelocityDegPerSec: number;
+    minTranslationVelocityMmPerSec: number;
+    minVelocityInDisplayUnits(useDegree: boolean): number;
+    // (undocumented)
+    readonly motionGroupDescription: MotionGroupDescription;
+    onBeforeActivate: (() => void | Promise<void>) | null;
+    requestTcpChange(tcpId: string): Promise<void>;
+    rotationVelocityDegPerSec: number;
+    get rotationVelocityRadsPerSec(): number;
+    runIncrementalCartesianJog(motion: RobotJogMotion, axis: RobotJogAxis, direction: RobotJogDirection, increment: RobotDiscreteIncrement): Promise<void>;
+    selectedCartesianMotionType: RobotJogMotion;
+    selectedCoordSystemId: string;
+    selectedIncrementId: RobotIncrementOptionId;
+    selectedOrientation: RobotOrientationId;
+    // (undocumented)
+    selectedTabId: RobotJoggingTabId;
+    selectedTcpId: string;
+    // (undocumented)
+    setCurrentIncrementJog(incrementJog: RobotIncrementJogInProgress | null): void;
+    setJointAngleUnit(unit: "deg" | "rad"): void;
+    // (undocumented)
+    setLastJogError(message: string | null): void;
+    setMoveRelativeToCoordSystem(coordSystemId: string): void;
+    setMoveRelativeToSelectedTcp(): void;
+    // (undocumented)
+    setSelectedCartesianMotionType(type: RobotJogMotion): void;
+    // (undocumented)
+    setSelectedCoordSystemId(id: string): void;
+    // (undocumented)
+    setSelectedIncrementId(id: RobotIncrementOptionId): void;
+    // (undocumented)
+    setSelectedOrientation(orientation: RobotOrientationId): void;
+    setVelocityFromSlider(velocity: number, useDegree: boolean): void;
+    startCartesianJogging(motion: RobotJogMotion, axis: RobotJogAxis, direction: RobotJogDirection): Promise<void>;
+    startJointJogging(joint: number, direction: RobotJogDirection): Promise<void>;
+    stopJogging(): Promise<void>;
+    get tabs(): [RobotJoggingTab, ...RobotJoggingTab[]];
+    // (undocumented)
+    get tabsById(): Record<string, RobotJoggingTab>;
+    tcpChangeInProgress: boolean;
+    tcpPoseIn(tcpId: string, coordinateSystemId: string): Pose | undefined;
+    get tcpPoseInSelectedCoordSystem(): Pose | undefined;
+    // (undocumented)
+    readonly tcps: RobotTcp[];
+    // (undocumented)
+    get tcpsById(): Record<string, RobotTcp>;
+    translationVelocityMmPerSec: number;
+    unblock(): void;
+    // (undocumented)
+    unlock(id: string): void;
+    velocityInDisplayUnits(useDegree: boolean): number;
+}
+
+// @public
+export type RobotJoggingStorage = Pick<Storage, "getItem" | "setItem">;
+
+// @public
 export class RobotLiveState {
     // (undocumented)
     get connectionQuality(): "good" | "struggling" | "critical";
@@ -999,6 +1171,35 @@ export class RobotModeChangeError extends Error {
 }
 
 // @public
+export class RobotMotionStream {
+    // (undocumented)
+    readonly cellId: string;
+    // (undocumented)
+    readonly controller: RobotControllerState;
+    // (undocumented)
+    get controllerId(): string;
+    // (undocumented)
+    readonly description: MotionGroupDescription;
+    // (undocumented)
+    dispose(): void;
+    // (undocumented)
+    readonly initialMotionState: MotionGroupState;
+    // (undocumented)
+    get joints(): {
+        index: number;
+    }[];
+    // (undocumented)
+    readonly motionGroup: MotionGroupState;
+    // (undocumented)
+    get motionGroupId(): string;
+    // (undocumented)
+    readonly motionStateSocket: AutoReconnectingWebsocket;
+    // (undocumented)
+    rapidlyChangingMotionState: MotionGroupState;
+    get readoutState(): MotionStateReadout;
+}
+
+// @public
 export type RobotNotMoveableReason =
 /** The live state stopped coming */
     {
@@ -1050,6 +1251,16 @@ export class RobotSafety {
 }
 
 // @public
+export const RobotSafetyBar: ((props: RobotSafetyBarProps) => JSX.Element | null) & {
+    displayName: string;
+};
+
+// @public
+export type RobotSafetyBarProps = Partial<SafetyBarProps> & {
+    session?: RobotSession | null;
+};
+
+// @public
 export class RobotSession {
     readonly activation: RobotActivation;
     // (undocumented)
@@ -1059,7 +1270,7 @@ export class RobotSession {
     readonly description: RobotDescription;
     dispose(): void;
     ensureMovementOwnership(target: Exclude<JoggerMode, "off">): Promise<void>;
-    readonly jogging: JoggingStore;
+    readonly jogging: RobotJogging;
     // (undocumented)
     readonly motionGroupId: string;
     get movementOwner(): JoggerMode;
@@ -1106,7 +1317,7 @@ export type RobotSessionLoadState = "loading" | "ready" | "failed";
 export type RobotSessionOptions = {
     isLocked?: () => boolean;
     onError?: (error: RobotSessionError) => void;
-    storage?: JoggingStoreStorage;
+    storage?: RobotJoggingStorage;
     logger?: ConnectionLogger;
     autoActivateVirtual?: boolean;
 };
@@ -1145,7 +1356,7 @@ export class RobotTargetPose {
     get stagedPose(): RobotPose | null;
 }
 
-// @public @deprecated
+// @public (undocumented)
 export type RobotTcpLike = {
     id: string;
     readable_name: string;
@@ -1153,14 +1364,9 @@ export type RobotTcpLike = {
     orientation: Vector3Simple;
 };
 
-// @public
-export const SafetyBar: ((props: SafetyBarProps | SafetyBarOfSessionProps) => JSX.Element | null) & {
+// @public (undocumented)
+export const SafetyBar: ((input: SafetyBarProps) => JSX.Element) & {
     displayName: string;
-};
-
-// @public
-export type SafetyBarOfSessionProps = Partial<SafetyBarProps> & {
-    session: RobotSession | null | undefined;
 };
 
 // @public (undocumented)
@@ -1189,7 +1395,7 @@ export type StagedTargetPose = {
     errorMessage?: string;
 };
 
-// @public @deprecated
+// @public (undocumented)
 export function tcpMotionEqual(oldMotionState: MotionGroupState, newMotionState: MotionGroupState, changeDeltaThreshold: number): boolean;
 
 // @public
@@ -1232,7 +1438,7 @@ export type TrajectoryTarget = {
 // @public
 export function transformPoseToCoordinateSystem<T extends ReferencedPose>(inputPose: T, targetCoordinateSystemId: string, coordinateSystems: CoordinateSystem[]): T;
 
-// @public @deprecated (undocumented)
+// @public (undocumented)
 export function unwrapRotationVector(newRotationVectorApi: Vector3Simple, currentRotationVectorApi: Vector3Simple): Vector3Simple;
 
 // @public
@@ -1259,12 +1465,12 @@ export class ValueInterpolator {
 // @public (undocumented)
 export type Vector3Simple = [number, number, number];
 
-// @public @deprecated
+// @public
 export const VelocitySlider: ((props: VelocitySliderProps) => JSX.Element) & {
     displayName: string;
 };
 
-// @public @deprecated
+// @public (undocumented)
 export function VelocitySliderLabel(input: VelocitySliderLabelProps): JSX.Element;
 
 // (No @packageDocumentation comment for this package)

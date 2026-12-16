@@ -52,6 +52,21 @@ export const REASONS: Record<string, string> = {
     "Smooths a motion state for the `*Exact` parts, which draw it as given",
   ROBOT_LOAD_STEP_IDS:
     "The steps of a robot load, for an app that shows the progress its own way",
+  // The older parts: their code stays as it is, also what it exports
+  AxisControlComponentColors:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
+  JoggingPanelTabId:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
+  MotionGroupOption:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
+  jointValuesEqual:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
+  poseEqual:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
+  tcpMotionEqual:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
+  unwrapRotationVector:
+    "Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it",
   // The system search (`/search`)
   SearchIndex:
     "The format of `search-index.json`, for an app that writes its own search index",

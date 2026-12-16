@@ -5,12 +5,13 @@ import { type ReactNode, useId } from "react"
 import { useTranslation } from "react-i18next"
 import { externalizeComponent } from "../../externalizeComponent"
 import type { RobotSession } from "../../lib/robotSession/RobotSession"
-import { SafetyBar, type SafetyBarProps } from "../../SafetyBar/SafetyBar"
+import type { SafetyBarProps } from "../../SafetyBar/SafetyBar"
 import type { AppItem } from "../AppHeader"
 import type { RobotControlSelect } from "../robotControl/RobotControlPanel"
 import { SmallSelect } from "../robotControl/SmallSelect"
 import { ActivationSwitch } from "./ActivationSwitch"
 import { AppNavigation } from "./AppNavigation"
+import { RobotSafetyBar } from "./safetyBar/RobotSafetyBar"
 
 /** Whether the robot is activated: its controller in control mode */
 export type RobotHeaderActivationState =
@@ -46,7 +47,7 @@ export type RobotHeaderProps = {
    */
   session?: RobotSession | null
   /**
-   * The safety state, operation mode and controller type (the SafetyBar),
+   * The safety state, operation mode and controller type (the RobotSafetyBar),
    * instead of the session's: for an app without a `RobotSession`
    */
   safety?: Pick<
@@ -152,9 +153,9 @@ export const RobotHeader = externalizeComponent(
             </>
           )}
           {safety ? (
-            <SafetyBar {...safety} />
+            <RobotSafetyBar {...safety} />
           ) : (
-            robot && <SafetyBar session={robot} />
+            robot && <RobotSafetyBar session={robot} />
           )}
           {activation ? (
             <ActivationSwitch {...activation} />

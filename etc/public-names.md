@@ -14,7 +14,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `appLink` | `/search` | The address that a link of a search index leads to, for an app that opens it its own way |
 | `appOfDefinition` | `/search` | The NOVA app of an app definition, for an app that reads the definitions itself |
 | `AppScope` | `/search` | A type that a public member needs |
-| `AxisControlComponentColors` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `AxisControlComponentColors` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `BASE_AVAILABLE_APPS` | `/search` | The apps that everyone may open, for an app that guards its own pages |
 | `canAccessApp` | `/search` | Whether the user may open an app by its rights, for an app that guards its own pages |
 | `canOpenApp` | `/search` | Whether the user may open an app, for an app that shows or hides a link to it |
@@ -23,8 +23,8 @@ Every name that the library exports, the entry points that export it, and why it
 | `CapabilityName` | `/search` | The name of a right, as `hasCapability` takes it |
 | `checkSearchIndex` | `/search` | Checks a search index by its schema, for an app's tests or build |
 | `CollisionSceneRenderer` | `.`, `/3d` | A part |
-| `ConnectedMotionGroup` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
-| `ConnectedMotionGroupOptions` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `ConnectedMotionGroup` | `.`, `/core` | A type that a public member needs |
+| `ConnectedMotionGroupOptions` | `.`, `/core` | A type that a public member needs |
 | `ConnectionLogger` | `.`, `/core`, `/session`, `/nats` | A type that a public member needs |
 | `ConnectionQuality` | `.`, `/core`, `/RobotHeader` | A type that a public member needs |
 | `ConnectionWarning` | `.`, `/core`, `/RobotHeader` | A part |
@@ -73,30 +73,28 @@ Every name that the library exports, the entry points that export it, and why it
 | `JogAxis` | `.`, `/core`, `/3d`, `/JoggingButtons`, `/JoggingGizmo`, `/RobotControlPanel` | A type that a public member needs |
 | `JogControlsProps` | `.`, `/core`, `/3d`, `/JoggingButtons`, `/JoggingGizmo` | The props of a part |
 | `JogDirection` | `.`, `/core`, `/3d`, `/JoggingButtons`, `/JoggingGizmo`, `/JoggingJointSlider`, `/RobotControlPanel` | A type that a public member needs |
-| `JoggerConnection` | `.`, `/core`, `/session` | A type that a public member needs |
-| `JoggerConnectionOptions` | `.`, `/core`, `/session` | A type that a public member needs |
+| `JoggerConnection` | `.`, `/core` | A type that a public member needs |
+| `JoggerConnectionOptions` | `.`, `/core` | A type that a public member needs |
 | `JoggerMode` | `.`, `/core`, `/session` | A type that a public member needs |
 | `JoggerOrientation` | `.`, `/core`, `/session` | A type that a public member needs |
 | `JoggingAxes` | `.`, `/3d`, `/RobotScene` | A part |
 | `JoggingAxesProps` | `.`, `/3d`, `/RobotScene` | The props of a part |
 | `JoggingButtons` | `.`, `/core`, `/JoggingButtons` | A part |
 | `JoggingButtonsProps` | `.`, `/core`, `/JoggingButtons` | The props of a part |
-| `JoggingCartesianAxisControl` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `JoggingCartesianAxisControl` | `.`, `/core` | A part |
 | `JoggingGizmo` | `.`, `/3d`, `/JoggingGizmo` | A part |
 | `JoggingGizmoOrientation` | `.`, `/3d`, `/JoggingGizmo` | A part |
 | `JoggingGizmoOrientationProps` | `.`, `/3d`, `/JoggingGizmo` | The props of a part |
 | `JoggingGizmoProps` | `.`, `/3d`, `/JoggingGizmo` | The props of a part |
 | `JoggingJointSlider` | `.`, `/core`, `/JoggingJointSlider` | A part |
 | `JoggingJointSliderProps` | `.`, `/core`, `/JoggingJointSlider` | The props of a part |
-| `JoggingJointValueControl` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
-| `JoggingPanel` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
-| `JoggingPanelProps` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
-| `JoggingPanelTabId` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `JoggingJointValueControl` | `.`, `/core` | A part |
+| `JoggingPanel` | `.`, `/core` | A part |
+| `JoggingPanelProps` | `.`, `/core` | The props of a part |
+| `JoggingPanelTabId` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `JoggingRefusedError` | `.`, `/core`, `/session` | An error that a public member throws or rejects with |
 | `JoggingRefusedReason` | `.`, `/core`, `/session` | A type that a public member needs |
-| `JoggingStore` | `.`, `/core`, `/session` | A type that a public member needs |
-| `JoggingStoreOptions` | `.`, `/core`, `/session` | A type that a public member needs |
-| `JoggingStoreStorage` | `.`, `/core`, `/session` | A type that a public member needs |
+| `JoggingStore` | `.`, `/core` | A type that a public member needs |
 | `JogHandle` | `.`, `/core`, `/3d`, `/JoggingButtons`, `/JoggingGizmo`, `/RobotControlPanel` | A type that a public member needs |
 | `JogMotion` | `.`, `/3d`, `/RobotControlPanel` | A type that a public member needs |
 | `JOINT_REST_SUFFIX` | `.`, `/3d` | Names a joint's rest frame in a drawn robot, for an app that reads the drawn chain |
@@ -104,7 +102,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `JointLimitGizmo` | `.`, `/3d` | A part |
 | `JointLimitGizmoProps` | `.`, `/3d` | The props of a part |
 | `jointsToText` | `.`, `/core`, `/session` | Joints as the text that Move to reads |
-| `jointValuesEqual` | `.`, `/core`, `/session` | Deprecated: kept for apps that use it, removed in the next major version |
+| `jointValuesEqual` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `LabelledTerm` | `/search` | A type that a public member needs |
 | `LanguageCode` | `/search` | A type that a public member needs |
 | `LanguageText` | `/search` | A type that a public member needs |
@@ -124,13 +122,13 @@ Every name that the library exports, the entry points that export it, and why it
 | `LocalSearchItems` | `/search` | A type that a public member needs |
 | `manufacturerLabel` | `/search` | The manufacturer of a robot controller as NovaDeck shows it, for an app that lists controllers |
 | `matchSearch` | `/search` | How well a search finds an item, for an app that searches its own items |
-| `MotionGroupOption` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `MotionGroupOption` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `MotionGroupVisualizer` | `.`, `/3d` | A part |
 | `MotionGroupVisualizerExact` | `.`, `/3d` | A part |
 | `MotionGroupVisualizerProps` | `.`, `/3d` | The props of a part |
 | `MotionStateReadout` | `.`, `/core`, `/session` | A type that a public member needs |
-| `MotionStreamConnection` | `.`, `/core`, `/session` | A type that a public member needs |
-| `MotionStreamConnectionOptions` | `.`, `/core`, `/session` | A type that a public member needs |
+| `MotionStreamConnection` | `.`, `/core` | A type that a public member needs |
+| `MotionStreamConnectionOptions` | `.`, `/core` | A type that a public member needs |
 | `natsControllerStateSource` | `/nats` | The live controller state over NATS, as the `stateSource` of `loadRobotSession` |
 | `NatsControllerStateSourceOptions` | `/nats` | A type that a public member needs |
 | `natsUrlOf` | `/nats` | The NATS address of an instance, for `natsControllerStateSource` |
@@ -167,7 +165,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `PlannedTrajectory` | `.`, `/core`, `/session` | A type that a public member needs |
 | `PlanTrajectoryResult` | `.`, `/core`, `/session` | A type that a public member needs |
 | `Pose3` | `.`, `/3d` | Pose math on three.js objects, for an app with a 3D view |
-| `poseEqual` | `.`, `/core`, `/session` | Deprecated: kept for apps that use it, removed in the next major version |
+| `poseEqual` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `poseToText` | `.`, `/core`, `/session` | A pose as the text that Move to reads and the pose bar copies |
 | `PresetEnvironment` | `.`, `/3d` | A part |
 | `readRecentSearches` | `/search` | The last searches in this browser, for an app with a search UI of its own |
@@ -209,6 +207,10 @@ Every name that the library exports, the entry points that export it, and why it
 | `RobotHeaderActivation` | `.`, `/core`, `/RobotHeader` | A type that a public member needs |
 | `RobotHeaderActivationState` | `.`, `/core`, `/RobotHeader` | A type that a public member needs |
 | `RobotHeaderProps` | `.`, `/core`, `/RobotHeader` | The props of a part |
+| `RobotJogger` | `.`, `/core`, `/session` | A type that a public member needs |
+| `RobotJoggerOptions` | `.`, `/core`, `/session` | A type that a public member needs |
+| `RobotJogging` | `.`, `/core`, `/session` | A type that a public member needs |
+| `RobotJoggingStorage` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotLiveState` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotLoadProgress` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotLoadStep` | `.`, `/core`, `/session` | A type that a public member needs |
@@ -217,11 +219,13 @@ Every name that the library exports, the entry points that export it, and why it
 | `RobotLoadStepStatus` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotModeChangeError` | `.`, `/core`, `/session` | An error that a public member throws or rejects with |
 | `RobotModelSource` | `.`, `/3d` | A type that a public member needs |
-| `RobotMotionGroupProps` | `.`, `/3d` | The props of a part |
+| `RobotMotionStream` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotNotMoveableReason` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotPose` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotProps` | `.`, `/3d` | The props of a part |
 | `RobotSafety` | `.`, `/core`, `/session` | A type that a public member needs |
+| `RobotSafetyBar` | `.`, `/core`, `/RobotHeader` | A part |
+| `RobotSafetyBarProps` | `.`, `/core`, `/RobotHeader` | The props of a part |
 | `RobotScene` | `.`, `/3d`, `/RobotScene` | A part |
 | `RobotSceneProps` | `.`, `/3d`, `/RobotScene` | The props of a part |
 | `RobotSceneView` | `.`, `/3d`, `/RobotScene` | A part |
@@ -233,11 +237,10 @@ Every name that the library exports, the entry points that export it, and why it
 | `RobotSessionLoadState` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotSessionOptions` | `.`, `/core`, `/session` | A type that a public member needs |
 | `RobotTargetPose` | `.`, `/core`, `/session` | A type that a public member needs |
-| `RobotTcpLike` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `RobotTcpLike` | `.`, `/core` | A type that a public member needs |
 | `RobotView` | `.`, `/3d`, `/RobotView` | A part |
 | `RobotViewProps` | `.`, `/3d`, `/RobotView` | The props of a part |
-| `SafetyBar` | `.`, `/core`, `/RobotHeader`, `/SafetyBar` | A part |
-| `SafetyBarOfSessionProps` | `.`, `/core`, `/RobotHeader`, `/SafetyBar` | The props of a part |
+| `SafetyBar` | `.`, `/core`, `/SafetyBar` | A part |
 | `SafetyBarProps` | `.`, `/core`, `/RobotHeader`, `/SafetyBar` | The props of a part |
 | `SafetyZonesRenderer` | `.`, `/3d` | A part |
 | `SafetyZonesRendererProps` | `.`, `/3d` | The props of a part |
@@ -280,7 +283,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `SupportedRobot` | `.`, `/3d` | A part |
 | `SupportedRobotExact` | `.`, `/3d` | A part |
 | `SupportedRobotProps` | `.`, `/3d` | The props of a part |
-| `tcpMotionEqual` | `.`, `/core`, `/session` | Deprecated: kept for apps that use it, removed in the next major version |
+| `tcpMotionEqual` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `TcpReferencedPose` | `.`, `/core`, `/session` | A type that a public member needs |
 | `textIn` | `/search` | The text of a search index in a language, for an app that shows the entries itself |
 | `TextRange` | `/search` | A type that a public member needs |
@@ -290,7 +293,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `TrajectoryState` | `.`, `/core`, `/session` | A type that a public member needs |
 | `TrajectoryTarget` | `.`, `/core`, `/session` | A type that a public member needs |
 | `transformPoseToCoordinateSystem` | `.`, `/core`, `/session` | A pose in another coordinate system, on plain numbers |
-| `unwrapRotationVector` | `.`, `/core`, `/session` | Deprecated: kept for apps that use it, removed in the next major version |
+| `unwrapRotationVector` | `.`, `/core` | Of the older parts (JoggingPanel, ConnectedMotionGroup, ...): stays public as it is, for apps that use it |
 | `useInterpolation` | `.`, `/core` | Smooths a stream of joint values for a 3D view of the app's own |
 | `useNovaApps` | `/search` | The apps that the user may open, for the app menu of `NovaHeader` and for `NovaSearchField` |
 | `useNovaSearch` | `/search` | The system search without its field, for an app with a search UI of its own |
@@ -299,8 +302,8 @@ Every name that the library exports, the entry points that export it, and why it
 | `useSmoothedMotionState` | `.`, `/core`, `/3d` | Smooths a motion state for the `*Exact` parts, which draw it as given |
 | `ValueInterpolator` | `.`, `/core`, `/3d` | A type that a public member needs |
 | `Vector3Simple` | `.`, `/core`, `/session` | A type that a public member needs |
-| `VelocitySlider` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
-| `VelocitySliderLabel` | `.`, `/core` | Deprecated: kept for apps that use it, removed in the next major version |
+| `VelocitySlider` | `.`, `/core` | A part |
+| `VelocitySliderLabel` | `.`, `/core` | A part |
 | `WebGLUnavailableContext` | `.`, `/3d`, `/JoggingGizmo`, `/RobotView` | A type that a public member needs |
 | `wordsOfAllLanguages` | `/search` | The keywords of an entry in every language, for an app with a search of its own |
 | `WORKSPACES_APP` | `/search` | Workspaces as a NOVA app, for an app that builds its own app list or links to it |
