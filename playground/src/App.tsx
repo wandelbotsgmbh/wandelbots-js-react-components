@@ -15,7 +15,18 @@ import { readLocation, writeLocation } from "./url"
 const configuredInstance = playgroundInstance()
 
 export function App() {
-  if (!configuredInstance) return <NoInstanceScreen />
+  if (!configuredInstance) {
+    // A page without a robot session works without an instance too
+    const page = pageById(readLocation().page)
+    if ("StandaloneComponent" in page) {
+      return (
+        <Box sx={{ position: "relative", height: "100%" }}>
+          <page.StandaloneComponent />
+        </Box>
+      )
+    }
+    return <NoInstanceScreen />
+  }
   return <Playground instance={configuredInstance} />
 }
 
@@ -38,6 +49,9 @@ function Playground({ instance }: { instance: PlaygroundInstance }) {
   }, [page])
 
   function renderContent() {
+    if ("StandaloneComponent" in page) {
+      return <page.StandaloneComponent instance={instance} />
+    }
     if (!motionGroupIds.value) {
       return (
         <LoadingCover
