@@ -166,5 +166,8 @@
   "Search.Loading.lb": "Suche läuft …",
   "Search.NoResults.lb": "Keine Ergebnisse für „{{query}}“",
   "Search.Recent.lb": "Letzte Suche",
-  "Search.ShowAll.bt": "Alle {{count}} anzeigen"
+  "Search.ShowAll.bt": "Alle {{count}} anzeigen",
+  "CellFrames.NovaWorld.lb": "In nova_world, für alle Bewegungsgruppen gleich",
+  "CellFrames.MotionGroupWorld.lb": "In der Welt von {{name}}",
+  "CellFrames.OutOfReach.lb": "Nicht erreichbar"
 }
