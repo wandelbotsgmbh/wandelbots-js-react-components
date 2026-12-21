@@ -13,6 +13,7 @@ import { BuildingBlocksPage } from "./BuildingBlocksPage"
 import { CellFramesPage } from "./CellFramesPage"
 import { GhostsPage } from "./GhostsPage"
 import { JoggingPage } from "./JoggingPage"
+import { LiveCellPage } from "./LiveCellPage"
 import { JointLimitsPage } from "./JointLimitsPage"
 import { LayoutsPage } from "./LayoutsPage"
 import { ModelsPage } from "./ModelsPage"
@@ -94,6 +95,12 @@ export const PAGES = [
     name: "Motion groups in one cell",
     icon: <Robot />,
     StandaloneComponent: CellFramesPage,
+  },
+  {
+    id: "live-cell",
+    name: "Live cell: all motion groups",
+    icon: <SpaceDashboardFilled />,
+    StandaloneComponent: LiveCellPage,
   },
   {
     id: "search",

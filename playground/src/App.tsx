@@ -37,8 +37,13 @@ function Playground({ instance }: { instance: PlaygroundInstance }) {
   )
   // The motion group of the URL, else the first of the cell
   const motionGroupId = location.motionGroup ?? motionGroupIds.value?.[0]
-  const session = useLoadedSession(instance, motionGroupId)
   const page = pageById(location.page)
+  // A page without a robot session opens none, also not for the top bar:
+  // a session opens the controller's trajectory stream
+  const session = useLoadedSession(
+    instance,
+    "StandaloneComponent" in page ? undefined : motionGroupId,
+  )
 
   useEffect(() => {
     writeLocation({ page: location.page, motionGroup: motionGroupId })
