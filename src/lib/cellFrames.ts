@@ -83,3 +83,61 @@ export function poseInDhStart(
 ): PlainPose {
   return composePoses(invertPose(frames.dhStart), poseInNovaWorld)
 }
+
+// What a controller publishes, after wbr !2484: its coordinate systems are
+// relative to its world ("", the controller's default world), and list
+// nova_world (S⁻¹ for its first motion group, e.g. [0, 0, -450]),
+// motion_group_world (identity) and motion_group_base. The description's
+// mounting is the raw controller mounting M: motion_group_world → DH start.
+// All controllers of a cell list the same nova_world: the frame the scene
+// is drawn in.
+
+/**
+ * The pose of a controller's world in nova_world: the inverse of the
+ * nova_world that the controller lists. No rotation and no offset for a
+ * controller that lists none (wbr before !2484).
+ */
+export function controllerWorldOf(
+  novaWorldInControllerWorld?: PlainPose | null,
+): PlainPose {
+  return novaWorldInControllerWorld
+    ? invertPose(novaWorldInControllerWorld)
+    : NO_OFFSET
+}
+
+/** What {@link liveCellFramesOf} needs of a motion group, as published */
+export type PublishedMotionGroup = {
+  /** The controller's world in nova_world, see {@link controllerWorldOf} */
+  controllerWorld: PlainPose
+  /** The description's mounting M: motion_group_world → DH start */
+  mounting: PlainPose
+  /** The kinematic model's `kinematic_chain_offset` O; none if left out */
+  chainOffset?: PlainPose
+  /**
+   * The coordinate system motion_group_world in the controller's world;
+   * identity if left out
+   */
+  motionGroupWorld?: PlainPose
+}
+
+/**
+ * The frames of a motion group in nova_world, from what its controller
+ * publishes: motion_group_world = W · G (W the controller's world, G its
+ * motion_group_world), DH start = W · G · M, base plate = W · G · M · O⁻¹.
+ * For the first motion group of a controller (nova_world listed as S⁻¹),
+ * these are the frames of {@link cellFramesOf}, and the base plate is M.
+ */
+export function liveCellFramesOf({
+  controllerWorld,
+  mounting,
+  chainOffset = NO_OFFSET,
+  motionGroupWorld = NO_OFFSET,
+}: PublishedMotionGroup): CellFrames {
+  const world = composePoses(controllerWorld, motionGroupWorld)
+  const dhStart = composePoses(world, mounting)
+  return {
+    motionGroupWorld: world,
+    dhStart,
+    base: composePoses(dhStart, invertPose(chainOffset)),
+  }
+}

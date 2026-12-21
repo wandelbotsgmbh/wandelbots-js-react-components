@@ -1,12 +1,15 @@
 import { describe, expect, test } from "vitest"
 import {
   cellFramesOf,
+  controllerWorldOf,
+  liveCellFramesOf,
   poseInMotionGroupWorld,
   poseInNovaWorld,
 } from "./cellFrames"
 import {
   composePoses,
   invertPose,
+  multiplyQuaternions,
   type PlainPose,
   quaternionOfAxisAngle,
 } from "./poseMath"
@@ -136,5 +139,96 @@ describe("poseInMotionGroupWorld and poseInNovaWorld", () => {
       frames,
     )
     expectPose(throughChain, fromController)
+  })
+})
+
+describe("liveCellFramesOf", () => {
+  const novaWorldOfFanuc: PlainPose = {
+    position: [0, 0, -450],
+    quaternion: NO_ROTATION,
+  }
+
+  test("places the FANUC of the virtual controller as it publishes itself", () => {
+    // nova_world [0, 0, -450] in its world, mounting at the origin
+    const frames = liveCellFramesOf({
+      controllerWorld: controllerWorldOf(novaWorldOfFanuc),
+      mounting: { position: [0, 0, 0], quaternion: NO_ROTATION },
+      chainOffset: FANUC_CHAIN_OFFSET,
+    })
+    expectPose(frames.motionGroupWorld, {
+      position: [0, 0, 450],
+      quaternion: NO_ROTATION,
+    })
+    expectPose(frames.dhStart, {
+      position: [0, 0, 450],
+      quaternion: NO_ROTATION,
+    })
+    // The base plate on the floor of nova_world
+    expectPose(frames.base, {
+      position: [0, 0, 0],
+      quaternion: NO_ROTATION,
+    })
+  })
+
+  test("gives the frames of cellFramesOf when the controller lists nova_world as S⁻¹", () => {
+    const mounting: PlainPose = {
+      position: [500, -200, 1400],
+      quaternion: multiplyQuaternions(
+        quaternionOfAxisAngle([0, 0, 1], Math.PI),
+        quaternionOfAxisAngle([1, 0, 0], Math.PI),
+      ),
+    }
+    const expected = cellFramesOf(mounting, FANUC_CHAIN_OFFSET)
+    const frames = liveCellFramesOf({
+      controllerWorld: controllerWorldOf(invertPose(expected.motionGroupWorld)),
+      mounting,
+      chainOffset: FANUC_CHAIN_OFFSET,
+    })
+    expectPose(frames.motionGroupWorld, expected.motionGroupWorld)
+    expectPose(frames.dhStart, expected.dhStart)
+    expectPose(frames.base, mounting)
+  })
+
+  test("takes a controller without nova_world (wbr before !2484) as nova_world", () => {
+    const mounting: PlainPose = {
+      position: [100, 200, 0],
+      quaternion: quaternionOfAxisAngle([0, 0, 1], 0.5),
+    }
+    const frames = liveCellFramesOf({
+      controllerWorld: controllerWorldOf(undefined),
+      mounting,
+    })
+    expectPose(frames.motionGroupWorld, {
+      position: [0, 0, 0],
+      quaternion: NO_ROTATION,
+    })
+    expectPose(frames.dhStart, mounting)
+    expectPose(frames.base, mounting)
+  })
+
+  test("a second motion group of a controller sits at W · M · O⁻¹", () => {
+    // Its controller lists nova_world for its first motion group (FANUC)
+    const controllerWorld = controllerWorldOf(novaWorldOfFanuc)
+    const mounting: PlainPose = {
+      position: [1000, 0, 0],
+      quaternion: quaternionOfAxisAngle([0, 0, 1], Math.PI / 2),
+    }
+    const staubliOffset: PlainPose = {
+      position: [0, 0, 478],
+      quaternion: NO_ROTATION,
+    }
+    const frames = liveCellFramesOf({
+      controllerWorld,
+      mounting,
+      chainOffset: staubliOffset,
+    })
+    expectPose(frames.dhStart, {
+      position: [1000, 0, 450],
+      quaternion: mounting.quaternion,
+    })
+    expectPose(frames.base, {
+      position: [1000, 0, -28],
+      quaternion: mounting.quaternion,
+    })
   })
 })
