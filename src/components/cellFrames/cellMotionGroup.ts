@@ -1,5 +1,9 @@
-import type { Pose } from "@wandelbots/nova-js/v2"
-import { type CellFrames, cellFramesOf } from "../../lib/cellFrames"
+import type { MotionGroupState, Pose } from "@wandelbots/nova-js/v2"
+import {
+  type CellFrames,
+  cellFramesOf,
+  liveCellFramesOf,
+} from "../../lib/cellFrames"
 import {
   type PlainPose,
   poseOf,
@@ -30,17 +34,35 @@ export type CellMotionGroup = {
    * vector)
    */
   mounting: Pose
-  /** The joint positions to show, in rad */
-  joints: number[]
+  /**
+   * The pose of the controller's world in nova_world (the inverse of the
+   * nova_world it lists). Without it, the controller's world is taken as
+   * S = M · O · M⁻¹, as for the first motion group of a controller.
+   */
+  controllerWorld?: Pose
+  /** The joint positions to show, in rad; see also `motionState` */
+  joints?: number[]
+  /**
+   * The motion state to show instead of `joints`, e.g. a robot session's
+   * live state: the robot follows its changes in place
+   */
+  motionState?: MotionGroupState
+  /** Joints drawn as a ghost of the robot, e.g. for a target; none if left out */
+  ghostJoints?: number[] | null
 }
 
 /** The frames of a motion group in nova_world (mm) */
 export function framesOfMotionGroup(motionGroup: CellMotionGroup): CellFrames {
   const offset = motionGroup.robot.kinematicChainOffset
-  return cellFramesOf(
-    poseOf(motionGroup.mounting),
-    offset ? poseOf(offset) : undefined,
-  )
+  const chainOffset = offset ? poseOf(offset) : undefined
+  if (motionGroup.controllerWorld) {
+    return liveCellFramesOf({
+      controllerWorld: poseOf(motionGroup.controllerWorld),
+      mounting: poseOf(motionGroup.mounting),
+      chainOffset,
+    })
+  }
+  return cellFramesOf(poseOf(motionGroup.mounting), chainOffset)
 }
 
 /** A pose in mm as a pose in m, for the 3D view */

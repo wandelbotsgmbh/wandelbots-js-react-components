@@ -1,3 +1,4 @@
+import { useTheme } from "@mui/material/styles"
 import { Line } from "@react-three/drei"
 import { useThree } from "@react-three/fiber"
 import { type ReactNode, useEffect, useMemo } from "react"
@@ -31,6 +32,27 @@ export type FrameLabelStyle = {
   background: string
   /** The colour of the bar on the label's left; none if left out */
   accent?: string
+}
+
+/**
+ * The styles of the frames' names from the theme: a plain one and a bold one
+ * (for nova_world and a target). Made again only for another theme: a new
+ * style draws the names again.
+ */
+export function useFrameLabelStyles(): {
+  plain: FrameLabelStyle
+  strong: FrameLabelStyle
+} {
+  const theme = useTheme()
+  return useMemo(() => {
+    const plain: FrameLabelStyle = {
+      fontFamily: theme.typography.fontFamily ?? "sans-serif",
+      fontSize: 11,
+      color: theme.palette.text.primary,
+      background: theme.palette.background.paper,
+    }
+    return { plain, strong: { ...plain, fontWeight: 600 } }
+  }, [theme])
 }
 
 /** Props of {@link FrameTriad} */

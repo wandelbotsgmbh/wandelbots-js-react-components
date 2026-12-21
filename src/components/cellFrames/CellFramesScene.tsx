@@ -1,7 +1,7 @@
 import { useTheme } from "@mui/material/styles"
 import { Line, PivotControls } from "@react-three/drei"
 import type { MotionGroupState, Pose } from "@wandelbots/nova-js/v2"
-import { useMemo } from "react"
+import { type ReactNode, useMemo } from "react"
 import { DoubleSide, Matrix4, Quaternion, Vector3 } from "three"
 import type { CellFrames } from "../../lib/cellFrames"
 import { type PlainPose, poseOf } from "../../lib/poseMath"
@@ -18,6 +18,7 @@ import {
   type FrameLabelStyle,
   FrameTriad,
   OVERLAY_RENDER_ORDER,
+  useFrameLabelStyles,
 } from "./FrameTriad"
 
 /** Props of {@link CellFramesScene} */
@@ -38,6 +39,8 @@ export type CellFramesSceneProps = {
   showLabels?: boolean
   /** Gives the URL of a robot's model file; see `RobotSceneView` */
   getModel?: RobotSceneViewProps["getModel"]
+  /** The app's own parts of the scene, in nova_world (m) */
+  children?: ReactNode
 }
 
 const NOVA_WORLD: PlainPose = {
@@ -64,23 +67,11 @@ export function CellFramesScene({
   showChains = true,
   showLabels = true,
   getModel,
+  children,
 }: CellFramesSceneProps) {
   const theme = useTheme()
   const neutral = theme.palette.text.primary
-  // Made again only for another theme: a new style draws the names again
-  const labelStyle = useMemo<FrameLabelStyle>(
-    () => ({
-      fontFamily: theme.typography.fontFamily ?? "sans-serif",
-      fontSize: 11,
-      color: theme.palette.text.primary,
-      background: theme.palette.background.paper,
-    }),
-    [theme],
-  )
-  const strongLabelStyle = useMemo<FrameLabelStyle>(
-    () => ({ ...labelStyle, fontWeight: 600 }),
-    [labelStyle],
-  )
+  const { plain: labelStyle, strong: strongLabelStyle } = useFrameLabelStyles()
   const labelLines = useMemo(() => labelLinesOf(motionGroups), [motionGroups])
 
   return (
@@ -114,6 +105,8 @@ export function CellFramesScene({
           labelStyle={showLabels ? strongLabelStyle : undefined}
         />
       )}
+
+      {children}
     </>
   )
 }
@@ -172,7 +165,7 @@ function CellMotionGroupFrames({
   labelStyle?: FrameLabelStyle
   getModel?: RobotSceneViewProps["getModel"]
 }) {
-  const { color, name, joints } = motionGroup
+  const { color, name, joints, motionState: liveState } = motionGroup
   const frames = useMemo(() => {
     const inMm: CellFrames = framesOfMotionGroup(motionGroup)
     return {
@@ -182,19 +175,20 @@ function CellMotionGroupFrames({
     }
   }, [motionGroup])
 
-  const motionState = useMemo<MotionGroupState>(
+  const ownState = useMemo<MotionGroupState>(
     () => ({
       timestamp: "",
       sequence_number: 0,
       motion_group: motionGroup.id,
       controller: "",
-      joint_position: joints,
+      joint_position: joints ?? [],
       joint_limit_reached: { limit_reached: [] },
       standstill: true,
       description_revision: 0,
     }),
     [motionGroup.id, joints],
   )
+  const motionState = liveState ?? ownState
 
   const { x, y, z, w } = frames.base.quaternion
   const label = (frame: string) =>
@@ -215,6 +209,7 @@ function CellMotionGroupFrames({
         }}
         getModel={getModel}
         lighting={lighting}
+        plannedJoints={motionGroup.ghostJoints}
       />
 
       <FrameTriad
