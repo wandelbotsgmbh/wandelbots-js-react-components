@@ -8,21 +8,23 @@ import { AdornedSelect } from "@wandelbots/mui"
 import { memo, useId } from "react"
 import { useTranslation } from "react-i18next"
 import { PanelSelect } from "../robotControl/PanelSelect"
-import type { OrientationFormat } from "./CurrentPoseBar"
 import {
   EULER_CONVENTIONS,
   type EulerConvention,
   parseEulerConvention,
 } from "./orientation"
+import type { OrientationFormat } from "./orientationFormat"
 
 type OrientationFormatPopoverProps = {
-  /** The bar: the popover opens above it */
+  /** The popover opens above it: the bar, or the button of Move to */
   anchor: HTMLElement | null
   /**
-   * Where along the bar it opens, in px from the bar's left: at the button
-   * that opens it
+   * Where along the anchor it opens, in px from the anchor's left: at the
+   * button that opens it
    */
   left: number
+  /** The space between the anchor and the popover, in px */
+  gap: number
   open: boolean
   onClose: () => void
   format: OrientationFormat
@@ -92,17 +94,18 @@ function EulerConventionSelect({
 }
 
 /**
- * Orientation format: how the bar shows the orientation. The angle unit is
- * for a rotation vector and Euler angles; the convention for Euler angles.
- * It renders again only when it opens, closes or shows another format: an
- * open menu measures its place on every render, and the bar renders on every
- * render of the app.
+ * Orientation format: how the bar and Move to show the orientation. The
+ * angle unit is for a rotation vector and Euler angles; the convention for
+ * Euler angles. It renders again only when it opens, closes or shows another
+ * format: an open menu measures its place on every render, and the bar
+ * renders on every render of the app.
  */
 export const OrientationFormatPopover = memo(
   OrientationFormatPopoverContent,
   (a, b) =>
     a.anchor === b.anchor &&
     a.left === b.left &&
+    a.gap === b.gap &&
     a.open === b.open &&
     a.onClose === b.onClose &&
     a.onChange === b.onChange &&
@@ -114,6 +117,7 @@ export const OrientationFormatPopover = memo(
 function OrientationFormatPopoverContent({
   anchor,
   left,
+  gap,
   open,
   onClose,
   format,
@@ -129,7 +133,7 @@ function OrientationFormatPopoverContent({
       open={open}
       anchorEl={anchor}
       onClose={onClose}
-      anchorOrigin={{ vertical: "top", horizontal: left }}
+      anchorOrigin={{ vertical: -gap, horizontal: left }}
       transformOrigin={{ vertical: "bottom", horizontal: "left" }}
       slotProps={{
         paper: {

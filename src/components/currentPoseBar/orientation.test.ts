@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   EULER_CONVENTIONS,
   type EulerConvention,
+  eulerToQuaternion,
   quaternionToEuler,
   rotationVectorToQuaternion,
 } from "./orientation"
@@ -75,6 +76,19 @@ describe("rotationVectorToQuaternion", () => {
 
   it("gives no turn for a zero vector", () => {
     expect(rotationVectorToQuaternion([0, 0, 0])).toEqual([0, 0, 0, 1])
+  })
+})
+
+describe("eulerToQuaternion", () => {
+  it.each(
+    EULER_CONVENTIONS,
+  )("gives the rotation of the angles: %s", (convention) => {
+    for (const angles of ROTATIONS) {
+      const [x, y, z, w] = eulerToQuaternion(angles, convention)
+      expect(
+        sameRotation(new Quaternion(x, y, z, w), fromEuler(angles, convention)),
+      ).toBe(true)
+    }
   })
 })
 

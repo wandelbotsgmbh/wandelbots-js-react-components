@@ -1,17 +1,9 @@
 import type { RobotControlPose } from "../robotControl/robotControlTypes"
-import type { OrientationFormat } from "./CurrentPoseBar"
+import { parseEulerConvention } from "./orientation"
 import {
-  parseEulerConvention,
-  quaternionToEuler,
-  rotationVectorToQuaternion,
-} from "./orientation"
-
-/** Rotation vector in rad, Figma's default; Euler angles as Figma's, extrinsic XYZ */
-export const DEFAULT_ORIENTATION_FORMAT: OrientationFormat = {
-  type: "rotationVector",
-  angleUnit: "rad",
-  eulerConvention: "EULER_ANGLES_EXTRINSIC_XYZ",
-}
+  type OrientationFormat,
+  orientationInFormat,
+} from "./orientationFormat"
 
 /** One value of the bar, e.g. "X" and "-328.2" */
 export type PoseValue = {
@@ -24,12 +16,6 @@ export type PoseValue = {
 function fixed(value: number, digits: number): string {
   const text = value.toFixed(digits)
   return Number(text) === 0 ? (0).toFixed(digits) : text
-}
-
-function angle(radians: number, unit: OrientationFormat["angleUnit"]) {
-  return unit === "deg"
-    ? `${fixed((radians * 180) / Math.PI, 1)}°`
-    : `${fixed(radians, 3)} rad`
 }
 
 function orientationLabels(format: OrientationFormat): string[] {
@@ -50,17 +36,13 @@ function orientationValues(
   rotationVector: [number, number, number],
   format: OrientationFormat,
 ): string[] {
-  switch (format.type) {
-    case "quaternion":
-      return rotationVectorToQuaternion(rotationVector).map((v) => fixed(v, 3))
-    case "eulerAngles":
-      return quaternionToEuler(
-        rotationVectorToQuaternion(rotationVector),
-        format.eulerConvention,
-      ).map((v) => angle(v, format.angleUnit))
-    default:
-      return rotationVector.map((v) => angle(v, format.angleUnit))
-  }
+  return orientationInFormat(rotationVector, format).map((v) =>
+    format.type === "quaternion"
+      ? fixed(v, 3)
+      : format.angleUnit === "deg"
+        ? `${fixed(v, 1)}°`
+        : `${fixed(v, 3)} rad`,
+  )
 }
 
 /**

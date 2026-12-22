@@ -14,6 +14,7 @@ import { JointTypeEnum } from '@wandelbots/nova-js/v2';
 import { KinematicModel } from '@wandelbots/nova-js/v2';
 import { MotionGroupDescription } from '@wandelbots/nova-js/v2';
 import { MotionGroupState } from '@wandelbots/nova-js/v2';
+import type { OrientationType as OrientationType_2 } from '@wandelbots/nova-js/v2';
 import { Pose } from '@wandelbots/nova-js/v2';
 import { RobotControllerConfiguration } from '@wandelbots/nova-js/v2';
 import { RobotControllerState } from '@wandelbots/nova-js/v2';
@@ -68,6 +69,9 @@ export function deriveSelectedTcpPose(input: {
     tcpOffsetsById: MotionGroupDescription["tcps"];
     coordinateSystems: CoordinateSystem[];
 }): TcpReferencedPose;
+
+// @public
+export type EulerConvention = Extract<OrientationType_2, `EULER_ANGLES_${string}`>;
 
 // @public
 export type IncrementalCartesianMotionRequest = {
@@ -143,6 +147,13 @@ export type NovaConnection = string | {
 };
 
 // @public
+export type OrientationFormat = {
+    type: "rotationVector" | "eulerAngles" | "quaternion";
+    angleUnit: "rad" | "deg";
+    eulerConvention: EulerConvention;
+};
+
+// @public
 export function planErrorTranslationKey(errorFeedbackName: string): string;
 
 // @public
@@ -163,9 +174,10 @@ export type PlanTrajectoryResult = {
 export function poseToText(pose: {
     position?: readonly number[];
     orientation?: readonly number[];
-}, precision?: {
+}, options?: {
     positionPrecision?: number;
     rotationPrecision?: number;
+    format?: OrientationFormat;
 }): string;
 
 // @public
@@ -378,6 +390,7 @@ export class RobotJogging {
     // (undocumented)
     readonly motionGroupDescription: MotionGroupDescription;
     onBeforeActivate: (() => void | Promise<void>) | null;
+    orientationFormat: OrientationFormat;
     requestTcpChange(tcpId: string): Promise<void>;
     rotationVelocityDegPerSec: number;
     get rotationVelocityRadsPerSec(): number;
@@ -396,6 +409,7 @@ export class RobotJogging {
     setLastJogError(message: string | null): void;
     setMoveRelativeToCoordSystem(coordSystemId: string): void;
     setMoveRelativeToSelectedTcp(): void;
+    setOrientationFormat(format: OrientationFormat): void;
     // (undocumented)
     setSelectedCartesianMotionType(type: RobotJogMotion): void;
     // (undocumented)

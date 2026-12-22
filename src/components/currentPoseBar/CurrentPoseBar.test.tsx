@@ -199,19 +199,26 @@ describe("CurrentPoseBar", () => {
     expect(values()).toHaveTextContent("Rx-2.303 rad")
   })
 
-  it("copies the pose as Move to reads it, in any format", async () => {
+  it("copies the pose in the format it shows, as Move to reads it", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText },
       configurable: true,
     })
-    setup({ orientationFormat: QUATERNION })
+    setup()
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }))
-    expect(writeText).toHaveBeenCalledWith(
+    expect(writeText).toHaveBeenLastCalledWith(
       "(-328.2, -607.5, 339.2, -2.303, -2.492, -2.181)",
     )
     expect(await screen.findByText("Pose copied")).toBeVisible()
+
+    openOrientationFormat()
+    choose("Format", "Quaternion")
+    fireEvent.click(screen.getByRole("button", { name: "Copy", hidden: true }))
+    expect(writeText).toHaveBeenLastCalledWith(
+      "(-328.2, -607.5, 339.2, -0.5151, -0.5574, -0.4878, -0.4314)",
+    )
   })
 
   it("shows dashes and copies nothing while the pose is unknown", () => {

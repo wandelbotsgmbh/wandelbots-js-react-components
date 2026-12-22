@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react"
 import { runInAction } from "mobx"
 import { describe, expect, it, onTestFinished } from "vitest"
 import { makeHarness } from "../../lib/robotSession/__fixtures__/robotSessionHarness"
+import { useRobotControlProps } from "../robotControl/useRobotControlProps"
 import { useCurrentPoseProps } from "./useCurrentPoseProps"
 
 // RobotPad's wiring of CurrentPoseBar to its stores, as the library's
@@ -53,6 +54,27 @@ describe("useCurrentPoseProps", () => {
     expect(store.selectedCoordSystemId).toBe(panelFrame)
     // The table's frame is 100 mm along the world's X
     expect(result.current.getCurrentPose()?.position[0]).toBeCloseTo(300)
+  })
+
+  it("shows the session's orientation format, one with the panel's", async () => {
+    const session = await loadSession()
+    const bar = renderHook(() => useCurrentPoseProps(session))
+    const panel = renderHook(() => useRobotControlProps(session, {}))
+    expect(bar.result.current.orientationFormat?.type).toBe("rotationVector")
+
+    const degrees = {
+      type: "eulerAngles",
+      angleUnit: "deg",
+      eulerConvention: "EULER_ANGLES_INTRINSIC_ZYX",
+    } as const
+    act(() => panel.result.current.onOrientationFormatChange?.(degrees))
+    bar.rerender()
+    expect(bar.result.current.orientationFormat).toEqual(degrees)
+
+    const quaternion = { ...degrees, type: "quaternion" } as const
+    act(() => bar.result.current.onOrientationFormatChange?.(quaternion))
+    panel.rerender()
+    expect(panel.result.current.orientationFormat).toEqual(quaternion)
   })
 
   it("falls back to the panel's frame when the robot has no such one", async () => {

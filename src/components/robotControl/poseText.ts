@@ -1,10 +1,18 @@
 /**
  * A pose as typed and copied: "(x, y, z, rx, ry, rz)", position in mm and
- * orientation as a rotation vector in rad; joints as "[j1, j2, …]" in rad
- * (mm for a linear axis). The same format and rules as robot-pad's typed
- * target pose, so a pose copied in one app reads the same in the other.
+ * orientation as a rotation vector in rad, or in the format the user chose
+ * (a quaternion: "(x, y, z, qx, qy, qz, qw)"); joints as "[j1, j2, …]" in
+ * rad (mm for a linear axis). The same rules as robot-pad's typed target
+ * pose, so a pose copied in one app reads the same in the other. The text
+ * does not say its format: who reads it needs the one it was written in.
  */
 
+import {
+  DEFAULT_ORIENTATION_FORMAT,
+  type OrientationFormat,
+  orientationFromFormat,
+  orientationInFormat,
+} from "../currentPoseBar/orientationFormat"
 import type { RobotControlPose, RobotControlTarget } from "./robotControlTypes"
 
 /**
@@ -18,23 +26,33 @@ const round = (value: number, digits: number) =>
   Number.parseFloat(value.toFixed(digits))
 
 /**
- * A pose as text: position to 0.1 mm, orientation to 0.0001 rad unless asked
- * otherwise. A value that a NOVA pose leaves out is 0.
+ * A pose as text: position to 0.1 mm, orientation to 0.0001 rad (0.01° in
+ * degrees) unless asked otherwise. The orientation is a rotation vector in
+ * rad, or in `format`, e.g. the session's (`jogging.orientationFormat`), in
+ * which Move to reads it. A value that a NOVA pose leaves out is 0.
  */
 export function poseToText(
   pose: {
     position?: readonly number[]
     orientation?: readonly number[]
   },
-  precision: { positionPrecision?: number; rotationPrecision?: number } = {},
+  options: {
+    positionPrecision?: number
+    rotationPrecision?: number
+    format?: OrientationFormat
+  } = {},
 ): string {
-  const positionDigits = precision.positionPrecision ?? 1
-  const rotationDigits = precision.rotationPrecision ?? 4
+  const format = options.format ?? DEFAULT_ORIENTATION_FORMAT
+  const inDegrees = format.type !== "quaternion" && format.angleUnit === "deg"
+  const positionDigits = options.positionPrecision ?? 1
+  const rotationDigits = options.rotationPrecision ?? (inDegrees ? 2 : 4)
   const three = (values: readonly number[] | undefined) =>
-    [0, 1, 2].map((index) => values?.[index] ?? 0)
+    [0, 1, 2].map((index) => values?.[index] ?? 0) as [number, number, number]
   return `(${[
     ...three(pose.position).map((v) => round(v, positionDigits)),
-    ...three(pose.orientation).map((v) => round(v, rotationDigits)),
+    ...orientationInFormat(three(pose.orientation), format).map((v) =>
+      round(v, rotationDigits),
+    ),
   ].join(", ")})`
 }
 
@@ -72,23 +90,22 @@ function parseNumberList(
 }
 
 /**
- * The pose in `text`, or null if it is not one: six comma-separated numbers,
- * optionally in parentheses. Anything else is rejected rather than guessed,
- * e.g. a forgotten comma, which would otherwise shift every value after it.
+ * The pose in `text`, or null if it is not one: six comma-separated numbers
+ * (seven with a quaternion), optionally in parentheses, the orientation in
+ * `format`. Anything else is rejected rather than guessed, e.g. a forgotten
+ * comma, which would otherwise shift every value after it.
  */
-export function parsePoseText(text: string): RobotControlPose | null {
+export function parsePoseText(
+  text: string,
+  format: OrientationFormat = DEFAULT_ORIENTATION_FORMAT,
+): RobotControlPose | null {
   const values = parseNumberList(text, "(", ")")
-  if (values?.length !== 6) return null
+  if (!values) return null
 
-  const [x, y, z, rx, ry, rz] = values as [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-  ]
-  return { position: [x, y, z], orientation: [rx, ry, rz] }
+  const orientation = orientationFromFormat(values.slice(3), format)
+  if (!orientation) return null
+  const [x, y, z] = values as [number, number, number]
+  return { position: [x, y, z], orientation }
 }
 
 /**
@@ -110,13 +127,18 @@ export function parseJointsText(
  * has joints (`jointCount`; null when they are not known, which takes none).
  * Numbers without brackets are what the field shows: a pose of the TCP, or
  * joint values for a robot that takes no TCP poses (`poses` is false), for
- * which a pose is no target either.
+ * which a pose is no target either. The orientation of a pose is in
+ * `format`; joint values have no format.
  */
 export function parseTargetText(
   text: string,
-  { poses, jointCount }: { poses: boolean; jointCount: number | null },
+  {
+    poses,
+    jointCount,
+    format,
+  }: { poses: boolean; jointCount: number | null; format?: OrientationFormat },
 ): RobotControlTarget | null {
-  if (poses && !text.trim().startsWith("[")) return parsePoseText(text)
+  if (poses && !text.trim().startsWith("[")) return parsePoseText(text, format)
   if (jointCount === null) return null
   const joints = parseJointsText(text, jointCount)
   return joints && { joints }

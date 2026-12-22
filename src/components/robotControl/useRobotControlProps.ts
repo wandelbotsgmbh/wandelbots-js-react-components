@@ -369,6 +369,8 @@ export function useRobotControlProps(
     onTabChange: changeTab,
     angleUnit: store.jointAngleUnit,
     onAngleUnitChange: (unit) => store.setJointAngleUnit(unit),
+    orientationFormat: store.orientationFormat,
+    onOrientationFormatChange: (format) => store.setOrientationFormat(format),
     jogMode,
     onJogModeChange: (mode) =>
       store.setSelectedIncrementId(

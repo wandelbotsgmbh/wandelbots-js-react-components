@@ -1994,6 +1994,45 @@ describe("jogging settings", () => {
 
     expect(createStore({ storage }).jointAngleUnit).toBe("deg")
   })
+
+  it("keep the orientation format of a pose", () => {
+    const storage = memoryStorage()
+    const store = createStore({ storage })
+    expect(store.orientationFormat.type).toBe("rotationVector")
+    expect(store.orientationFormat.angleUnit).toBe("rad")
+
+    const format = {
+      type: "eulerAngles",
+      angleUnit: "deg",
+      eulerConvention: "EULER_ANGLES_INTRINSIC_ZYX",
+    } as const
+    store.setOrientationFormat(format)
+
+    expect(createStore({ storage }).orientationFormat).toEqual(format)
+  })
+
+  it.each([
+    { type: "axisAngle" },
+    { angleUnit: "grad" },
+    { eulerConvention: "EULER_ANGLES_EXTRINSIC_XXX" },
+  ])("ignore an orientation format they don't know: %o", (unknown) => {
+    const storage = memoryStorage({
+      joggingToolStore: JSON.stringify({
+        orientationFormat: {
+          type: "quaternion",
+          angleUnit: "deg",
+          eulerConvention: "EULER_ANGLES_INTRINSIC_ZYX",
+          ...unknown,
+        },
+      }),
+    })
+
+    expect(createStore({ storage }).orientationFormat).toEqual({
+      type: "rotationVector",
+      angleUnit: "rad",
+      eulerConvention: "EULER_ANGLES_EXTRINSIC_XYZ",
+    })
+  })
 })
 
 describe("the velocities the user chose", () => {

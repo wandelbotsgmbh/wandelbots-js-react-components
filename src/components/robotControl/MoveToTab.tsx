@@ -1,8 +1,11 @@
 import Button, { buttonClasses } from "@mui/material/Button"
 import Stack from "@mui/material/Stack"
 import Typography from "@mui/material/Typography"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { parseEulerConvention } from "../currentPoseBar/orientation"
+import { OrientationFormatButton } from "../currentPoseBar/OrientationFormatButton"
+import type { OrientationFormat } from "../currentPoseBar/orientationFormat"
 import { isAtJoints, isAtPose } from "./atPose"
 import { HoldToMoveButton } from "./HoldToMoveButton"
 import UseCurrentPoseIcon from "./icons/use-current-pose.svg"
@@ -12,6 +15,7 @@ import { jointsToText, parseTargetText, poseToText } from "./poseText"
 import type {
   RobotControlJointTarget,
   RobotControlMoveTo,
+  RobotControlPose,
   RobotControlSelect,
   RobotControlTarget,
   RobotControlVelocity,
@@ -28,6 +32,9 @@ type MoveToTabProps = {
   tcp?: RobotControlSelect
   /** The robot takes poses of the TCP: else it moves to joint values only */
   cartesian: boolean
+  /** How the field shows and reads the orientation of a pose */
+  orientationFormat: OrientationFormat
+  onOrientationFormatChange: (format: OrientationFormat) => void
   /** The joints are linear axes, in mm and mm/s */
   linear: boolean
   /** The velocity of a move to a pose of the TCP, in mm/s */
@@ -53,6 +60,29 @@ const isJointTarget = (
   target: RobotControlTarget,
 ): target is RobotControlJointTarget => "joints" in target
 
+/** The label of the field for a pose: what its numbers are, in which unit */
+function usePoseLabel({
+  type,
+  angleUnit,
+  eulerConvention,
+}: OrientationFormat): string {
+  const { t } = useTranslation()
+  const unit = angleUnit === "deg" ? "°" : "rad"
+  if (type === "quaternion") {
+    return t("RobotControl.MoveTo.Coordinates.Quaternion.lb")
+  }
+  if (type === "rotationVector") {
+    return t("RobotControl.MoveTo.Coordinates.RotationVector.lb", { unit })
+  }
+  const { intrinsic, axes } = parseEulerConvention(eulerConvention)
+  return t(
+    intrinsic
+      ? "RobotControl.MoveTo.Coordinates.EulerIntrinsic.lb"
+      : "RobotControl.MoveTo.Coordinates.EulerExtrinsic.lb",
+    { axes: axes.join(""), unit },
+  )
+}
+
 /**
  * The Move to tab: the TCP, the target and the frame it is relative to,
  * the velocity, and the Move to button.
@@ -74,11 +104,17 @@ const isJointTarget = (
  * poses (`cartesian` is false) shows its joints and moves to joint values
  * only. The velocity is the one of the move to the target: the joint
  * velocity for joint values.
+ *
+ * The orientation of a pose is in the format chosen with the gear, or in
+ * the pose bar. Another format shows the same pose in other numbers: the
+ * target stays, and nothing is planned again. Joint values have no format.
  */
 export function MoveToTab({
   moveTo,
   tcp,
   cartesian,
+  orientationFormat: format,
+  onOrientationFormatChange,
   linear,
   velocity,
   onVelocityChange,
@@ -87,6 +123,7 @@ export function MoveToTab({
   jogDisabled,
 }: MoveToTabProps) {
   const { t } = useTranslation()
+  const poseLabel = usePoseLabel(format)
 
   function currentText() {
     if (!cartesian) {
@@ -94,7 +131,7 @@ export function MoveToTab({
       return joints ? jointsToText(joints) : ""
     }
     const current = moveTo.getCurrentPose()
-    return current ? poseToText(current) : ""
+    return current ? poseToText(current, { format }) : ""
   }
 
   const [text, setText] = useState(currentText)
@@ -104,6 +141,22 @@ export function MoveToTab({
   // Typing has yet to pause: the text is not checked yet
   const [pending, setPending] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // The typed pose after a change of the format, and its text in the new
+  // one: the text is rounded, the pose is not
+  const [reformatted, setReformatted] = useState<{
+    pose: RobotControlPose
+    text: string
+  } | null>(null)
+
+  /** The target that `typed` is, or null if it is none */
+  function targetOf(typed: string, typedFormat = format) {
+    if (reformatted?.text === typed) return reformatted.pose
+    return parseTargetText(typed, {
+      poses: cartesian,
+      jointCount: moveTo.getCurrentJoints?.()?.length ?? null,
+      format: typedFormat,
+    })
+  }
 
   // Opened before the app had a pose, the field fills in once it has one
   const firstPose = useEveryFrame(currentText, pristine && text === "")
@@ -112,10 +165,7 @@ export function MoveToTab({
     if (pristine && text === "" && firstPose !== "") setText(firstPose)
   }, [firstPose])
 
-  const parsed = parseTargetText(text, {
-    poses: cartesian,
-    jointCount: moveTo.getCurrentJoints?.()?.length ?? null,
-  })
+  const parsed = targetOf(text)
   // Why the robot cannot move to the target: it may not move at all, or
   // the app's reason for this target
   const targetError = moveTo.notMoveableReason || moveTo.error || null
@@ -190,10 +240,7 @@ export function MoveToTab({
   function check(typed: string, force: boolean) {
     cancelCheck()
     if (disabled) return
-    const target = parseTargetText(typed, {
-      poses: cartesian,
-      jointCount: moveTo.getCurrentJoints?.()?.length ?? null,
-    })
+    const target = targetOf(typed)
     if (target === null) drop()
     else if (
       force ||
@@ -213,6 +260,11 @@ export function MoveToTab({
     stopHold.current?.()
     setText(typed)
     setPristine(false)
+    checkSoon(typed)
+  }
+
+  /** Checks `typed` once typing pauses */
+  function checkSoon(typed: string) {
     setPending(true)
     clearTimeout(timer.current)
     timer.current = setTimeout(
@@ -224,6 +276,7 @@ export function MoveToTab({
   function fillCurrentPose() {
     cancelCheck()
     drop()
+    setReformatted(null)
     setText(currentText())
     setPristine(true)
   }
@@ -235,6 +288,35 @@ export function MoveToTab({
     if (showsTarget && submitted) submit(submitted.target, submitted.text)
     else if (pristine) setText(currentText())
   }, [frameKey])
+
+  // Another orientation format: the same pose in other numbers, before the
+  // field shows the old ones under the new label
+  const textFormat = useRef(format)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new format only
+  useLayoutEffect(() => {
+    const before = textFormat.current
+    textFormat.current = format
+    if (before === format) return
+    if (pristine) {
+      setText(currentText())
+      return
+    }
+
+    const target = targetOf(text, before)
+    if (target === null) {
+      // It may be a pose in the new format, e.g. a pasted quaternion
+      if (!pending) check(text, false)
+      return
+    }
+    if (isJointTarget(target)) return
+
+    // The position keeps the digits that were typed
+    const next = poseToText(target, { format, positionPrecision: 10 })
+    setReformatted({ pose: target, text: next })
+    setText(next)
+    if (showsTarget) setSubmitted({ target, text: next })
+    if (pending) checkSoon(next)
+  }, [format.type, format.angleUnit, format.eulerConvention])
 
   // Another flow took over: the newer choice, so a text typed before it is
   // not planned once the pause ends. A typed pose stays as a target whose
@@ -295,10 +377,21 @@ export function MoveToTab({
           justifyContent: "space-between",
         }}
       >
-        {/* A heading under the panel's title, so smaller than it */}
-        <Typography component="h3" variant="subtitle2" color="text.primary">
-          {t("RobotControl.MoveTo.TargetPose.lb")}
-        </Typography>
+        <Stack direction="row" sx={{ gap: "16px", alignItems: "center" }}>
+          {/* A heading under the panel's title, so smaller than it */}
+          <Typography component="h3" variant="subtitle2" color="text.primary">
+            {t("RobotControl.MoveTo.TargetPose.lb")}
+          </Typography>
+          {cartesian && (
+            <OrientationFormatButton
+              label={t("RobotControl.MoveTo.OrientationFormat.bt")}
+              tooltip
+              format={format}
+              onChange={onOrientationFormatChange}
+              disabled={disabled}
+            />
+          )}
+        </Stack>
         <Button
           variant="outlined"
           color="secondary"
@@ -310,6 +403,10 @@ export function MoveToTab({
           // 16 px icons of every button would shrink. Its color is its own
           // (white at 0.56): off, it dims as much as the text (0.28).
           sx={{
+            // Less than the design's 22 px, which is for a panel of 444 px:
+            // in one of 350 px, as RobotPad's, the heading would break
+            paddingX: "16px",
+            whiteSpace: "nowrap",
             [`& .${buttonClasses.startIcon} svg`]: { width: 24, height: 24 },
             [`&.${buttonClasses.disabled} .${buttonClasses.startIcon} svg`]: {
               opacity: 0.5,
@@ -331,7 +428,7 @@ export function MoveToTab({
         <PoseField
           label={
             cartesian
-              ? t("RobotControl.MoveTo.Coordinates.lb")
+              ? poseLabel
               : t("RobotControl.MoveTo.JointPositions.lb", {
                   unit: linear ? "mm" : "rad",
                 })

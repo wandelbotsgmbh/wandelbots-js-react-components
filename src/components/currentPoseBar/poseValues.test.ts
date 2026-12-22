@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import type { RobotControlPose } from "../robotControl/robotControlTypes"
-import type { OrientationFormat } from "./CurrentPoseBar"
-import { DEFAULT_ORIENTATION_FORMAT, poseValues } from "./poseValues"
+import {
+  DEFAULT_ORIENTATION_FORMAT,
+  type OrientationFormat,
+} from "./orientationFormat"
+import { poseValues } from "./poseValues"
 
 // The pose of the Figma design of the bar
 const POSE: RobotControlPose = {

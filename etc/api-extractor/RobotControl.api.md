@@ -15,6 +15,7 @@ import { JointTypeEnum } from '@wandelbots/nova-js/v2';
 import { KinematicModel } from '@wandelbots/nova-js/v2';
 import { MotionGroupDescription } from '@wandelbots/nova-js/v2';
 import { MotionGroupState } from '@wandelbots/nova-js/v2';
+import type { OrientationType as OrientationType_2 } from '@wandelbots/nova-js/v2';
 import { Pose } from '@wandelbots/nova-js/v2';
 import type { Quaternion } from 'three';
 import { RefObject } from 'react';
