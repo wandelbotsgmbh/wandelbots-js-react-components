@@ -295,13 +295,8 @@ export function MoveToTab({
           justifyContent: "space-between",
         }}
       >
-        {/* A heading, as large as the panel's title: an app may make its
-            body text (body1) smaller */}
-        <Typography
-          component="h3"
-          color="text.primary"
-          sx={{ fontSize: "16px" }}
-        >
+        {/* A heading under the panel's title, so smaller than it */}
+        <Typography component="h3" variant="subtitle2" color="text.primary">
           {t("RobotControl.MoveTo.TargetPose.lb")}
         </Typography>
         <Button
