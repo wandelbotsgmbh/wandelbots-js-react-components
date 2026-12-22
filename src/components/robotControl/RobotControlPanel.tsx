@@ -308,7 +308,7 @@ export type RobotControlPanelProps = {
 
 /**
  * The Robot control panel of the design: a header, the tabs Translate and
- * Rotate, and in them the TCP and the frame to jog along, the gizmo or the
+ * Rotate, and in them the frame to jog along and the TCP, the gizmo or the
  * buttons, Continuous or Increment, the step size and the velocity;
  * the tab Joint, with a slider per joint and the joint velocity; and the tab
  * Move to, with a target (a pose of the TCP, or joint values) and a button
