@@ -11,6 +11,7 @@ import {
 } from "./arcs"
 import { type GizmoAxisProps, HandleMaterial, HeadCone } from "./GizmoScene"
 import {
+  ARROW_HEAD_RADIUS,
   gizmoGrabSizes,
   HALVES,
   NOWHERE,
@@ -19,7 +20,13 @@ import {
 } from "./gizmoShared"
 import { UNIT_VECTOR } from "./gizmoView"
 
-const TUBE_RADIUS = 0.03
+const TUBE_RADIUS = 0.025
+
+/**
+ * The rotation gizmo is drawn larger by 1 / this (gizmoRadiusPx), so its
+ * arrowheads, scaled by it, come out as large as the translation gizmo's
+ */
+const HEAD_SCALE = ARC_RADIUS + ARROW_HEAD_RADIUS
 
 /**
  * Cuts the bands of the handles to the arcs of a gizmo turned by `q`, and
@@ -85,6 +92,7 @@ export function Arcs({ axis, lit, disabled }: GizmoAxisProps) {
             </mesh>
             <HeadCone
               {...look}
+              size={HEAD_SCALE}
               position={head.position}
               quaternion={new Quaternion().setFromUnitVectors(
                 UNIT_VECTOR.y,

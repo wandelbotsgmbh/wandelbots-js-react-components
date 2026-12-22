@@ -26,10 +26,10 @@ import type { JogGrabSizes } from "./arrows"
 // - highlight: the tint of a grab area while it is hovered or held
 
 /** Length of an arrowhead, in gizmo radii: an arrow is 1 long */
-export const ARROW_HEAD_LENGTH = 0.26
+export const ARROW_HEAD_LENGTH = 0.32
 
 /** Radius of an arrowhead's base, in gizmo radii */
-export const ARROW_HEAD_RADIUS = 0.1
+export const ARROW_HEAD_RADIUS = 0.097
 
 /** The side of a gizmo, in px, that the measures below are made for */
 const REFERENCE_SIZE_PX = 200

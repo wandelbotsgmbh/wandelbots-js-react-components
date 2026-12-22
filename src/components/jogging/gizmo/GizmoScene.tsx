@@ -107,15 +107,17 @@ export function HandleMaterial({ axis, lit, disabled }: HandleLook) {
   )
 }
 
-/** An arrowhead, larger while lit */
+/** An arrowhead, `size` times as large as an arrow's, and larger while lit */
 export function HeadCone({
   axis,
   lit,
   disabled,
+  size = 1,
   ...placement
-}: HandleLook & Pick<ThreeElements["mesh"], "position" | "quaternion">) {
+}: HandleLook &
+  Pick<ThreeElements["mesh"], "position" | "quaternion"> & { size?: number }) {
   return (
-    <mesh {...placement} scale={lit ? 1.2 : 1}>
+    <mesh {...placement} scale={lit ? size * 1.2 : size}>
       <coneGeometry args={[ARROW_HEAD_RADIUS, ARROW_HEAD_LENGTH, 20]} />
       <HandleMaterial axis={axis} lit={lit} disabled={disabled} />
     </mesh>

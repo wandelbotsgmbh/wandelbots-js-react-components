@@ -10,7 +10,7 @@ import {
 } from "./gizmoShared"
 import { UNIT_VECTOR } from "./gizmoView"
 
-const SHAFT_RADIUS = 0.035
+const SHAFT_RADIUS = 0.026
 
 const SHAFT_LENGTH = 1 - ARROW_HEAD_LENGTH
 

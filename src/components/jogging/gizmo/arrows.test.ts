@@ -8,7 +8,7 @@ import {
   type ProjectedJogHandle,
   projectJogHandles,
 } from "./arrows"
-import { gizmoGrabSizes, gizmoRadiusPx } from "./gizmoShared"
+import { ARROW_HEAD_LENGTH, gizmoGrabSizes, gizmoRadiusPx } from "./gizmoShared"
 
 describe("projectJogHandles", () => {
   it("draws an unturned frame as the camera sees it: X right, Y up, Z at the viewer", () => {
@@ -137,7 +137,7 @@ describe("grabAreasOf", () => {
       const layout = areasOf(q, measures)
       for (const [i, handle] of layout.handles.entries()) {
         if (!layout.areas[i]) continue
-        for (const along of [0.74, 0.8, 0.87, 0.94, 1]) {
+        for (const along of [1 - ARROW_HEAD_LENGTH, 0.8, 0.87, 0.94, 1]) {
           const reached = pressAt(
             layout,
             handle.x * measures.radiusPx * along,
