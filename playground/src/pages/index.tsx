@@ -12,6 +12,7 @@ import type { PlaygroundInstance } from "../instance"
 import { BuildingBlocksPage } from "./BuildingBlocksPage"
 import { GhostsPage } from "./GhostsPage"
 import { JoggingPage } from "./JoggingPage"
+import { LiveCellPage } from "./LiveCellPage"
 import { JointLimitsPage } from "./JointLimitsPage"
 import { LayoutsPage } from "./LayoutsPage"
 import { ModelsPage } from "./ModelsPage"
@@ -30,13 +31,24 @@ export type PageProps = {
   onPageChange: (page: PageId) => void
 }
 
+/**
+ * A page that needs no robot session: it is shown without a motion group,
+ * and also without an instance
+ */
+export type StandalonePageProps = {
+  /** The instance, when one is set */
+  instance?: PlaygroundInstance
+}
+
 type Page = {
   /** The value of `?page=` in the URL */
   id: string
   name: string
   icon: ReactNode
-  Component: FC<PageProps>
-}
+} & (
+  | { Component: FC<PageProps> }
+  | { StandaloneComponent: FC<StandalonePageProps> }
+)
 
 /** The pages of the playground, in the order of the app menu */
 export const PAGES = [
@@ -76,6 +88,12 @@ export const PAGES = [
     name: "Building blocks",
     icon: <ViewModuleFilled />,
     Component: BuildingBlocksPage,
+  },
+  {
+    id: "live-cell",
+    name: "Live cell: all motion groups",
+    icon: <SpaceDashboardFilled />,
+    StandaloneComponent: LiveCellPage,
   },
   {
     id: "search",
