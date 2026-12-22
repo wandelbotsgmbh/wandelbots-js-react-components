@@ -5,10 +5,14 @@
 ```ts
 
 import { JSX } from 'react/jsx-runtime';
+import type { OrientationType as OrientationType_2 } from '@wandelbots/nova-js/v2';
 import type { Quaternion } from 'three';
 import { RefObject } from 'react';
 import type { SxProps } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
+
+// @public
+export type EulerConvention = Extract<OrientationType_2, `EULER_ANGLES_${string}`>;
 
 // @public
 export type JogAxis = "x" | "y" | "z";
@@ -24,6 +28,13 @@ export type JogHandle = {
 
 // @public
 export type JogMotion = "translate" | "rotate";
+
+// @public
+export type OrientationFormat = {
+    type: "rotationVector" | "eulerAngles" | "quaternion";
+    angleUnit: "rad" | "deg";
+    eulerConvention: EulerConvention;
+};
 
 // @public
 export type RobotControlAngleUnit = "deg" | "rad";
@@ -106,6 +117,8 @@ export type RobotControlPanelProps = {
     onJogModeChange?: (mode: RobotControlJogMode) => void;
     angleUnit?: RobotControlAngleUnit;
     onAngleUnitChange?: (unit: RobotControlAngleUnit) => void;
+    orientationFormat?: OrientationFormat;
+    onOrientationFormatChange?: (format: OrientationFormat) => void;
     tcp?: RobotControlSelect;
     jogFrame?: RobotControlSelect;
     velocity: Record<JogMotion, RobotControlVelocity>;

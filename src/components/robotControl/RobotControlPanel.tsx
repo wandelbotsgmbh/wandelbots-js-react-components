@@ -14,6 +14,10 @@ import { type CartesianJogSettings, CartesianJogTab } from "./CartesianJogTab"
 import { JogDisabledReason } from "./JogDisabledReason"
 import { JointJogTab } from "./JointJogTab"
 import { MoveToTab } from "./MoveToTab"
+import {
+  DEFAULT_ORIENTATION_FORMAT,
+  type OrientationFormat,
+} from "../currentPoseBar/orientationFormat"
 import type {
   JogMotion,
   RobotControlAngleUnit,
@@ -254,6 +258,14 @@ export type RobotControlPanelProps = {
   angleUnit?: RobotControlAngleUnit
   /** An angle unit was chosen in the Joint tab */
   onAngleUnitChange?: (unit: RobotControlAngleUnit) => void
+  /**
+   * How Move to shows and reads the orientation of a pose, if the app keeps
+   * it, e.g. as one setting with `CurrentPoseBar`. Without it, the panel
+   * keeps its own (a rotation vector in rad).
+   */
+  orientationFormat?: OrientationFormat
+  /** An orientation format was chosen in the Move to tab */
+  onOrientationFormatChange?: (format: OrientationFormat) => void
   /** The TCP to jog. Without it, the panel has no TCP select. */
   tcp?: RobotControlSelect
   /**
@@ -335,6 +347,8 @@ export const RobotControlPanel = externalizeComponent(
     onJogModeChange,
     angleUnit: appAngleUnit,
     onAngleUnitChange,
+    orientationFormat: appOrientationFormat,
+    onOrientationFormatChange,
     ...props
   }: RobotControlPanelProps) => {
     const { t } = useTranslation()
@@ -344,6 +358,9 @@ export const RobotControlPanel = externalizeComponent(
     const [ownAngleUnit, setOwnAngleUnit] =
       useState<RobotControlAngleUnit>("deg")
     const angleUnit = appAngleUnit ?? ownAngleUnit
+    const [ownOrientationFormat, setOwnOrientationFormat] = useState(
+      DEFAULT_ORIENTATION_FORMAT,
+    )
     const [ownSettings, setOwnSettings] = useState<CartesianJogSettings>({
       mode: "continuous",
       view: "gizmo",
@@ -513,6 +530,11 @@ export const RobotControlPanel = externalizeComponent(
               moveTo={moveTo}
               tcp={props.tcp}
               cartesian={cartesian}
+              orientationFormat={appOrientationFormat ?? ownOrientationFormat}
+              onOrientationFormatChange={(format) => {
+                setOwnOrientationFormat(format)
+                onOrientationFormatChange?.(format)
+              }}
               velocity={props.velocity.translate}
               onVelocityChange={(value) =>
                 props.onVelocityChange("translate", value)

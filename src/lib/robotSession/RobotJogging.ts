@@ -11,6 +11,7 @@ import { countBy, keyBy, uniqueId } from "lodash-es"
 import {
   autorun,
   makeAutoObservable,
+  observable,
   reaction,
   runInAction,
   when,
@@ -28,6 +29,11 @@ import {
   JoggingRefusedError,
   type JoggingRefusedReason,
 } from "../../components/jogging/JoggingRefusedError"
+import {
+  DEFAULT_ORIENTATION_FORMAT,
+  isOrientationFormat,
+  type OrientationFormat,
+} from "../../components/currentPoseBar/orientationFormat"
 import {
   extractJogErrorMessage,
   getJogErrorTranslationKey,
@@ -85,10 +91,10 @@ export type RobotJoggingStorage = Pick<Storage, "getItem" | "setItem">
 export type RobotJoggingOptions = {
   /**
    * Where to keep the jogging settings: the tab, the coordinate systems, the
-   * increment, the motion type, the orientation, the joint angle unit and the
-   * velocities that the user chose. A velocity is kept for 8 hours after the
-   * choice, so a reload keeps it and a visit the next week starts at the
-   * default again. Without it nothing is kept.
+   * increment, the motion type, the orientation, the joint angle unit, the
+   * orientation format and the velocities that the user chose. A velocity is
+   * kept for 8 hours after the choice, so a reload keeps it and a visit the
+   * next week starts at the default again. Without it nothing is kept.
    */
   storage?: RobotJoggingStorage
   /**
@@ -175,6 +181,13 @@ export class RobotJogging {
 
   /** The unit the joint jogging shows revolute joints in: a view setting */
   jointAngleUnit: "deg" | "rad" = "deg"
+
+  /**
+   * How the orientation of a pose is shown, and read when it is typed: one
+   * setting for the pose bar and Move to, so that a pose copied from one
+   * reads the same in the other
+   */
+  orientationFormat: OrientationFormat = DEFAULT_ORIENTATION_FORMAT
 
   /**
    * If the jogger is busy running an incremental jog, this will be set
@@ -362,6 +375,8 @@ export class RobotJogging {
     >(
       this,
       {
+        // Changed as a whole
+        orientationFormat: observable.ref,
         storage: false,
         notMoveableReason: false,
         jogPress: false,
@@ -865,6 +880,10 @@ export class RobotJogging {
       this.jointAngleUnit = save.jointAngleUnit
     }
 
+    if (isOrientationFormat(save.orientationFormat)) {
+      this.orientationFormat = save.orientationFormat
+    }
+
     // A velocity that the user chose is kept for a while: a reload keeps it,
     // a visit much later starts at the default (the robot's own default is
     // never saved). The time of the choice stays, so a reload does not
@@ -932,6 +951,7 @@ export class RobotJogging {
       selectedIncrementId: this.selectedIncrementId,
       selectedCartesianMotionType: this.selectedCartesianMotionType,
       jointAngleUnit: this.jointAngleUnit,
+      orientationFormat: this.orientationFormat,
       velocities:
         this.translationVelocitySetAt === null &&
         this.rotationVelocitySetAt === null
@@ -1290,6 +1310,11 @@ export class RobotJogging {
   /** Shows revolute joints in `unit`; the storage keeps it */
   setJointAngleUnit(unit: "deg" | "rad") {
     this.jointAngleUnit = unit
+  }
+
+  /** Shows and reads orientations in `format`; the storage keeps it */
+  setOrientationFormat(format: OrientationFormat) {
+    this.orientationFormat = format
   }
 
   lock(id: string) {

@@ -6,7 +6,6 @@ import type { SxProps, Theme } from "@mui/material/styles"
 import Tooltip from "@mui/material/Tooltip"
 import Typography from "@mui/material/Typography"
 import { ContentCopyFilled } from "@wandelbots/icons/ContentCopyFilled"
-import { Settings } from "@wandelbots/icons/Settings"
 import type {
   JoggingDetailsState,
   TrajectoryDetailsState,
@@ -23,25 +22,16 @@ import type {
 import { SmallSelect } from "../robotControl/SmallSelect"
 import { useCopyText } from "../robotControl/useCopyText"
 import { useEveryFrame } from "../robotControl/useEveryFrame"
-import type { EulerConvention } from "./orientation"
-import { OrientationFormatPopover } from "./OrientationFormatPopover"
+import { OrientationFormatButton } from "./OrientationFormatButton"
 import {
   DEFAULT_ORIENTATION_FORMAT,
-  type PoseValue,
-  poseValues,
-} from "./poseValues"
+  type OrientationFormat,
+} from "./orientationFormat"
+import { type PoseValue, poseValues } from "./poseValues"
 import { StreamStatus } from "./StreamStatus"
 
 export type { EulerConvention } from "./orientation"
-
-/** How the bar shows the orientation of the pose */
-export type OrientationFormat = {
-  type: "rotationVector" | "eulerAngles" | "quaternion"
-  /** The unit of a rotation vector and of Euler angles */
-  angleUnit: "rad" | "deg"
-  /** The convention of Euler angles; kept while another type is shown */
-  eulerConvention: EulerConvention
-}
+export type { OrientationFormat } from "./orientationFormat"
 
 /**
  * What the robot's motion stream reports: NOVA's
@@ -139,10 +129,6 @@ export const CurrentPoseBar = externalizeComponent(
     const bar = useRef<HTMLDivElement>(null)
     const [ownFormat, setOwnFormat] = useState(DEFAULT_ORIENTATION_FORMAT)
     const format = appFormat ?? ownFormat
-    // The bar while Orientation format is open: the popover opens above it,
-    // at its button
-    const [formatAnchor, setFormatAnchor] = useState<HTMLElement | null>(null)
-    const [formatLeft, setFormatLeft] = useState(0)
     const { copied, copy } = useCopyText()
 
     // The pose as text on every frame: it renders only when the pose changes,
@@ -152,10 +138,9 @@ export const CurrentPoseBar = externalizeComponent(
     const values = poseValues(pose, format)
 
     // The app's latest functions, called through functions of the bar's own
-    // that stay the same: the selects and the popover render again only for
-    // what they show
-    const latest = useRef({ tcp, frame, onOrientationFormatChange })
-    latest.current = { tcp, frame, onOrientationFormatChange }
+    // that stay the same: the selects render again only for what they show
+    const latest = useRef({ tcp, frame })
+    latest.current = { tcp, frame }
     const changeTcp = useCallback(
       (id: string) => latest.current.tcp?.onChange(id),
       [],
@@ -164,16 +149,11 @@ export const CurrentPoseBar = externalizeComponent(
       (id: string) => latest.current.frame?.onChange(id),
       [],
     )
-    const changeFormat = useCallback((next: OrientationFormat) => {
-      setOwnFormat(next)
-      latest.current.onOrientationFormatChange?.(next)
-    }, [])
-    const closeFormat = useCallback(() => setFormatAnchor(null), [])
 
     function copyPose() {
-      // The pose as Move to reads it, whatever the format shown
+      // The pose in the format shown, in which Move to reads it
       const current = getCurrentPose()
-      if (current) void copy(poseToText(current))
+      if (current) void copy(poseToText(current, { format }))
     }
 
     return (
@@ -227,22 +207,15 @@ export const CurrentPoseBar = externalizeComponent(
             />
           )}
           {(frame || tcp) && <BarDivider />}
-          <IconButton
-            aria-label={t("CurrentPose.OrientationFormat.ti")}
-            aria-haspopup="dialog"
-            aria-expanded={formatAnchor !== null}
-            onClick={(event) => {
-              const barLeft = bar.current?.getBoundingClientRect().left ?? 0
-              setFormatLeft(
-                event.currentTarget.getBoundingClientRect().left - barLeft,
-              )
-              setFormatAnchor(bar.current)
+          <OrientationFormatButton
+            label={t("CurrentPose.OrientationFormat.ti")}
+            above={bar}
+            format={format}
+            onChange={(next) => {
+              setOwnFormat(next)
+              onOrientationFormatChange?.(next)
             }}
-            // The 24 px icon of Figma, with a larger area to click
-            sx={{ padding: "3px", margin: "-3px", color: "text.secondary" }}
-          >
-            <Settings />
-          </IconButton>
+          />
           <Stack
             direction="row"
             data-testid="current-pose-values"
@@ -310,15 +283,6 @@ export const CurrentPoseBar = externalizeComponent(
         <Box sx={{ gridColumn: 3, justifySelf: "end", maxWidth: "360px" }}>
           <StreamStatus state={state} error={error} />
         </Box>
-
-        <OrientationFormatPopover
-          anchor={formatAnchor}
-          left={formatLeft}
-          open={formatAnchor !== null}
-          onClose={closeFormat}
-          format={format}
-          onChange={changeFormat}
-        />
       </Box>
     )
   },

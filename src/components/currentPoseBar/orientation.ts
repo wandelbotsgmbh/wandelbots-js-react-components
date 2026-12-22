@@ -1,4 +1,9 @@
 import type { OrientationType } from "@wandelbots/nova-js/v2"
+import {
+  multiplyQuaternions,
+  quaternionOfAxisAngle,
+  vectorAlongAxis,
+} from "../../lib/poseMath"
 
 /** One of NOVA's Euler angle conventions, e.g. `EULER_ANGLES_EXTRINSIC_XYZ` */
 export type EulerConvention = Extract<OrientationType, `EULER_ANGLES_${string}`>
@@ -57,6 +62,31 @@ export function rotationVectorToQuaternion([x, y, z]: [
   if (angle < 1e-12) return [0, 0, 0, 1]
   const s = Math.sin(angle / 2) / angle
   return [x * s, y * s, z * s, Math.cos(angle / 2)]
+}
+
+/**
+ * The quaternion of Euler angles in rad, in the order of the convention's
+ * axes: intrinsic angles turn about the moving axes, extrinsic ones about
+ * the fixed axes
+ */
+export function eulerToQuaternion(
+  angles: readonly [number, number, number],
+  convention: EulerConvention,
+): QuaternionTuple {
+  const { intrinsic, axes } = parseEulerConvention(convention)
+  const turn = (index: 0 | 1 | 2) =>
+    quaternionOfAxisAngle(
+      vectorAlongAxis(axes[index].toLowerCase() as "x" | "y" | "z", 1),
+      angles[index],
+    )
+  // A later turn about a moving axis comes on the right, one about a fixed
+  // axis on the left
+  const [left, right] = intrinsic ? [turn(0), turn(2)] : [turn(2), turn(0)]
+  const { x, y, z, w } = multiplyQuaternions(
+    multiplyQuaternions(left, turn(1)),
+    right,
+  )
+  return [x, y, z, w]
 }
 
 const AXIS_INDEX: Record<Axis, 0 | 1 | 2> = { X: 0, Y: 1, Z: 2 }

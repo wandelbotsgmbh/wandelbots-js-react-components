@@ -905,9 +905,10 @@ export function poseEqual(oldTcp: Pose | undefined, newTcp: Pose | undefined, ch
 export function poseToText(pose: {
     position?: readonly number[];
     orientation?: readonly number[];
-}, precision?: {
+}, options?: {
     positionPrecision?: number;
     rotationPrecision?: number;
+    format?: OrientationFormat;
 }): string;
 
 // @public
@@ -1041,6 +1042,8 @@ export type RobotControlPanelProps = {
     onJogModeChange?: (mode: RobotControlJogMode) => void;
     angleUnit?: RobotControlAngleUnit;
     onAngleUnitChange?: (unit: RobotControlAngleUnit) => void;
+    orientationFormat?: OrientationFormat;
+    onOrientationFormatChange?: (format: OrientationFormat) => void;
     tcp?: RobotControlSelect;
     jogFrame?: RobotControlSelect;
     velocity: Record<JogMotion, RobotControlVelocity>;
@@ -1321,6 +1324,7 @@ export class RobotJogging {
     // (undocumented)
     readonly motionGroupDescription: MotionGroupDescription;
     onBeforeActivate: (() => void | Promise<void>) | null;
+    orientationFormat: OrientationFormat;
     requestTcpChange(tcpId: string): Promise<void>;
     rotationVelocityDegPerSec: number;
     get rotationVelocityRadsPerSec(): number;
@@ -1339,6 +1343,7 @@ export class RobotJogging {
     setLastJogError(message: string | null): void;
     setMoveRelativeToCoordSystem(coordSystemId: string): void;
     setMoveRelativeToSelectedTcp(): void;
+    setOrientationFormat(format: OrientationFormat): void;
     // (undocumented)
     setSelectedCartesianMotionType(type: RobotJogMotion): void;
     // (undocumented)

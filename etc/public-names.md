@@ -47,7 +47,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `DOCUMENTATION_APP` | `/search` | The documentation as a NOVA app, for an app that builds its own app list or links to it |
 | `ENTRY_ICONS` | `/search` | The icons that a search index entry can name, for an app that writes its search index |
 | `EntrySearchItem` | `/search` | A type that a public member needs |
-| `EulerConvention` | `.`, `/core`, `/CurrentPoseBar` | A type that a public member needs |
+| `EulerConvention` | `.`, `/core`, `/session`, `/CurrentPoseBar`, `/RobotControlPanel` | A type that a public member needs |
 | `FetchFunction` | `/search` | A type that a public member needs |
 | `FetchResponse` | `/search` | A type that a public member needs |
 | `fillLink` | `/search` | Fills the placeholders of a link of a search index, for an app that opens it its own way |
@@ -157,7 +157,7 @@ Every name that the library exports, the entry points that export it, and why it
 | `NovaSession` | `/search` | A type that a public member needs |
 | `NovaTcp` | `/search` | A type that a public member needs |
 | `NovaThings` | `/search` | A type that a public member needs |
-| `OrientationFormat` | `.`, `/core`, `/CurrentPoseBar` | A type that a public member needs |
+| `OrientationFormat` | `.`, `/core`, `/session`, `/CurrentPoseBar`, `/RobotControlPanel` | A type that a public member needs |
 | `PageOrActionEntry` | `/search` | A type that a public member needs |
 | `parseRotationToQuaternion` | `.`, `/3d` | Turns a NOVA rotation into a three.js quaternion, for an app with a 3D view |
 | `PermissionApp` | `/search` | A type that a public member needs |

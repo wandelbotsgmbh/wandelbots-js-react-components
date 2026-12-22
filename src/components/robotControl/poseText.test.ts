@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import type { OrientationFormat } from "../currentPoseBar/orientationFormat"
+import { isAtPose } from "./atPose"
 import {
   jointsToText,
   parseJointsText,
@@ -6,6 +8,7 @@ import {
   parseTargetText,
   poseToText,
 } from "./poseText"
+import type { RobotControlPose } from "./robotControlTypes"
 
 // The same rules as robot-pad's typed target pose (unit/poseParsing.test.ts),
 // so a pose copied in one app parses the same in the other
@@ -31,6 +34,90 @@ describe("poseToText", () => {
         { positionPrecision: 2, rotationPrecision: 2 },
       ),
     ).toBe("(1.23, 0, 0, 0.12, 0, 0)")
+  })
+})
+
+// The pose of the Figma design of the pose bar, as Figma shows it in each
+// format of the orientation
+describe("a pose as text in an orientation format", () => {
+  const POSE = {
+    position: [-328.2, -607.5, 339.2] as [number, number, number],
+    // biome-ignore lint/suspicious/noApproximativeNumericConstant: Figma's Rx, not ln(10)
+    orientation: [-2.303, -2.492, -2.181] as [number, number, number],
+  }
+  const format = (change: Partial<OrientationFormat>): OrientationFormat => ({
+    type: "rotationVector",
+    angleUnit: "rad",
+    eulerConvention: "EULER_ANGLES_EXTRINSIC_XYZ",
+    ...change,
+  })
+  const FORMATS: [string, OrientationFormat, string][] = [
+    [
+      "a rotation vector in rad",
+      format({}),
+      "(-328.2, -607.5, 339.2, -2.303, -2.492, -2.181)",
+    ],
+    [
+      "a rotation vector in degrees",
+      format({ angleUnit: "deg" }),
+      "(-328.2, -607.5, 339.2, -131.95, -142.78, -124.96)",
+    ],
+    [
+      "Euler angles in rad",
+      format({ type: "eulerAngles" }),
+      "(-328.2, -607.5, 339.2, 1.7233, -0.0216, 1.6681)",
+    ],
+    [
+      "Euler angles in degrees",
+      format({ type: "eulerAngles", angleUnit: "deg" }),
+      "(-328.2, -607.5, 339.2, 98.74, -1.24, 95.58)",
+    ],
+    [
+      "a quaternion",
+      format({ type: "quaternion" }),
+      "(-328.2, -607.5, 339.2, -0.5151, -0.5574, -0.4878, -0.4314)",
+    ],
+  ]
+
+  it.each(FORMATS)("writes and reads %s", (_, orientationFormat, text) => {
+    expect(poseToText(POSE, { format: orientationFormat })).toBe(text)
+
+    const pose = parsePoseText(text, orientationFormat)
+    expect(pose?.position).toEqual(POSE.position)
+    // The same rotation: a turn beyond π comes back as the shorter one
+    expect(isAtPose(pose, POSE)).toBe(true)
+  })
+
+  it("reads another convention's angles as another rotation", () => {
+    const text = "(0, 0, 0, 90, 0, 90)"
+    const read = (eulerConvention: OrientationFormat["eulerConvention"]) =>
+      parsePoseText(
+        text,
+        format({ type: "eulerAngles", angleUnit: "deg", eulerConvention }),
+      )
+
+    const extrinsic = read("EULER_ANGLES_EXTRINSIC_XYZ")
+    const intrinsic = read("EULER_ANGLES_INTRINSIC_XYZ")
+    expect(extrinsic).not.toBeNull()
+    expect(isAtPose(extrinsic, intrinsic as RobotControlPose)).toBe(false)
+  })
+
+  it("takes a quaternion with 4 values only, and no other format with 4", () => {
+    const quaternion = format({ type: "quaternion" })
+    expect(parsePoseText("(1, 2, 3, 0, 0, 0)", quaternion)).toBeNull()
+    expect(parsePoseText("(1, 2, 3, 0, 0, 0, 1)", format({}))).toBeNull()
+    expect(
+      parsePoseText("(1, 2, 3, 0, 0, 0, 1)", format({ type: "eulerAngles" })),
+    ).toBeNull()
+  })
+
+  it("takes a quaternion that was rounded, and rejects one that is no rotation", () => {
+    const quaternion = format({ type: "quaternion" })
+    const quarterTurn = parsePoseText("(1, 2, 3, 0, 0, 0.7, 0.7)", quaternion)
+    expect(quarterTurn?.orientation[2]).toBeCloseTo(Math.PI / 2)
+
+    expect(parsePoseText("(1, 2, 3, 0, 0, 0, 0)", quaternion)).toBeNull()
+    expect(parsePoseText("(1, 2, 3, 0, 0, 90, 0)", quaternion)).toBeNull()
   })
 })
 
@@ -144,6 +231,21 @@ describe("parsePoseText", () => {
 })
 
 describe("parseTargetText", () => {
+  it("reads a TCP pose in the format, and joint values in rad whatever the format", () => {
+    const format: OrientationFormat = {
+      type: "rotationVector",
+      angleUnit: "deg",
+      eulerConvention: "EULER_ANGLES_EXTRINSIC_XYZ",
+    }
+    const options = { poses: true, jointCount: 6, format }
+
+    const pose = parseTargetText("(1, 2, 3, 0, 0, 180)", options)
+    expect((pose as RobotControlPose).orientation[2]).toBeCloseTo(Math.PI)
+    expect(parseTargetText("[1, 2, 3, 0, 0, 1.5]", options)).toEqual({
+      joints: [1, 2, 3, 0, 0, 1.5],
+    })
+  })
+
   // A robot with six joints that takes TCP poses
   const arm = { poses: true, jointCount: 6 }
   // A linear axis: no inverse solver, so no TCP poses

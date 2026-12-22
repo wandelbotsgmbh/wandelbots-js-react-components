@@ -12,7 +12,8 @@ import type { CurrentPoseBarProps, CurrentPoseBarState } from "./CurrentPoseBar"
  * The props of `CurrentPoseBar` for a robot of a session: the TCP's current
  * pose in a TCP and a coordinate system of the bar's own, which start as the
  * ones of the session's jogging (its TCP and "Values relative to"), the
- * state of the motion stream, and the last jog error.
+ * state of the motion stream, the last jog error, and the session's
+ * orientation format, which Move to has too.
  *
  * @internal `<CurrentPose session={session} />` is the bar with these props;
  * an app replaces one by giving it to CurrentPose.
@@ -72,5 +73,7 @@ export function useCurrentPoseProps(
     },
     state,
     error,
+    orientationFormat: store.orientationFormat,
+    onOrientationFormatChange: (format) => store.setOrientationFormat(format),
   }
 }

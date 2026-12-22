@@ -11,6 +11,9 @@ export {
   RobotJogging,
   type RobotJoggingStorage,
 } from "./lib/robotSession/RobotJogging"
+// How the orientation of a pose is shown and read (`jogging.orientationFormat`)
+export type { EulerConvention } from "./components/currentPoseBar/orientation"
+export type { OrientationFormat } from "./components/currentPoseBar/orientationFormat"
 // A pose or joints as copied: "(x, y, z, rx, ry, rz)", "[j1, …]"
 export {
   jointsToText,

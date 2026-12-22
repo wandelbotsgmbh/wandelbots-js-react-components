@@ -21,6 +21,8 @@ export {
   type RobotControlTarget,
   type RobotControlVelocity,
 } from "../components/robotControl/RobotControlPanel"
+export type { EulerConvention } from "../components/currentPoseBar/orientation"
+export type { OrientationFormat } from "../components/currentPoseBar/orientationFormat"
 export type {
   JogAxis,
   JogDirection,
