@@ -1,17 +1,15 @@
 import {
   ColorsBlue400,
   ColorsBlue500,
-  ColorsBlue600,
   ColorsBlue800,
   ColorsGreen400,
   ColorsGreen500,
-  ColorsGreen600,
   ColorsGreen800,
   ColorsRed400,
   ColorsRed500,
-  ColorsRed600,
   ColorsRed800,
 } from "@wandelbots/design-tokens"
+import { axisColors } from "../axisColors"
 import type { JogAxis } from "./jogHandle"
 
 /** The colors of a jog button */
@@ -27,25 +25,25 @@ export type JogButtonColors = {
 }
 
 /**
- * The colors of the jog buttons of each axis: red, green and blue of the
- * design system, the fill in 600, hovered in 500, held in 800, the border in
- * 400
+ * The colors of the jog buttons of each axis: the fill in the color of the
+ * axis (600 of the design system), hovered in 500, held in 800, the border
+ * in 400
  */
 export const jogButtonColors: Record<JogAxis, JogButtonColors> = {
   x: {
-    main: ColorsRed600,
+    main: axisColors.x,
     hover: ColorsRed500,
     pressed: ColorsRed800,
     border: ColorsRed400,
   },
   y: {
-    main: ColorsGreen600,
+    main: axisColors.y,
     hover: ColorsGreen500,
     pressed: ColorsGreen800,
     border: ColorsGreen400,
   },
   z: {
-    main: ColorsBlue600,
+    main: axisColors.z,
     hover: ColorsBlue500,
     pressed: ColorsBlue800,
     border: ColorsBlue400,

@@ -131,6 +131,7 @@ const PARTS: Part[] = [
       "@mui/material",
       "@wandelbots/mui",
       "@wandelbots/icons",
+      "@wandelbots/design-tokens",
       "i18next",
       "i18next-browser-languagedetector",
       "react-i18next",
