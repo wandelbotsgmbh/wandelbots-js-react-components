@@ -1,5 +1,6 @@
 import Button, { buttonClasses } from "@mui/material/Button"
 import Stack from "@mui/material/Stack"
+import { ZeroGravityActionActive } from "@wandelbots/design-tokens"
 import { Rotation } from "@wandelbots/icons/Rotation"
 import { externalizeComponent } from "../../externalizeComponent"
 import {
@@ -17,11 +18,15 @@ import { type JogControlsProps, useJogControls } from "./useJogControls"
  */
 export type JoggingButtonsProps = JogControlsProps
 
-/** The way a rotate button turns: mirrored for minus */
+/**
+ * The way a rotate button turns, by the right-hand rule: with the axis
+ * pointing at the viewer, plus is counterclockwise. The icon is clockwise, so
+ * plus mirrors it.
+ */
 function turnIcon(handle: JogHandle) {
   return (
     <Rotation
-      style={handle.direction === "-" ? { transform: "scaleX(-1)" } : undefined}
+      style={handle.direction === "+" ? { transform: "scaleX(-1)" } : undefined}
     />
   )
 }
@@ -29,7 +34,7 @@ function turnIcon(handle: JogHandle) {
 /**
  * Jogging by buttons: a row per axis with a minus and a plus button, held to
  * jog. `motion` picks whether they move the robot along the axes (X-, X+) or
- * turn it about them (Rx-, Rx+). The jog stops when the pointer is let go
+ * turn it about them (RX-, RX+). The jog stops when the pointer is let go
  * or leaves the button. Only a pointer holds a button: the keyboard reaches
  * it, but does not jog.
  *
@@ -55,7 +60,6 @@ export const JoggingButtons = externalizeComponent(
           >
             {JOG_DIRECTIONS.map((direction) => {
               const handle = { axis, direction }
-              const icon = motion === "rotate" ? turnIcon(handle) : undefined
               const colors = jogButtonColors[axis]
               return (
                 <Button
@@ -65,14 +69,17 @@ export const JoggingButtons = externalizeComponent(
                   disabled={disabled}
                   aria-label={label(handle)}
                   aria-pressed={isPressed(handle)}
-                  startIcon={direction === "-" ? icon : undefined}
-                  endIcon={direction === "+" ? icon : undefined}
+                  startIcon={motion === "rotate" ? turnIcon(handle) : undefined}
                   {...handlersFor(handle)}
                   sx={(theme) => ({
                     flex: 1,
+                    // A finger needs 44 px; a large button is 42 px tall
+                    "@media (pointer: coarse)": { minHeight: 44 },
                     // A held button must not scroll the page or select text
                     touchAction: "none",
                     userSelect: "none",
+                    fontWeight: "fontWeightBold",
+                    letterSpacing: "0.46px",
                     // The colors of the axis. A contained button takes its
                     // fill from this variable.
                     "--variant-containedBg": colors.main,
@@ -92,14 +99,16 @@ export const JoggingButtons = externalizeComponent(
                     // step with activeHandle, not dimmed
                     [`&[aria-pressed="true"], &[aria-pressed="true"].${buttonClasses.disabled}`]:
                       { backgroundColor: colors.pressed, opacity: 1 },
-                    // The turn icon as the design has it: 24 px, in the 18 px
-                    // wide slot of its icon, so the label stays where it is
+                    // The turn icon as the design has it: 24 px, right at the
+                    // label and fainter than it
                     "& svg": { width: 24, height: 24 },
-                    [`& .${buttonClasses.startIcon}`]: { marginLeft: "-6px" },
-                    [`& .${buttonClasses.endIcon}`]: { marginRight: "-6px" },
+                    [`& .${buttonClasses.startIcon}`]: {
+                      margin: 0,
+                      color: ZeroGravityActionActive,
+                    },
                   })}
                 >
-                  {jogHandleName(handle, motion)}
+                  {jogHandleName(handle, motion).toUpperCase()}
                 </Button>
               )
             })}

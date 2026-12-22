@@ -243,6 +243,22 @@ test("jogs the TCP up along Z with JoggingButtons", async ({ page }) => {
   await screenshot(page, "building-blocks-buttons-z")
 })
 
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test("JoggingButtons are tall enough for a finger", async ({ page }) => {
+    await openBuildingBlocks(page)
+    const buttons = section(page, "JoggingButtons").getByRole("button", {
+      name: /^Jog [XYZ][+-]$/,
+    })
+    await expect(buttons.first()).toBeVisible()
+    const heights = await buttons.evaluateAll((all) =>
+      all.map((button) => (button as HTMLElement).offsetHeight),
+    )
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+  })
+})
+
 /** The numbers of a text, e.g. of the TCP orientation in degrees */
 function numbersOf(text: string) {
   return (text.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
