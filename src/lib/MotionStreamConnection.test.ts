@@ -1,5 +1,5 @@
 import { Nova } from "@wandelbots/nova-js/v2"
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { MotionStreamConnection } from "./MotionStreamConnection"
 
 test("motion stream", async () => {
@@ -39,4 +39,37 @@ test("motion stream with a client of another nova-js version", async () => {
   expect(motionStream.joints.length).toBe(6)
   expect(motionStream.nova).toBeInstanceOf(Nova)
   expect(motionStream.nova).not.toBe(otherClient)
+})
+
+test("open closes its websocket when a later step fails", async () => {
+  const nova = new Nova({ instanceUrl: "https://mock.example.com" })
+  const open = vi.spyOn(nova, "openReconnectingWebsocket")
+  vi.spyOn(nova.api.motionGroup, "getMotionGroupDescription").mockRejectedValue(
+    new Error("no description"),
+  )
+
+  await expect(
+    MotionStreamConnection.open(nova, "0@mock-ur5e"),
+  ).rejects.toThrow("no description")
+
+  expect(open.mock.results[0]?.value.disposed).toBe(true)
+})
+
+test("open closes its websocket and rejects when it is cancelled", async () => {
+  const nova = new Nova({ instanceUrl: "https://mock.example.com" })
+  const open = vi.spyOn(nova, "openReconnectingWebsocket")
+  // The description never comes
+  const getDescription = vi
+    .spyOn(nova.api.motionGroup, "getMotionGroupDescription")
+    .mockReturnValue(new Promise(() => {}))
+  const cancel = new AbortController()
+
+  const opening = MotionStreamConnection.open(nova, "0@mock-ur5e", {
+    signal: cancel.signal,
+  })
+  await vi.waitFor(() => expect(getDescription).toHaveBeenCalled())
+  cancel.abort()
+
+  await expect(opening).rejects.toThrow(/abort/i)
+  expect(open.mock.results[0]?.value.disposed).toBe(true)
 })
