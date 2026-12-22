@@ -57,6 +57,7 @@ export const placeArrows: PlaceOverlay = (q, { size, radius, overlay }) => {
     else {
       label.style.left = fromCorner(tip.x * radius * LABEL_DISTANCE)
       label.style.top = fromCorner(tip.y * radius * LABEL_DISTANCE)
+      label.style.visibility = "visible"
     }
   }
   return placedAll
