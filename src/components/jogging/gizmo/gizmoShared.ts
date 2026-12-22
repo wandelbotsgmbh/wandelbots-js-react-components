@@ -9,7 +9,7 @@ import type { JogGrabSizes } from "./arrows"
 //
 // - handle: one jog control, an axis and a direction, e.g. X+ or Rx+
 //   (JogHandle). Translating, it is half of an arrow. Rotating, it is an arc.
-// - scene: the gizmo's own small 3D drawing, in its canvas (GizmoScene)
+// - scene: the gizmo's drawing of its arrows or arcs, in SVG (GizmoScene)
 // - handles: the elements laid over the drawing, which take the presses and
 //   the keyboard's focus (…Handles). The button of a handle names it, e.g.
 //   "Jog X+".
@@ -108,7 +108,7 @@ export type PlaceOverlay = (
   layout: { size: number; radius: number; overlay: GizmoOverlay },
 ) => boolean
 
-/** What the handle half of a gizmo (laid over the canvas) gets */
+/** What the handle half of a gizmo (laid over the drawing) gets */
 export type GizmoHandlesProps = {
   /** Whether a handle shows as pressed: held or shown as active */
   isPressed: (handle: JogHandle) => boolean

@@ -1,43 +1,35 @@
-import { useFrame, useThree } from "@react-three/fiber"
-import { type RefObject, useEffect, useRef } from "react"
-import type { Group, Quaternion } from "three"
+import { type RefObject, useLayoutEffect } from "react"
+import type { Quaternion } from "three"
 import { hasTurned } from "./gizmoView"
 
 /**
- * Turns `group` with `orientation`, and has `place` lay the handles over it,
- * whenever it turns. `place` returns whether it found every handle to place.
+ * Has `draw` draw the gizmo whenever `orientation` turns, and after each
+ * render (a new size, another handle lit). `draw` returns whether it is done
+ * with that orientation: it is asked again until it is, e.g. while not every
+ * handle is there to place.
  *
- * The canvas draws on demand. Looking for a turn every animation frame costs
- * a comparison of two rotations; drawing happens only after a turn or a new
- * `layout` (e.g. a new size), and again until every handle is placed.
+ * Looking for a turn every animation frame costs a comparison of two
+ * rotations; drawing happens only after a turn or a render.
  */
 export function useGizmoTurn(
   orientation: RefObject<Quaternion | null>,
-  group: RefObject<Group | null>,
-  place: (orientation: Quaternion) => boolean,
-  layout: unknown,
+  draw: (orientation: Quaternion | null) => boolean,
 ) {
-  const last = useRef<Quaternion | null>(null)
-  const invalidate = useThree((state) => state.invalidate)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new layout moves every handle, whether or not the gizmo turned
-  useEffect(() => {
-    last.current = null
-    invalidate()
-    let frame = requestAnimationFrame(function check() {
+  // No dependencies: whatever changed in a render can change the drawing
+  useLayoutEffect(() => {
+    let last: Quaternion | null = null
+    let drawn = false
+    let frame = 0
+    const look = () => {
       const q = orientation.current
-      if (q && hasTurned(last.current, q)) invalidate()
-      frame = requestAnimationFrame(check)
-    })
+      // Before the first orientation, one drawing is enough
+      if (q ? hasTurned(last, q) : !drawn) {
+        if (draw(q) && q) last = q.clone()
+        drawn = true
+      }
+      frame = requestAnimationFrame(look)
+    }
+    look()
     return () => cancelAnimationFrame(frame)
-  }, [orientation, invalidate, layout])
-
-  useFrame(() => {
-    const q = orientation.current
-    if (!q || !group.current || !hasTurned(last.current, q)) return
-    group.current.quaternion.copy(q)
-    // The first frames can come before the handles are attached; only once
-    // all are placed is this rotation done with
-    if (place(q)) last.current = q.clone()
   })
 }

@@ -1,6 +1,5 @@
 import Box from "@mui/material/Box"
 import Typography from "@mui/material/Typography"
-import { Canvas } from "@react-three/fiber"
 import { type RefObject, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Quaternion } from "three"
@@ -14,9 +13,9 @@ import { type JogControlsProps, useJogControls } from "../useJogControls"
 import { GizmoScene } from "./GizmoScene"
 import { type GizmoOverlay, gizmoRadiusPx } from "./gizmoShared"
 import { RotationHandles } from "./RotationHandles"
-import { Arcs, placeArcs } from "./RotationScene"
+import { arcShapes, placeArcs } from "./RotationScene"
 import { TranslationHandles } from "./TranslationHandles"
-import { Arrow, placeArrows } from "./TranslationScene"
+import { arrowShapes, placeArrows } from "./TranslationScene"
 import { useFittingSquare } from "./useFittingSquare"
 import { useJogFrameInView } from "./useJogFrameInView"
 
@@ -43,8 +42,8 @@ export type JoggingGizmoProps = JogControlsProps & {
    */
   frameQuaternion?: Quaternion | (() => Quaternion)
   /**
-   * Called when the browser cannot draw the gizmo (no WebGL), which then
-   * says so instead of offering handles nobody sees: the app can offer
+   * Called when the browser has no WebGL, so no 3D view can turn the gizmo,
+   * which then says so instead of offering its handles: the app can offer
    * other jog controls then
    */
   onWebGLUnavailable?: (context: WebGLUnavailableContext) => void
@@ -52,8 +51,12 @@ export type JoggingGizmoProps = JogControlsProps & {
 
 /** What differs between the two gizmos */
 const MOTIONS = {
-  translate: { Axis: Arrow, place: placeArrows, Handles: TranslationHandles },
-  rotate: { Axis: Arcs, place: placeArcs, Handles: RotationHandles },
+  translate: {
+    shapes: arrowShapes,
+    place: placeArrows,
+    Handles: TranslationHandles,
+  },
+  rotate: { shapes: arcShapes, place: placeArcs, Handles: RotationHandles },
 }
 
 /** How long the gizmo waits for its first orientation before it says so, in ms */
@@ -117,7 +120,9 @@ export const JoggingGizmo = externalizeComponent(
     onWebGLUnavailable,
   }: JoggingGizmoProps) => {
     const { t } = useTranslation()
-    const { unavailable, makeRenderer } = useWebGLRenderer({
+    // The gizmo is SVG, but it turns with the app's 3D view: without WebGL
+    // there is no view to turn with
+    const { unavailable } = useWebGLRenderer({
       onWebGLUnavailable,
     })
     const hasOrientation = useHasOrientation(orientation)
@@ -151,7 +156,7 @@ export const JoggingGizmo = externalizeComponent(
       }),
     )
     const overlay = overlays[motion]
-    const { Axis, place, Handles } = MOTIONS[motion]
+    const { shapes, place, Handles } = MOTIONS[motion]
     const [box, size] = useFittingSquare<HTMLDivElement>()
     const radius = gizmoRadiusPx(size, motion)
 
@@ -191,34 +196,17 @@ export const JoggingGizmo = externalizeComponent(
               isolation: "isolate",
             }}
           >
-            <Canvas
-              orthographic
-              flat
-              frameloop="demand"
-              // Up is set: an app that makes Z the default up (RobotPad does)
-              // must not turn the gizmo's own camera. The zoom follows the
-              // size (GizmoScene): a changed camera here would be a new one.
-              camera={{
-                position: [0, 0, 10],
-                up: [0, 1, 0],
-                near: 0.1,
-                far: 100,
-              }}
-              gl={makeRenderer}
-              style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-            >
-              <GizmoScene
-                key={motion}
-                orientation={jogFrame}
-                lit={held ?? activeHandle ?? hover}
-                disabled={disabled}
-                size={size}
-                radius={radius}
-                overlay={overlay}
-                place={place}
-                Axis={Axis}
-              />
-            </Canvas>
+            <GizmoScene
+              key={motion}
+              orientation={jogFrame}
+              lit={held ?? activeHandle ?? hover}
+              disabled={disabled}
+              size={size}
+              radius={radius}
+              overlay={overlay}
+              place={place}
+              shapes={shapes}
+            />
 
             <Handles
               isPressed={isPressed}
