@@ -5,12 +5,17 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import type { RobotControlAngleUnit } from "./robotControlTypes"
 
-const UNITS: RobotControlAngleUnit[] = ["deg", "rad"]
+/** The units in their order, each with the key of its name */
+const UNITS = [
+  ["deg", "CurrentPose.AngleUnit.Degrees.lb"],
+  ["rad", "CurrentPose.AngleUnit.Radians.lb"],
+] as const satisfies [RobotControlAngleUnit, string][]
 
 /**
- * "Angles in deg | rad": the unit the Joint tab shows revolute joints and
- * their velocity in, as chips of the design system. The chosen chip stays
- * chosen when it is clicked again: one of the two is always chosen.
+ * "Angles in Degrees | Radians": the unit the Joint tab shows revolute
+ * joints and their velocity in, as chips of the design system. The chosen
+ * chip stays chosen when it is clicked again: one of the two is always
+ * chosen.
  */
 export function AngleUnitRow({
   angleUnit,
@@ -38,7 +43,7 @@ export function AngleUnitRow({
         direction="row"
         sx={{ gap: "8px" }}
       >
-        {UNITS.map((unit) => (
+        {UNITS.map(([unit, name]) => (
           <FilterChip
             key={unit}
             selected={unit === angleUnit}
@@ -47,7 +52,7 @@ export function AngleUnitRow({
             }}
             disabled={disabled}
           >
-            {unit}
+            {t(name)}
           </FilterChip>
         ))}
       </Stack>
