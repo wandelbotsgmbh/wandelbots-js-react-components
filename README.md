@@ -106,7 +106,7 @@ What each one loads, besides `react` and `@mui/material` (checked by `src/test/b
 | `/JoggingGizmo` | `three`, `@react-three/fiber`, `@wandelbots/design-tokens` |
 | `/JoggingButtons` | `@wandelbots/mui`, `@wandelbots/icons`, `@wandelbots/design-tokens` |
 | `/JoggingJointSlider` | nothing else |
-| `/CurrentPoseBar` | `@wandelbots/mui`, `@wandelbots/icons` |
+| `/CurrentPoseBar` | `@wandelbots/mui`, `@wandelbots/icons`, `@wandelbots/design-tokens` |
 | `/SafetyBar` | `three`, `mobx-react-lite`, `axios` |
 | `/RobotControlPanel` | `three`, `@react-three/fiber`, `@wandelbots/mui`, `@wandelbots/icons`, `@wandelbots/design-tokens` |
 

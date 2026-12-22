@@ -30,7 +30,7 @@ type CartesianJogTabProps = Omit<
 }
 
 /**
- * The Translate and Rotate tabs: the TCP and the frame to jog along, the
+ * The Translate and Rotate tabs: the frame to jog along and the TCP, the
  * gizmo or the buttons, and under them the jog mode, the step size and the
  * velocity, as the Joint tab has its velocity under its joints.
  *
@@ -98,18 +98,18 @@ export function CartesianJogTab({
         <>
           <Section>
             <Stack direction="row" sx={{ gap: "12px" }}>
-              {tcp && (
-                <PanelSelect
-                  label={t("RobotControl.Tcp.lb")}
-                  {...tcp}
-                  disabled={jogOff}
-                />
-              )}
               {jogFrame && (
                 <PanelSelect
                   label={t("RobotControl.JogFrame.lb")}
                   {...jogFrame}
                   disabled={disabled}
+                />
+              )}
+              {tcp && (
+                <PanelSelect
+                  label={t("RobotControl.Tcp.lb")}
+                  {...tcp}
+                  disabled={jogOff}
                 />
               )}
             </Stack>
