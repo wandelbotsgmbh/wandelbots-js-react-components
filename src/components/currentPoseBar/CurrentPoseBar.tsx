@@ -14,7 +14,7 @@ import type {
 import { useCallback, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { externalizeComponent } from "../../externalizeComponent"
-import { jogButtonColors } from "../jogging/jogButtonColors"
+import { axisColors } from "../axisColors"
 import { poseToText } from "../robotControl/poseText"
 import type {
   RobotControlPose,
@@ -79,11 +79,9 @@ export type CurrentPoseBarProps = {
 /** Figma's body3: the caption with less letter spacing */
 const BODY3 = { letterSpacing: "0.17px" } as const
 
-/** The colors of the value labels: X, Y and Z as their jog buttons */
+/** The colors of the value labels: X, Y and Z in the color of their axis */
 const LABEL_COLORS: Record<PoseValue["kind"], string> = {
-  x: jogButtonColors.x.main,
-  y: jogButtonColors.y.main,
-  z: jogButtonColors.z.main,
+  ...axisColors,
   orientation: "grey.600",
 }
 
