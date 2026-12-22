@@ -382,7 +382,7 @@ const MotionGroupDetails = observer(function MotionGroupDetails({
       <Typography variant="subtitle2">
         {live.motionGroupId} · {live.model}
       </Typography>
-      <Detail name="Mounting M" value={formatPose(poseOf(live.mounting))} />
+      <Detail name="Mounting (base in world)" value={formatPose(poseOf(live.mounting))} />
       <Detail
         name="Kinematic chain offset"
         value={offset ? formatPose(poseOf(offset)) : "none"}

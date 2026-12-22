@@ -109,7 +109,11 @@ export function controllerWorldOf(
 export type PublishedMotionGroup = {
   /** The controller's world in nova_world, see {@link controllerWorldOf} */
   controllerWorld: PlainPose
-  /** The description's mounting M: motion_group_world → DH start */
+  /**
+   * The description's mounting: the base plate in the controller's world,
+   * matching the kinematic model including its offset (wbr publishes S⁻¹·M;
+   * the controller's own mounting M is its motion group coordinate system)
+   */
   mounting: PlainPose
   /** The kinematic model's `kinematic_chain_offset` O; none if left out */
   chainOffset?: PlainPose
@@ -123,9 +127,9 @@ export type PublishedMotionGroup = {
 /**
  * The frames of a motion group in nova_world, from what its controller
  * publishes: motion_group_world = W · G (W the controller's world, G its
- * motion_group_world), DH start = W · G · M, base plate = W · G · M · O⁻¹.
+ * motion_group_world), base plate = W · G · mounting, DH start = base · O.
  * For the first motion group of a controller (nova_world listed as S⁻¹),
- * these are the frames of {@link cellFramesOf}, and the base plate is M.
+ * these are the frames of {@link cellFramesOf}.
  */
 export function liveCellFramesOf({
   controllerWorld,
@@ -134,10 +138,10 @@ export function liveCellFramesOf({
   motionGroupWorld = NO_OFFSET,
 }: PublishedMotionGroup): CellFrames {
   const world = composePoses(controllerWorld, motionGroupWorld)
-  const dhStart = composePoses(world, mounting)
+  const base = composePoses(world, mounting)
   return {
     motionGroupWorld: world,
-    dhStart,
-    base: composePoses(dhStart, invertPose(chainOffset)),
+    dhStart: composePoses(base, chainOffset),
+    base,
   }
 }

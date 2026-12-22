@@ -149,10 +149,11 @@ describe("liveCellFramesOf", () => {
   }
 
   test("places the FANUC of the virtual controller as it publishes itself", () => {
-    // nova_world [0, 0, -450] in its world, mounting at the origin
+    // nova_world [0, 0, -450] in its world, controller mounting at the
+    // origin, so the published base mounting is [0, 0, -450]
     const frames = liveCellFramesOf({
       controllerWorld: controllerWorldOf(novaWorldOfFanuc),
-      mounting: { position: [0, 0, 0], quaternion: NO_ROTATION },
+      mounting: { position: [0, 0, -450], quaternion: NO_ROTATION },
       chainOffset: FANUC_CHAIN_OFFSET,
     })
     expectPose(frames.motionGroupWorld, {
@@ -181,7 +182,8 @@ describe("liveCellFramesOf", () => {
     const expected = cellFramesOf(mounting, FANUC_CHAIN_OFFSET)
     const frames = liveCellFramesOf({
       controllerWorld: controllerWorldOf(invertPose(expected.motionGroupWorld)),
-      mounting,
+      // published: S⁻¹ · M = M · O⁻¹
+      mounting: composePoses(mounting, invertPose(FANUC_CHAIN_OFFSET)),
       chainOffset: FANUC_CHAIN_OFFSET,
     })
     expectPose(frames.motionGroupWorld, expected.motionGroupWorld)
@@ -206,7 +208,7 @@ describe("liveCellFramesOf", () => {
     expectPose(frames.base, mounting)
   })
 
-  test("a second motion group of a controller sits at W · M · O⁻¹", () => {
+  test("a second motion group of a controller has its base at W · mounting", () => {
     // Its controller lists nova_world for its first motion group (FANUC)
     const controllerWorld = controllerWorldOf(novaWorldOfFanuc)
     const mounting: PlainPose = {
@@ -222,12 +224,12 @@ describe("liveCellFramesOf", () => {
       mounting,
       chainOffset: staubliOffset,
     })
-    expectPose(frames.dhStart, {
+    expectPose(frames.base, {
       position: [1000, 0, 450],
       quaternion: mounting.quaternion,
     })
-    expectPose(frames.base, {
-      position: [1000, 0, -28],
+    expectPose(frames.dhStart, {
+      position: [1000, 0, 928],
       quaternion: mounting.quaternion,
     })
   })
