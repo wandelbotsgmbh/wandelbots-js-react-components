@@ -24,8 +24,8 @@ export function isSameJogHandle(
 }
 
 /**
- * How a handle is named on screen, as the jog buttons name it: X+, or Rx+
- * when it rotates about X
+ * How a handle is named: X+, or Rx+ when it rotates about X. The jog buttons
+ * show it in capitals.
  */
 export function jogHandleName(
   handle: JogHandle,

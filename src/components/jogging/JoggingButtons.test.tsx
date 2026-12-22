@@ -27,7 +27,10 @@ function setup(props: Props = {}) {
 const button = (name: string) =>
   screen.getByRole("button", { name: `Jog ${name}` })
 
-/** Where a button's turn icon is, and whether it is mirrored: null without one */
+/**
+ * Where a button's turn icon is, and whether it is mirrored: null without one.
+ * The icon turns clockwise, mirrored counterclockwise.
+ */
 function turnIconOf(element: HTMLElement) {
   const icons = element.querySelectorAll("svg")
   if (icons.length === 0) return null
@@ -114,7 +117,7 @@ describe("JoggingButtons", () => {
     const { onJogStart } = setup({ motion: "rotate" })
 
     for (const name of ["Rx-", "Rx+", "Ry-", "Ry+", "Rz-", "Rz+"]) {
-      expect(button(name)).toHaveTextContent(name)
+      expect(button(name)).toHaveTextContent(name.toUpperCase())
     }
     expect(screen.queryByRole("button", { name: "Jog X+" })).toBeNull()
 
@@ -122,19 +125,19 @@ describe("JoggingButtons", () => {
     expect(onJogStart).toHaveBeenCalledWith("x", "+")
   })
 
-  it("shows which way a rotate button turns: a mirrored turn icon before minus, a plain one after plus", () => {
+  it("shows which way a rotate button turns, seen with the axis pointing at the viewer: clockwise for minus, counterclockwise for plus", () => {
     setup({ motion: "rotate" })
 
     for (const axis of ["x", "y", "z"]) {
       expect(turnIconOf(button(`R${axis}-`))).toMatchObject({
         count: 1,
         side: "before the label",
-        mirrored: true,
+        mirrored: false,
       })
       expect(turnIconOf(button(`R${axis}+`))).toMatchObject({
         count: 1,
-        side: "after the label",
-        mirrored: false,
+        side: "before the label",
+        mirrored: true,
       })
     }
   })
