@@ -33,6 +33,8 @@ export function TranslationHandles(props: GizmoHandlesProps) {
             position: "absolute",
             transform: "translate(-50%, -50%)",
             pointerEvents: "none",
+            // Until placeArrows places it: it would show in the gizmo's corner
+            visibility: "hidden",
             fontSize: labelFontPx,
             color: gizmoAxisColors[axis],
             opacity: disabled ? 0.4 : 1,

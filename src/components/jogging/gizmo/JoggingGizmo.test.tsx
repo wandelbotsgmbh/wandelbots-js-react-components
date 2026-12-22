@@ -95,6 +95,15 @@ function bandOf(head: HTMLElement) {
 }
 
 describe("JoggingGizmo", () => {
+  it("shows the axis letters only once they are placed, not in its corner before that", async () => {
+    const orientation: RefObject<Quaternion | null> = { current: null }
+    setup({ orientation })
+    expect(screen.getByText("X")).not.toBeVisible()
+
+    orientation.current = new Quaternion()
+    await waitFor(() => expect(screen.getByText("X")).toBeVisible())
+  })
+
   it("says it cannot be drawn, with no handles nobody sees, and tells the app, when the browser has no WebGL", () => {
     webgl.available = false
     const onWebGLUnavailable = vi.fn()

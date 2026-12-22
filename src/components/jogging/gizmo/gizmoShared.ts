@@ -9,7 +9,7 @@ import type { JogGrabSizes } from "./arrows"
 //
 // - handle: one jog control, an axis and a direction, e.g. X+ or Rx+
 //   (JogHandle). Translating, it is half of an arrow. Rotating, it is an arc.
-// - scene: the gizmo's own small 3D drawing, in its canvas (GizmoScene)
+// - scene: the gizmo's drawing of its arrows or arcs, in SVG (GizmoScene)
 // - handles: the elements laid over the drawing, which take the presses and
 //   the keyboard's focus (…Handles). The button of a handle names it, e.g.
 //   "Jog X+".
@@ -26,10 +26,10 @@ import type { JogGrabSizes } from "./arrows"
 // - highlight: the tint of a grab area while it is hovered or held
 
 /** Length of an arrowhead, in gizmo radii: an arrow is 1 long */
-export const ARROW_HEAD_LENGTH = 0.26
+export const ARROW_HEAD_LENGTH = 0.32
 
 /** Radius of an arrowhead's base, in gizmo radii */
-export const ARROW_HEAD_RADIUS = 0.1
+export const ARROW_HEAD_RADIUS = 0.097
 
 /** The side of a gizmo, in px, that the measures below are made for */
 const REFERENCE_SIZE_PX = 200
@@ -108,7 +108,7 @@ export type PlaceOverlay = (
   layout: { size: number; radius: number; overlay: GizmoOverlay },
 ) => boolean
 
-/** What the handle half of a gizmo (laid over the canvas) gets */
+/** What the handle half of a gizmo (laid over the drawing) gets */
 export type GizmoHandlesProps = {
   /** Whether a handle shows as pressed: held or shown as active */
   isPressed: (handle: JogHandle) => boolean
