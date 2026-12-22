@@ -10,7 +10,6 @@ import type { RobotSession } from "@wandelbots/wandelbots-js-react-components"
 import type { FC, ReactNode } from "react"
 import type { PlaygroundInstance } from "../instance"
 import { BuildingBlocksPage } from "./BuildingBlocksPage"
-import { CellFramesPage } from "./CellFramesPage"
 import { GhostsPage } from "./GhostsPage"
 import { JoggingPage } from "./JoggingPage"
 import { LiveCellPage } from "./LiveCellPage"
@@ -89,12 +88,6 @@ export const PAGES = [
     name: "Building blocks",
     icon: <ViewModuleFilled />,
     Component: BuildingBlocksPage,
-  },
-  {
-    id: "cell-frames",
-    name: "Motion groups in one cell",
-    icon: <Robot />,
-    StandaloneComponent: CellFramesPage,
   },
   {
     id: "live-cell",

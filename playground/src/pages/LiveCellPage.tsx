@@ -22,7 +22,7 @@ import {
   poseOf,
   rotationVectorOfQuaternion,
 } from "../../../src/lib/poseMath"
-import { PositionFields } from "../cellFrames/fields"
+import { PositionFields } from "../liveCell/fields"
 import { useAsync } from "../connections"
 import type { PlaygroundInstance } from "../instance"
 import {

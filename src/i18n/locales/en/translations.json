@@ -167,8 +167,5 @@
   "Search.Loading.lb": "Searching …",
   "Search.NoResults.lb": "No results for \"{{query}}\"",
   "Search.Recent.lb": "Recent search",
-  "Search.ShowAll.bt": "Show all {{count}}",
-  "CellFrames.NovaWorld.lb": "In nova_world, the same for all motion groups",
-  "CellFrames.MotionGroupWorld.lb": "In the world of {{name}}",
-  "CellFrames.OutOfReach.lb": "Out of reach"
+  "Search.ShowAll.bt": "Show all {{count}}"
 }
